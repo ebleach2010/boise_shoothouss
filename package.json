@@ -23,7 +23,10 @@
     "desktop:install": "npm --prefix desktop install",
     "desktop:start": "npm --prefix desktop run start",
     "desktop:pack": "npm --prefix desktop run pack --",
-    "desktop:smoke": "npm --prefix desktop run smoke --"
+    "desktop:smoke": "npm --prefix desktop run smoke --",
+    "bench:sim": "tsx tools/bench/sim.ts",
+    "bench:graphics": "node tools/bench/graphics.mjs",
+    "capture": "node tools/capture/capture.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
