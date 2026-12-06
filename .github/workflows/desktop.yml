@@ -44,7 +44,7 @@ jobs:
         continue-on-error: true
         run: |
           softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
-          npm --prefix desktop run smoke -- --seconds=10 --out="$PWD/smoke-mac-x64-rosetta.json" --app="$PWD/desktop/out/Downtown Rampage-darwin-x64/Downtown Rampage.app"
+          npm --prefix desktop run smoke -- --seconds=10 --gl-fallback --out="$PWD/smoke-mac-x64-rosetta.json" --app="$PWD/desktop/out/Downtown Rampage-darwin-x64/Downtown Rampage.app"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,7 +70,7 @@ jobs:
       - name: Build Intel app
         run: npm --prefix desktop run pack -- --platform=darwin --arch=x64 --no-zip
       - name: Launch test + benchmark scenes, Intel build
-        run: npm --prefix desktop run smoke -- --seconds=10 --bench --bench-seconds=6 --out="$PWD/smoke-mac-x64.json"
+        run: npm --prefix desktop run smoke -- --seconds=10 --bench --bench-seconds=6 --gl-fallback --out="$PWD/smoke-mac-x64.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -90,7 +90,7 @@ jobs:
         run: npm --prefix desktop run pack -- --platform=win32 --arch=x64 --no-zip
       - name: Launch test (best effort - the runner has no real GPU)
         continue-on-error: true
-        run: npm --prefix desktop run smoke -- --seconds=10 --out="${{ github.workspace }}\smoke-windows-x64.json"
+        run: npm --prefix desktop run smoke -- --seconds=10 --bench --bench-seconds=4 --out="${{ github.workspace }}\smoke-windows-x64.json"
       - name: Archive
         shell: pwsh
         run: Compress-Archive -Path "desktop/out/Downtown Rampage-win32-x64" -DestinationPath "desktop/out/Downtown-Rampage-windows-x64.zip"

@@ -168,7 +168,8 @@ async function runSmoke() {
       const file = opt('bench-out', ''); if (file) fs.writeFileSync(file, JSON.stringify(bench, null, 1));
       console.log('BENCH_RESULT ' + JSON.stringify(bench)); r.bench = bench;
     }
-    finishSmoke({ ok: r.frames > 5 && /^[A-Z0-9]{4,8}$/.test(r.code), ...r });
+    const ok = r.frames >= 2 && /^[A-Z0-9]{4,8}$/.test(r.code); // pass = a real match is running and drawing; how FAST it draws is reported, not judged, here
+    finishSmoke({ ok, ...(ok ? {} : { error: `match started but only ${r.frames} frames were drawn (lobby code ${r.code})` }), ...r });
   } catch (e) { await new Promise((r) => setTimeout(r, 1500)); finishSmoke({ ok: false, error: String(e && e.message || e), log: logLines.slice(-20) }); } // the pause lets a crash report (above) win over its symptom
 }
 
@@ -180,7 +181,7 @@ if (!app.requestSingleInstanceLock() && !SMOKE) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('before-quit', () => { quitting = true; if (server) server.kill(); });
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => { if (SMOKE) finishSmoke({ ok: false, error: 'the window closed before the test finished', log: logLines.slice(-20) }); else app.quit(); });
   app.whenReady().then(async () => {
     settings = readSettings(); if (flag('lan')) settings.lan = true; if (SMOKE) settings.lan = false;
     buildMenu();

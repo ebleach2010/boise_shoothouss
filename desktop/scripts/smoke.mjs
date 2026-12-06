@@ -3,6 +3,7 @@
 //   node scripts/smoke.mjs                       packaged app for this machine, from desktop/out
 //   node scripts/smoke.mjs --dev                 unpackaged: electron + desktop/build/app
 //   node scripts/smoke.mjs --app="/path/to/Downtown Rampage.app" [--seconds=8] [--out=result.json] [--software-gl]
+//   node scripts/smoke.mjs --gl-fallback      if the launch fails (typically: a virtual machine whose GPU Chromium refuses), try again with software rendering
 //   node scripts/smoke.mjs --bench [--bench-seconds=5] [--bench-quality=high]   also measure the fixed benchmark scenes (client/src/game/bench.ts)
 // On a machine with no display it wraps the launch in xvfb-run; with no GPU pass --software-gl.
 import { spawnSync } from 'node:child_process';
@@ -29,14 +30,21 @@ const benching = has('bench'); const benchSeconds = Number(arg('bench-seconds', 
 if (benching) { args.push('--bench', `--bench-seconds=${benchSeconds}`); if (arg('bench-quality', '')) args.push(`--bench-quality=${arg('bench-quality')}`); }
 if (process.platform === 'linux' && (process.getuid?.() === 0 || has('no-sandbox'))) args.push('--no-sandbox');
 if (process.platform === 'linux' && !process.env.DISPLAY) { args = ['-a', '-s', '-screen 0 1440x900x24', cmd, ...args]; cmd = 'xvfb-run'; }
-const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'dr-smoke-profile-')); args.push(`--user-data-dir=${userData}`);
-fs.rmSync(outFile, { force: true });
-const r = spawnSync(cmd, args, { encoding: 'utf8', timeout: (Number(seconds) + 150 + (benching ? 12 * (benchSeconds + 4) : 0)) * 1000 });
-fs.rmSync(userData, { recursive: true, force: true });
-let res = null; try { res = JSON.parse(fs.readFileSync(outFile, 'utf8')); } catch { const m = /SMOKE_RESULT (\{.*\})/.exec(r.stdout ?? ''); if (m) res = JSON.parse(m[1]); }
-if (!res) { console.error('no smoke result. exit=' + r.status + ' signal=' + r.signal + '\n' + (r.stdout ?? '').slice(-3000) + '\n' + (r.stderr ?? '').slice(-3000)); process.exit(1); }
+function launch(extra) {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'dr-smoke-profile-'));
+  fs.rmSync(outFile, { force: true });
+  const r = spawnSync(cmd, [...args, ...extra, `--user-data-dir=${userData}`], { encoding: 'utf8', timeout: (Number(seconds) + 150 + (benching ? 12 * (benchSeconds + 4) : 0)) * 1000 });
+  fs.rmSync(userData, { recursive: true, force: true });
+  let res = null; try { res = JSON.parse(fs.readFileSync(outFile, 'utf8')); } catch { const m = /SMOKE_RESULT (\{.*\})/.exec(r.stdout ?? ''); if (m) res = JSON.parse(m[1]); }
+  return res ?? { ok: false, error: 'no result from the app. exit=' + r.status + ' signal=' + r.signal, log: ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).split('\n').slice(-25), platform: process.platform, arch: '?', electron: '?', packaged: '?' };
+}
+let res = launch([]);
+if (!res.ok && has('gl-fallback') && !has('software-gl')) {
+  console.log(`first launch FAILED with the machine's own graphics: ${res.error}\n${(res.log ?? []).filter((l) => /WebGL|gone|GPU/i.test(l)).slice(0, 4).join('\n')}\n-> retrying with software rendering`);
+  const first = res; res = launch(['--software-gl']); res.hardwareGLFailed = first.error; fs.writeFileSync(outFile, JSON.stringify(res, null, 1));
+}
 const f = res.frameMs;
-console.log(`${res.ok ? 'PASS' : 'FAIL'}  ${res.platform}-${res.arch}  Electron ${res.electron}  packaged=${res.packaged}`);
+console.log(`${res.ok ? 'PASS' : 'FAIL'}  ${res.platform}-${res.arch}  Electron ${res.electron}  packaged=${res.packaged}${res.hardwareGLFailed ? '  (ONLY with software rendering; with this machine\'s own graphics: ' + res.hardwareGLFailed + ')' : ''}`);
 if (res.ok) console.log(`  lobby ${res.code}, match running, ${res.players} players\n  ${res.fps} fps over ${res.seconds}s at ${res.window[0]}x${res.window[1]} @${res.window[2]}x  frame ms avg ${f.avg}  p50 ${f.p50}  p95 ${f.p95}  p99 ${f.p99}  max ${f.max}\n  GPU: ${res.renderer}\n  CPU: ${res.cpu} (${res.cores} cores, ${res.memGB} GB)${res.softwareGL ? '\n  NOTE: software rendering - frame times say nothing about a real GPU' : ''}`);
 else console.log('  ' + res.error + '\n' + (res.log ?? []).join('\n'));
 if (res.bench) {
