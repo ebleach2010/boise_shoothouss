@@ -11,7 +11,7 @@ export interface HudState {
   flash: boolean; rampage: boolean; rampageOk: boolean; rampageHint: string; cover: boolean; peek: boolean; alive: boolean; respawnIn: number; protectedNow: boolean;
   inVehicle: boolean; speedMph: number; engine: boolean; lights: boolean; throttle: number; canEnter: boolean; tooBig: boolean; canPickup: string; nearWall: boolean;
   feed: KillFeedItem[]; scores: ScoreRow[]; banner: string; bannerAt: number; hitAt: number; hurtAt: number;
-  fps: number; draws: number; tris: number; mem: number; ping: number; net: string; chunks: number;
+  fps: number; frameP95: number; draws: number; tris: number; mem: number; ping: number; net: string; chunks: number;
   victory: null | { name: string; color: number; height: number; mult: number; kills: number; dur: number; you: boolean };
   pointerLocked: boolean; touch: boolean;
 }
@@ -22,7 +22,7 @@ export const hud: HudState = {
   flash: false, rampage: false, rampageOk: false, rampageHint: '', cover: false, peek: false, alive: true, respawnIn: 0, protectedNow: false,
   inVehicle: true, speedMph: 0, engine: true, lights: false, throttle: 0, canEnter: false, tooBig: false, canPickup: '', nearWall: false,
   feed: [], scores: [], banner: '', bannerAt: 0, hitAt: 0, hurtAt: 0,
-  fps: 0, draws: 0, tris: 0, mem: 0, ping: 0, net: 'offline', chunks: 0, victory: null, pointerLocked: false, touch: false,
+  fps: 0, frameP95: 0, draws: 0, tris: 0, mem: 0, ping: 0, net: 'offline', chunks: 0, victory: null, pointerLocked: false, touch: false,
 };
 let version = 0;
 const subs = new Set<() => void>();

@@ -3,11 +3,13 @@ import { App } from './ui/App';
 import { game } from './game/instance';
 import { net } from './network/net';
 import { hud, patch } from './game/store';
+import { perf } from './game/perf';
+import { bench } from './game/bench';
 import { audio } from './audio/Audio';
 import './ui/styles.css';
 
 
-(window as unknown as { __dr: unknown }).__dr = { game, net, hud }; // handy in the console and used by the automated browser test
+(window as unknown as { __dr: unknown }).__dr = { game, net, hud, perf, bench }; // handy in the console and used by the automated browser test
 
 net.onStatus((s) => patch({ net: s }));
 net.on(async (m) => {

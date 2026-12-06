@@ -199,7 +199,7 @@ function Hud({ openSettings }: { openSettings: () => void }) {
           {[...h.scores].sort((a, b) => b.height - a.height || b.kills - a.kills).map((r) => <tr key={r.id} className={r.connected ? '' : 'off'}><td><span className="swatch" style={{ background: css(r.color) }} />{r.name}{!r.connected && ' (disconnected)'}</td><td>{r.kills}</td><td>{r.deaths}</td><td>{fmtH(r.height)}</td></tr>)}
         </tbody></table></div>
       )}
-      {settings.showStats && <div className="stats">{h.fps} FPS · {h.draws} draws · {(h.tris / 1000).toFixed(0)}k tris · {h.chunks} chunks{h.mem ? ` · ${h.mem} MB` : ''} · {h.ping} ms</div>}
+      {settings.showStats && <div className="stats">{h.fps} FPS · p95 {h.frameP95.toFixed(1)} ms · {h.draws} draws · {(h.tris / 1000).toFixed(0)}k tris · {h.chunks} chunks{h.mem ? ` · ${h.mem} MB` : ''} · {h.ping} ms</div>}
       <button className="gear" onClick={openSettings}>⚙</button>
       {!IS_TOUCH && !h.pointerLocked && !h.victory && <div className="clickhint">CLICK TO CAPTURE THE MOUSE · TAB = SCORES</div>}
       {h.victory && <Victory />}

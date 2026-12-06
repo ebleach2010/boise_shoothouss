@@ -3,6 +3,7 @@
  * The server owns the truth. We predict only our own movement (same shared step functions as the server,
  * replayed on top of each snapshot) and interpolate everything else ~110 ms in the past.
  */
+import { perf } from './perf';
 import * as THREE from 'three';
 import {
   CONFIG, WEAPONS, WEAPON_ORDER, PLAYER_COLORS, World, MapData, MatchInit, Snapshot, PSnap, VSnap, GameEvent, InputCmd, MoveState, VehState, F, VF, B, PICKUP_KINDS,
@@ -262,6 +263,7 @@ export class Game {
 
   private frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
+    const cpu0 = performance.now(); const rawMs = this.last ? now - this.last : 0;
     const dt = Math.min(0.1, (now - this.last) / 1000 || 0.016); this.last = now;
     this.fpsAcc += dt; this.fpsN++;
     if (!this.running || !this.world || !this.city) { return; }
@@ -349,6 +351,7 @@ export class Game {
     const r = this.camera.matrixWorld.elements; audio.setListener(this.camera.position.x, this.camera.position.y, this.camera.position.z, r[0], r[2]);
 
     this.renderer.render(this.scene, this.camera);
+    perf.frame(rawMs, performance.now() - cpu0);
     if (now > this.hudAt) { this.hudAt = now + 80; this.updateHud(now, s, alive, driving); }
   }
 
@@ -434,7 +437,7 @@ export class Game {
       hp: s.hp, maxHp: s.mh, height: s.h, kills: s.lk, streak: s.k, mult: Math.pow(2, s.k), weapon: s.w, mag: s.mg, reserve: s.rs, grenades: s.gr, healthPacks: s.hk, inv: s.inv, reloading: !!(s.f & F.reloading),
       flash: !!(s.f & F.flash), rampage: this.wantRampage, rampageOk: rOk, rampageHint: hint, cover: !!this.me.cover, peek: !!this.me.peek, alive, respawnIn: alive ? 0 : Math.max(0, CONFIG.respawn.delay - (now - this.deadAt) / 1000), protectedNow: !!(s.f & F.protected),
       inVehicle: driving, speedMph: driving ? Math.abs(this.veh.speed) * 2.23694 : 0, engine: veh ? !!(veh.f & VF.engine) : false, lights: veh ? !!(veh.f & VF.lights) : false, throttle: driving ? this.input.throttle : 0, canEnter, tooBig, nearWall,
-      fps: this.fpsAcc > 0 ? Math.round(this.fpsN / this.fpsAcc) : 0, draws: info.calls, tris: info.triangles, mem: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0, ping: Math.round(net.ping), net: net.status, chunks: this.city?.activeChunks ?? 0, pointerLocked: this.input.locked,
+      fps: this.fpsAcc > 0 ? Math.round(this.fpsN / this.fpsAcc) : 0, frameP95: perf.stats(120).frameMs.p95, draws: info.calls, tris: info.triangles, mem: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0, ping: Math.round(net.ping), net: net.status, chunks: this.city?.activeChunks ?? 0, pointerLocked: this.input.locked,
       scores: [...this.players.values()].filter((p) => p.s).map((p) => ({ id: p.id, name: p.info.name, color: p.info.color, kills: p.s!.lk, streak: p.s!.k, deaths: p.s!.d, height: p.s!.h, connected: !!(p.s!.f & F.connected), bot: !!(p.s!.f & F.bot), alive: !!(p.s!.f & F.alive) })),
     });
     if (this.fpsAcc > 0.5) { this.fpsAcc = 0; this.fpsN = 0; }

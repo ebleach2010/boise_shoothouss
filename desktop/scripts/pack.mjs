@@ -3,7 +3,7 @@
 //   node scripts/pack.mjs --platform=darwin --arch=arm64   -> desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app (+ .zip)
 // platform: darwin | win32 | linux   arch: arm64 | x64.   Defaults to the machine it runs on.
 // Cross-building works (the Mac app can be assembled on Linux), but SIGNING cannot be done off a Mac: see docs/DESKTOP.md.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,11 +14,10 @@ const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n
 const has = (n) => process.argv.includes('--' + n);
 const platform = arg('platform', process.platform), arch = arg('arch', process.arch);
 const stage = path.join(desktop, 'build', 'app'); const out = path.join(desktop, 'out');
-const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, VITE_SERVER_URL: '' } });
 const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 
 // 1. the client, built so that it talks to whatever origin served it (the embedded server)
-if (!has('skip-client')) run('npm', ['run', 'build', '-w', 'client']);
+if (!has('skip-client')) execSync('npm run build -w client', { cwd: root, stdio: 'inherit', env: { ...process.env, VITE_SERVER_URL: '' } }); // through the shell: on Windows npm is npm.cmd
 if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) throw new Error('client/dist is missing - run without --skip-client');
 
 // 2. staging directory = exactly what ends up inside the app

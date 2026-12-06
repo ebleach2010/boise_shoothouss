@@ -38,8 +38,8 @@ jobs:
           codesign -dv --verbose=2 "desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app" 2>&1 | head -12
           codesign --verify --deep --strict "desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app" && echo "arm64: signature consistent (ad hoc)"
           codesign --verify --deep --strict "desktop/out/Downtown Rampage-darwin-x64/Downtown Rampage.app" && echo "x64: signature consistent (ad hoc)"
-      - name: Launch test, Apple Silicon build
-        run: npm --prefix desktop run smoke -- --seconds=10 --out="$PWD/smoke-mac-arm64.json"
+      - name: Launch test + benchmark scenes, Apple Silicon build
+        run: npm --prefix desktop run smoke -- --seconds=10 --bench --bench-seconds=6 --out="$PWD/smoke-mac-arm64.json"
       - name: Launch test, Intel build under Rosetta (best effort)
         continue-on-error: true
         run: |
@@ -52,6 +52,30 @@ jobs:
           path: |
             desktop/out/*.zip
             smoke-*.json
+          retention-days: 14
+  mac-intel:
+    runs-on: macos-15-intel   # a real Intel machine, for the x64 build
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - name: Machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Build Intel app
+        run: npm --prefix desktop run pack -- --platform=darwin --arch=x64 --no-zip
+      - name: Launch test + benchmark scenes, Intel build
+        run: npm --prefix desktop run smoke -- --seconds=10 --bench --bench-seconds=6 --out="$PWD/smoke-mac-x64.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: downtown-rampage-mac-intel-results
+          path: smoke-*.json
           retention-days: 14
   windows:
     runs-on: windows-latest

@@ -9,6 +9,7 @@
  *
  * Flags:  --lan  --port=2567  --server=http://host:port (skip the local server)  --debug-hooks
  *         --smoke [--smoke-seconds=8] [--smoke-out=file.json]   automated launch test, see runSmoke()
+ *         --bench [--bench-seconds=5] [--bench-out=file.json] [--bench-quality=low|medium|high]   frame times in the fixed benchmark scenes
  */
 const { app, BrowserWindow, Menu, shell, dialog, utilityProcess, clipboard, ipcMain } = require('electron');
 const path = require('node:path'); const fs = require('node:fs'); const os = require('node:os'); const net = require('node:net'); const http = require('node:http');
@@ -16,7 +17,7 @@ const path = require('node:path'); const fs = require('node:fs'); const os = req
 const argv = process.argv.slice(1);
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d) => { const a = argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SMOKE = flag('smoke');
+const BENCH = flag('bench'); const SMOKE = flag('smoke') || BENCH; // --bench is a launch test that goes on to measure the benchmark scenes
 // software GL for machines with no GPU (CI containers). Never needed on a real Mac or PC.
 if (flag('software-gl')) { app.commandLine.appendSwitch('use-gl', 'angle'); app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); }
 if (SMOKE) app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -70,7 +71,11 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(gameUrl())) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.webContents.on('console-message', (_e, level, message) => { if (level >= 2 || SMOKE) log('[page] ' + message); });
-  win.webContents.on('render-process-gone', (_e, d) => { log('[shell] renderer gone: ' + d.reason); if (SMOKE) finishSmoke({ ok: false, error: 'renderer gone: ' + d.reason }); });
+  win.webContents.on('render-process-gone', (_e, d) => { log(`[shell] renderer gone: ${d.reason} (exit code ${d.exitCode})`); if (SMOKE) finishSmoke({ ok: false, error: `renderer process gone: ${d.reason} (exit code ${d.exitCode})`, log: logLines.slice(-20) }); });
+  if (SMOKE) { // extra breadcrumbs for a failed launch test
+    win.webContents.on('did-start-navigation', (_e, url, inPlace, mainFrame) => { if (mainFrame) log('[shell] navigation: ' + url + (inPlace ? ' (in page)' : '')); });
+    win.webContents.on('did-fail-load', (_e, code, desc, url) => log(`[shell] load failed ${code} ${desc} ${url}`));
+  }
   win.on('closed', () => { win = null; });
   return win.loadURL(gameUrl());
 }
@@ -135,7 +140,7 @@ function finishSmoke(result) {
 }
 async function runSmoke() {
   const seconds = Number(opt('smoke-seconds', 8));
-  setTimeout(() => finishSmoke({ ok: false, error: 'timeout', log: logLines.slice(-20) }), (seconds + 120) * 1000);
+  setTimeout(() => finishSmoke({ ok: false, error: 'timeout', log: logLines.slice(-20) }), (seconds + 120 + (BENCH ? 12 * (Number(opt('bench-seconds', 5)) + 4) : 0)) * 1000);
   const script = `(async () => {
     const wait = (fn, ms, what) => new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { let v; try { v = fn(); } catch (e) {} if (v) res(v); else if (performance.now() - t0 > ms) rej(new Error('timed out waiting for ' + what)); else setTimeout(tick, 50); }; tick(); });
     const dr = await wait(() => window.__dr, 20000, 'the game to load');
@@ -157,13 +162,20 @@ async function runSmoke() {
   })()`;
   try {
     const r = await win.webContents.executeJavaScript(script, true);
+    if (BENCH) { // already in a running match: now walk the fixed scenes (client/src/game/bench.ts)
+      const q = opt('bench-quality', '');
+      const bench = await win.webContents.executeJavaScript(`(async () => { ${q ? `localStorage.setItem('dr.settings.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('dr.settings.v1') || '{}'), quality: '${q.replace(/[^a-z]/g, '')}' }));` : ''} return window.__dr.bench.run({ seconds: ${Number(opt('bench-seconds', 5))} }); })()`, true);
+      const file = opt('bench-out', ''); if (file) fs.writeFileSync(file, JSON.stringify(bench, null, 1));
+      console.log('BENCH_RESULT ' + JSON.stringify(bench)); r.bench = bench;
+    }
     finishSmoke({ ok: r.frames > 5 && /^[A-Z0-9]{4,8}$/.test(r.code), ...r });
-  } catch (e) { finishSmoke({ ok: false, error: String(e && e.message || e), log: logLines.slice(-20) }); }
+  } catch (e) { await new Promise((r) => setTimeout(r, 1500)); finishSmoke({ ok: false, error: String(e && e.message || e), log: logLines.slice(-20) }); } // the pause lets a crash report (above) win over its symptom
 }
 
 ipcMain.handle('dr:info', () => ({ port, lan: !!settings.lan, lanUrls: settings.lan ? lanUrls() : [], local: !remote, version: app.getVersion() }));
 ipcMain.handle('dr:fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 
+app.on('child-process-gone', (_e, d) => log(`[shell] ${d.type} process gone: ${d.reason} (exit code ${d.exitCode})`));
 if (!app.requestSingleInstanceLock() && !SMOKE) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
