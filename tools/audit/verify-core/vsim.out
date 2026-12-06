@@ -1,0 +1,50 @@
+
+=== S1 extreme scale: server tick cost and mobility of giants
+S1 k=0 h=0.15m rampage=false: {"expectSpeed":1,"movedIn5s":5.2,"avgTickMs":0.16,"worstTickMs":5,"destroyed":0,"events":0}
+S1 k=5 h=4.88m rampage=false: {"expectSpeed":8.8,"movedIn5s":25.4,"avgTickMs":0.09,"worstTickMs":4.2,"destroyed":0,"events":0}
+S1 k=5 h=4.88m rampage=true: {"expectSpeed":8.8,"movedIn5s":25.4,"avgTickMs":0.02,"worstTickMs":0.1,"destroyed":0,"events":0}
+S1 k=8 h=39.01m rampage=false: {"expectSpeed":32.1,"movedIn5s":112.6,"avgTickMs":0.1,"worstTickMs":6.5,"destroyed":0,"events":0}
+S1 k=8 h=39.01m rampage=true: {"expectSpeed":32.1,"movedIn5s":135.7,"avgTickMs":0.01,"worstTickMs":0.3,"destroyed":4,"events":4}
+S1 k=10 h=156.06m rampage=false: {"expectSpeed":75.8,"movedIn5s":67.4,"avgTickMs":0.28,"worstTickMs":12.1,"destroyed":0,"events":3}
+S1 k=10 h=156.06m rampage=true: {"expectSpeed":75.8,"movedIn5s":379,"avgTickMs":0.01,"worstTickMs":0.1,"destroyed":18,"events":20}
+S1 k=11 h=312.12m rampage=false: {"expectSpeed":116.5,"movedIn5s":1188.8,"avgTickMs":0.09,"worstTickMs":8.9,"destroyed":0,"events":4}
+S1 k=11 h=312.12m rampage=true: {"expectSpeed":116.5,"movedIn5s":582.5,"avgTickMs":0.03,"worstTickMs":0.5,"destroyed":41,"events":45}
+
+=== S2 kill event weapon code for a rocket kill
+S2 rocket kill event (WEAPON_ORDER index of rocket = 6, grenade = 5): no kill
+
+=== S3 denying kill credit: suicide at 1 hp, leave at 1 hp
+S3a victim hp after 4 pistol hits: 20
+S3a victim blew itself up: victim alive/deaths, attacker kills/h, kill events: [false,1,0,0.1524,[{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]]
+S3b victim sent leave at 20 hp: attacker kills/h, kill events, victim in snapshot: [0,0.1524,[],false]
+
+=== S4 where a killed player comes back, and how far that is from anything
+S4 six-inch walking speed m/s: 1.031
+S4 per seed [dist to killer, dist to nearest FREE taxi, dist to nearest other player, respawned vehicle id]: [[603,403,603,-1],[1014,362,771,-1],[1014,362,771,-1],[1014,152,551,-1],[1014,362,771,-1],[1014,181,771,-1],[883,157,550,-1],[960,3,593,-1],[1014,3,551,-1],[1014,181,771,-1],[1014,181,771,-1],[770,390,770,-1]]
+S4 mean walk time (min) to nearest free taxi / nearest opponent: [3.7,11.1]
+
+=== S5 every start: taxi can drive away; respawn point is not inside a solid
+S5 distinct spawn points exercised / total: [16,16]
+S5 metres driven in 4 s of full throttle from each (sorted): [55.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9,66.9]
+S5 respawn points that land inside a building footprint: []
+
+=== S7 spawn-protected player rams with a taxi
+S7 protected at respawn / in taxi / ram dmg event / still protected when it landed / seconds after boarding: [true,0,{"k":"dmg","i":0,"by":1,"a":91,"hp":109},true,1.2]
+
+=== S8 one grenade, two victims: double credit in one tick, win check
+S8 thrower kills/h, kill events: [2,0.6096,[{"k":"kill","v":1,"by":0,"w":5,"h":0.3048,"streak":1},{"k":"kill","v":2,"by":0,"w":5,"h":0.6096,"streak":2}]]
+
+=== S9 win boundary
+S9 winH, kills needed, h(11), h(12): [392,12,312.1152,624.2304]
+S9 grown to 11 by debug: over?: false
+S9 12th kill by stomp: over, winner, a.h, win event: [false,-1,312.1152,null]
+S9 clock frozen after win: false
+
+=== S10 growing past the interior height limit while inside a building
+S10 building 4 (office, 9.2 m): {"insideBefore":true,"h":2.4384,"jumpedMetres":5.3,"nowInsideBuilding":null}
+S10 building 5 (office, 6.6 m): {"insideBefore":true,"h":2.4384,"jumpedMetres":11.74,"nowInsideBuilding":null}
+S10 building 6 (retail, 4.8 m): {"insideBefore":true,"h":2.4384,"jumpedMetres":2.4,"nowInsideBuilding":null}
+S10 building 8 (retail, 7.5 m): {"insideBefore":true,"h":2.4384,"jumpedMetres":7.97,"nowInsideBuilding":null}
+
+=== S11 disconnected player
+S11 kills on a disconnected player inside 45 s (teleporting to their respawn), a.h: [6,9.7536]

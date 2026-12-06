@@ -1,0 +1,10 @@
+edge normal -0.67 -0.74 fwd 0.67 0.74 dot(fwd,normal)= -1.00
+ bumper -1.45: inBuilding=false collide moved=true by 39.24 m
+ bumper 0: inBuilding=false collide moved=true by 38.27 m
+ bumper 1.45: inBuilding=false collide moved=true by 37.29 m
+existing unit-test scenario: largest single-tick displacement 113.89 m at tick 0 (free travel at 20 m/s would be 0.67 m/tick); final distance from wall plane -119.96 m; final speed 32.32
+random driving scan: 240000 ticks, 0 ticks where the car was displaced >1 m more than it could have driven; worst 0.00 m 
+long wall: building 8, edge 46.6 m
+approach 45 deg off normal at 20 m/s: speed samples 20.0,20.0,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1; closest centre distance to wall 1.98 m; slid along wall -0.4 m in the last 1.5 s; yaw change 0.0000 rad
+approach -45 deg off normal at 20 m/s: speed samples 20.0,20.0,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1; closest centre distance to wall 1.98 m; slid along wall 0.4 m in the last 1.5 s; yaw change 0.0000 rad
+approach 75 deg off normal at 20 m/s: speed samples 20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0; closest centre distance to wall -4.94 m; slid along wall -28.3 m in the last 1.5 s; yaw change 0.0000 rad

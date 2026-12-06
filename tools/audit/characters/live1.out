@@ -1,0 +1,26 @@
+match started; fps A 10 B 10
+open spot {"x":-300,"z":-223}
+run  h=0.1524 (W): server moved 0.928 m in 27 input ticks -> 1.031 m/s; predicted-vs-snapshot gap while moving (includes ~latency*speed) max 0.1031 m
+   after key release: drift over 0.5 s = 0 m (no slide / no inertia)
+sneak h=0.1524 (Shift+W): server moved 0.371 m in 24 input ticks -> 0.464 m/s; predicted-vs-snapshot gap while moving (includes ~latency*speed) max 0.0464 m
+   after key release: drift over 0.5 s = 0 m (no slide / no inertia)
+diag h=0.1524 (W+D): server moved 0.824 m in 24 input ticks -> 1.031 m/s; predicted-vs-snapshot gap while moving (includes ~latency*speed) max 0.1031 m
+   after key release: drift over 0.5 s = 0 m (no slide / no inertia)
+Space/Ctrl/Alt/V/Z/B/T/CapsLock + double-tap A on foot: distinct outgoing message kinds = ["in"]; moved 0.207 m (double tap A = two short strafes only)
+character rig (runtime): {"meshes":13,"types":{"CapsuleGeometry":7,"SphereGeometry":3,"ConeGeometry":1,"BoxGeometry":2},"skinned":0,"bones":0,"materials":["MeshLambertMaterial"],"charKeys":["group","rig","body","legL","legR","armL","hand","weaponIdx","weapon","weaponLen","mats","phase","shownH","vel","recoil","swing","onStep","displayHeight"]}
+near wall of building #1572: hud.nearWall=true
+walked into the wall 1.5 s: hp=100 events=[]
+Q pressed: hud.cover=true own snapshot F.cover=true cv=[1572,0,1]; B's copy of A: F.cover=true cv=[1572,0,1]
+slide toward corner with KeyA: peek reached=true hud.peek=true own F.peek=true B's copy F.peek=true cover.s=-0.021
+back-pedal: hud.cover=false F.cover=false
+kills=0 h=0.1524: camera near=0.006 far=400 far/near=66667 fogDensity=0.01591 camDist=0.431 camY=0.205 logDepth=false fps=10 | pos=(-300,-224.2) | walk: 1.22 steps/s, 0.33 m/s wallclock, stride 0.27 m = 1.77 body heights per step (speed01=1)
+kills=3 h=1.2192: camera near=0.0427 far=400 far/near=9374 fogDensity=0.00912 camDist=3.103 camY=1.588 logDepth=false fps=10 | pos=(-300,-228.4) | walk: 1.07 steps/s, 1.04 m/s wallclock, stride 0.98 m = 0.8 body heights per step (speed01=1)
+kills=6 h=19.5072: camera near=0.6828 far=2000.1 far/near=2929 fogDensity=0.00109 camDist=49.343 camY=25.499 logDepth=false fps=10 | pos=(-300,-248.5) | walk: 1.1 steps/s, 5.94 m/s wallclock, stride 5.412 m = 0.28 body heights per step (speed01=1)
+kills=9 h=78.0288: camera near=2.731 far=7632.8 far/near=2795 fogDensity=0.00029 camDist=195.122 camY=100.962 logDepth=false fps=10 | pos=(-263.9,-275.1) | walk: 0.88 steps/s, 9.45 m/s wallclock, stride 10.801 m = 0.14 body heights per step (speed01=0.82)
+B (six inches) looking at the 78 m giant from 160 m: B camera {"near":0.006,"far":400,"fog":0.015909090909090907}
+live growth on a street, zero input, rampage off: 39m@(-31.4,-20.7) -> 78m@(-38.2,-30) [moved 11.5 m] -> 156m after 0.4s@(56.5,30.4) [moved 112.3 m] -> +1.5s@(170.9,21.8) -> +3s@(434.9,153.2) [total 507.3 m]
+kills=11 h=312.1152: camera near=10.924 far=8125 far/near=744 fogDensity=0.00027 camDist=780.338 camY=403.758 logDepth=false fps=10 | pos=(920.7,236.2) | walk: 0 steps/s, 0 m/s wallclock, stride 0 m = 0 body heights per step (speed01=0)
+kills=12 h=624.2304: camera near=21.8481 far=8125 far/near=372 fogDensity=0.00027 camDist=1560.626 camY=807.509 logDepth=false fps=10 | pos=(1429.6,118.6) | walk: 0 steps/s, 0 m/s wallclock, stride 9863.768 m = 15.8 body heights per step (speed01=0)
+B shot A (1 hp): events=[{"k":"shot","i":1,"w":0,"o":[-299,0.09,-223],"e":[-299.96,0.08,-223.01],"hit":0},{"k":"dmg","i":0,"by":1,"a":20,"hp":0},{"k":"kill","v":0,"by":1,"w":0,"h":0.3048,"streak":1}]
+   A's character on B's client: hidden at t=1363 ms after arming; any root tilt/fall (rotation.x/z or y != 0) at any sample: false; samples=6
+   victim position at hit time vs before: moved 0 m (no knock-back)

@@ -1,0 +1,13 @@
+N1 guest joined a lobby whose host left (bot still seated): my id, lobby.host, players: [2,0,[[1,"[BOT] Waffles",true],[2,"Guest",false]]]
+N1 guest pressed start + remove bot: got start?, got err?, players now: [false,null,2,"phase=lobby"]
+N3 win event seen by A, B: [{"k":"win","i":0,"h":624.2304,"kills":1,"dur":0.6333333333333333,"mult":4096},true]
+N3 B rejoins after the win: message types received (non-snap), lobby phase, win event resent?: [["joined","lobby","start"],"ended",false]
+N3 does the start/lobby payload name the winner?: [["t","you","time","startedAt","winHeight","tallest","tallestName","players","pickups","destroyed"],["code","host","phase","allowBots","players"]]
+N5 3 s of walking: honest client (30 inputs/s) moved m, flooding client (180 inputs/s) moved m, flooder still connected: [3.06,3.57,true]
+N6 guest start/bot in lobby: start received by anyone: false
+N6 guest "lobby"/"again" during match: phase: match
+N6 5th player joins a RUNNING 4-player match: error: {"t":"err","code":"full","msg":"That lobby is full (4 players max)"}
+N7 B at hp: 20
+N7 B sent leave: B in snapshot, A kills, kill events seen by A: [false,0,[]]
+N8 lobbies before / after 300 creates from one host: [5,305]
+done

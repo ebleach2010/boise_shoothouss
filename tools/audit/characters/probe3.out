@@ -1,0 +1,29 @@
+=== T1. tunnelling details (same RNG as probe2 E4)
+h=0.1524: trials=2270 enteredViaNearbyDoor=9 enterableWallCross(no door near)=0 SOLID building entered=0
+h=0.3048: trials=2270 enteredViaNearbyDoor=23 enterableWallCross(no door near)=0 SOLID building entered=0
+h=1.2192: trials=2248 enteredViaNearbyDoor=72 enterableWallCross(no door near)=0 SOLID building entered=0
+h=2.4384: trials=2358 enteredViaNearbyDoor=0 enterableWallCross(no door near)=0 SOLID building entered=0
+
+=== T2. trace: stand on a street at (-24,-15), grow to kills=10 (156 m), rampage OFF, zero input
+kills=8 h=39: per-tick displacement with no input (m): [9.3, 0, 0, 0, 0, 0, 0, 0] now at (-31.4, -20.6)
+kills=9 h=78: per-tick displacement with no input (m): [10.9, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3] now at (-39.1, -28.7)
+kills=10 h=156.1: per-tick displacement with no input (m): [112.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2] now at (58.1, 28.1)
+
+=== T2b. same, driven through the real kill path: A (9 kills, 78 m) kills B with the pistol while standing on the street, rampage off, no movement input
+settled at (-8.9,-77.5); kill landed=true; h 78 -> 156.1; next ticks displacement with zero input: [170.9, 48.1, 1.2, 1.2, 107, 247.2] m; total moved 454.4 m
+
+=== T3. giant blade reach (kills=11, 312 m) vs a six-inch player 250 m beyond the giant's own radius
+events: [{"k":"melee","i":0,"hit":-1}]
+
+=== T4. six-inch pistol vs 312 m giant from 30 m outside its radius, aiming level
+hits 5/8, dmg per hit [905] vs giant maxHp 204800 -> 0.442% per bullet
+
+=== T5. taxi strike with realistic stats: victim six inches / 100 hp, same size as driver
+taxi 3.1 m/s (7 mph): dmg=[19] victim alive=true hp=81 displaced=0 m, kill credited to driver: kills=0 driver h=0.1524 still in taxi=true
+taxi 10 m/s (22 mph): dmg=[60] victim alive=true hp=40 displaced=0 m, kill credited to driver: kills=0 driver h=0.1524 still in taxi=true
+taxi 16.6 m/s (37 mph): dmg=[100] victim alive=true hp=0 displaced=0 m, kill credited to driver: kills=0 driver h=0.1524 still in taxi=true
+taxi 16.8 m/s (38 mph): dmg=[101] victim alive=false hp=0 displaced=0 m, kill credited to driver: kills=1 driver h=0.3048 still in taxi=true
+taxi 30 m/s (67 mph): dmg=[180] victim alive=false hp=0 displaced=0 m, kill credited to driver: kills=1 driver h=0.3048 still in taxi=true
+
+=== T6. repeated taxi hits: park on top of a 1e6 hp victim and creep back and forth at 4 m/s for 5 s
+hits in 5 s while overlapping: 7 (ram cooldown 0.7 s) total damage 175; victim never displaced: x=101

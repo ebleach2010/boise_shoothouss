@@ -1,0 +1,6 @@
+trial 0: before eng=true lights=false fps=10 ping=325 | 400 ms after L+X (when the e2e reads): eng=true lights=false -> e2e-style read STALE | both toggles eventually on HUD=true after 3090 ms | server flags via client B=2
+trial 1: before eng=false lights=true fps=10 ping=659 | 400 ms after L+X (when the e2e reads): eng=false lights=true -> e2e-style read STALE | both toggles eventually on HUD=true after 3181 ms | server flags via client B=1
+trial 2: before eng=true lights=false fps=10 ping=565 | 400 ms after L+X (when the e2e reads): eng=true lights=false -> e2e-style read STALE | both toggles eventually on HUD=true after 2069 ms | server flags via client B=2
+trial 3: before eng=false lights=true fps=10 ping=497 | 400 ms after L+X (when the e2e reads): eng=false lights=true -> e2e-style read STALE | both toggles eventually on HUD=true after 3078 ms | server flags via client B=1
+trial 4: before eng=true lights=false fps=10 ping=534 | 400 ms after L+X (when the e2e reads): eng=true lights=false -> e2e-style read STALE | both toggles eventually on HUD=true after 1838 ms | server flags via client B=2
+trial 5: before eng=false lights=true fps=10 ping=482 | 400 ms after L+X (when the e2e reads): eng=false lights=true -> e2e-style read STALE | both toggles eventually on HUD=true after 1778 ms | server flags via client B=1

@@ -1,0 +1,62 @@
+=== E1. does collideCircle actually resolve overlap? random points within 600 m of the centre, 400 samples per size
+kills=0 h=0.15 r=0.04: still overlapping a solid building after collideCircle in 0/400 samples (worst residual penetration 0 m); mean push 0.34 m, max push 32.6 m
+kills=3 h=1.22 r=0.34: still overlapping a solid building after collideCircle in 4/400 samples (worst residual penetration 0.18 m); mean push 0.68 m, max push 35.7 m
+kills=5 h=4.88 r=1.37: still overlapping a solid building after collideCircle in 22/400 samples (worst residual penetration 2.78 m); mean push 2.08 m, max push 25.6 m
+kills=6 h=9.75 r=2.73: still overlapping a solid building after collideCircle in 33/400 samples (worst residual penetration 5.49 m); mean push 2.18 m, max push 36.9 m
+kills=7 h=19.51 r=5.46: still overlapping a solid building after collideCircle in 43/400 samples (worst residual penetration 11.04 m); mean push 3.63 m, max push 39.2 m
+kills=8 h=39.01 r=10.92: still overlapping a solid building after collideCircle in 60/400 samples (worst residual penetration 21.85 m); mean push 7.38 m, max push 43.7 m
+kills=9 h=78.03 r=21.85: still overlapping a solid building after collideCircle in 204/400 samples (worst residual penetration 34.62 m); mean push 16.62 m, max push 80.8 m
+kills=10 h=156.06 r=43.7: still overlapping a solid building after collideCircle in 348/400 samples (worst residual penetration 74.42 m); mean push 65.81 m, max push 284.9 m
+kills=11 h=312.12 r=87.39: still overlapping a solid building after collideCircle in 398/400 samples (worst residual penetration 122.97 m); mean push 296.28 m, max push 524.7 m
+
+=== E2. growing in place on a downtown street (no rampage, NO input): where does the player end up, and does it rest?
+street spot -24 -15
+grow to kills=3 (h=1.2 r=0.3): first-tick shove 0 m, path length over 3 s with zero input 0 m, biggest single-tick jump 0 m, still moving on last tick 0 m, net 0 m, residual overlap 0 m with 0 buildings, destroyed=0
+grow to kills=5 (h=4.9 r=1.4): first-tick shove 0 m, path length over 3 s with zero input 0 m, biggest single-tick jump 0 m, still moving on last tick 0 m, net 0 m, residual overlap 0 m with 0 buildings, destroyed=0
+grow to kills=6 (h=9.8 r=2.7): first-tick shove 0 m, path length over 3 s with zero input 1.1 m, biggest single-tick jump 1.1 m, still moving on last tick 0 m, net 1.1 m, residual overlap 0 m with 0 buildings, destroyed=0
+grow to kills=7 (h=19.5 r=5.5): first-tick shove 0 m, path length over 3 s with zero input 2.7 m, biggest single-tick jump 2.7 m, still moving on last tick 0 m, net 2.7 m, residual overlap 0 m with 0 buildings, destroyed=0
+grow to kills=8 (h=39 r=10.9): first-tick shove 0 m, path length over 3 s with zero input 9.7 m, biggest single-tick jump 5.5 m, still moving on last tick 0.048 m, net 6.9 m, residual overlap 4.5 m with 1 buildings, destroyed=0
+grow to kills=9 (h=78 r=21.8): first-tick shove 0 m, path length over 3 s with zero input 74.3 m, biggest single-tick jump 47.4 m, still moving on last tick 0 m, net 58.8 m, residual overlap 19.5 m with 2 buildings, destroyed=0
+grow to kills=10 (h=156.1 r=43.7): first-tick shove 0 m, path length over 3 s with zero input 627.9 m, biggest single-tick jump 247.2 m, still moving on last tick 0 m, net 505.2 m, residual overlap 0 m with 0 buildings, destroyed=0
+grow to kills=11 (h=312.1 r=87.4): first-tick shove 0 m, path length over 3 s with zero input 514.2 m, biggest single-tick jump 360.8 m, still moving on last tick 0 m, net 490.1 m, residual overlap 0 m with 0 buildings, destroyed=0
+
+=== E3. giant walking through downtown WITHOUT rampage vs WITH rampage (expected distance = speed * 3 s)
+kills=7 h=19.5 rampage=false: travelled 59 m of 62.7 m possible; max single-tick step 0.7 m (nominal 0.7); destroyed 0; nonFinite=false; 90 ticks took 2 ms (budget 3000 ms)
+kills=7 h=19.5 rampage=true: travelled 62.7 m of 62.7 m possible; max single-tick step 0.7 m (nominal 0.7); destroyed 1; nonFinite=false; 90 ticks took 2 ms (budget 3000 ms)
+kills=9 h=78 rampage=false: travelled 126.8 m of 148 m possible; max single-tick step 1.6 m (nominal 1.6); destroyed 0; nonFinite=false; 90 ticks took 3 ms (budget 3000 ms)
+kills=9 h=78 rampage=true: travelled 148 m of 148 m possible; max single-tick step 1.6 m (nominal 1.6); destroyed 2; nonFinite=false; 90 ticks took 2 ms (budget 3000 ms)
+kills=11 h=312.1 rampage=false: travelled 0.2 m of 349.5 m possible; max single-tick step 0.2 m (nominal 3.9); destroyed 0; nonFinite=false; 90 ticks took 5 ms (budget 3000 ms)
+kills=11 h=312.1 rampage=true: travelled 349.5 m of 349.5 m possible; max single-tick step 3.9 m (nominal 3.9); destroyed 30; nonFinite=false; 90 ticks took 6 ms (budget 3000 ms)
+
+=== E4. tunnelling test for tiny players: 3000 random walks into walls of enterable + solid buildings (h=0.1524 and h=0.3048)
+h=0.1524: 9 wall crossings in 2270 trials
+h=0.3048: 23 wall crossings in 2270 trials
+
+=== E5. substep count / per-tick travel relative to radius at each size (tunnel margin)
+kills=0: travel/tick 0.0344 m, r 0.0427, substeps 1, step/r 0.81
+kills=2: travel/tick 0.0812 m, r 0.1707, substeps 1, step/r 0.48
+kills=4: travel/tick 0.1918 m, r 0.6828, substeps 1, step/r 0.28
+kills=6: travel/tick 0.4529 m, r 2.731, substeps 1, step/r 0.17
+kills=8: travel/tick 1.0698 m, r 10.924, substeps 1, step/r 0.1
+kills=10: travel/tick 2.5269 m, r 43.6961, substeps 1, step/r 0.06
+kills=12: travel/tick 5.9686 m, r 174.7845, substeps 1, step/r 0.03
+
+=== E6. weapon numbers at the extremes
+kills=0 h=0.15: muzzleY=0.094 sizeScale=1 pistol range=60 m, pistol spread at 100 m = +-1.2 m, melee reach=0.15 m, hitbox r=0.043
+kills=11 h=312.12: muzzleY=193.511 sizeScale=183.6 pistol range=11016 m, pistol spread at 100 m = +-1.2 m, melee reach=305.87 m, hitbox r=87.392
+kills=12 h=624.23: muzzleY=387.023 sizeScale=367.2 pistol range=22032 m, pistol spread at 100 m = +-1.2 m, melee reach=611.75 m, hitbox r=174.785
+312 m giant, perfect aim at a 0.15 m player 60 m from its side (range 243 m): 0/200 pistol hits
+tiny shooting the giant: 0/50 hits, dmg per hit [] of maxHp 204800
+
+=== F. cover / peek
+h=0.1524: enterCover=true F.cover bit=true cv in snapshot=[1572,0,2]; slide speed=0.567 m/s (run 1.031 x coverSpeedFactor 0.55); peek=-1 F.peek bit=true centre is 0.073 m past the corner = 1.7 radii (whole cylinder past corner if >1); leaves on back-pedal=true
+h=1.2192: enterCover=true F.cover bit=true cv in snapshot=[1572,0,2]; slide speed=2.059 m/s (run 3.743 x coverSpeedFactor 0.55); peek=-1 F.peek bit=true centre is 0.58 m past the corner = 1.7 radii (whole cylinder past corner if >1); leaves on back-pedal=true
+h=3.9: enterCover=true F.cover bit=true cv in snapshot=[1572,0,2]; slide speed=3.856 m/s (run 7.697 x coverSpeedFactor 0.55); peek=-1 F.peek bit=true centre is 1.856 m past the corner = 1.7 radii (whole cylinder past corner if >1); leaves on back-pedal=true
+cover next to a parked car (no building within 4 m): cover=null -> cars are NOT usable as cover
+cover from INSIDE an enterable building, 0.2 m from its wall (was 13.25 m): cover=null inside=true
+cover at an interior counter: cover=null
+player in cover shot from the open side: hp 100 -> 100 (cover gives no damage reduction, only the wall behind you)
+firing while in cover: events=["shot"] still in cover=true
+
+=== G. what the wire carries about a character (one PSnap) and the event kinds
+PSnap keys: i,x,z,yw,pt,h,hp,mh,k,lk,d,f,w,vh,sq,mg,rs,gr,hk,inv,rl  bytes/snapshot: 497

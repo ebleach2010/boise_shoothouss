@@ -1,0 +1,16 @@
+Downtown Rampage-darwin-x64/Downtown Rampage.app
+  Mach-O files: 14, with LC_CODE_SIGNATURE: 0
+  UNSIGNED  [x86_64] Contents/Frameworks/Downtown Rampage Helper (GPU).app/Contents/MacOS/Downtown Rampage Helper (GPU)
+  UNSIGNED  [x86_64] Contents/Frameworks/Downtown Rampage Helper (Plugin).app/Contents/MacOS/Downtown Rampage Helper (Plugin)
+  UNSIGNED  [x86_64] Contents/Frameworks/Downtown Rampage Helper (Renderer).app/Contents/MacOS/Downtown Rampage Helper (Renderer)
+  UNSIGNED  [x86_64] Contents/Frameworks/Downtown Rampage Helper.app/Contents/MacOS/Downtown Rampage Helper
+  UNSIGNED  [x86_64] Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework
+  UNSIGNED  [x86_64] Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/app_shim_loader
+  UNSIGNED  [x86_64] Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/chrome_crashpad_handler
+  UNSIGNED  [x86_64] Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib
+  UNSIGNED  [x86_64] Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libvk_swiftshader.dylib
+  UNSIGNED  [x86_64] Contents/Frameworks/Mantle.framework/Versions/A/Mantle
+  UNSIGNED  [x86_64] Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC
+  UNSIGNED  [x86_64] Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt
+  UNSIGNED  [x86_64] Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel
+  UNSIGNED  [x86_64] Contents/MacOS/Downtown Rampage

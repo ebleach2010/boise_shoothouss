@@ -1,0 +1,10 @@
+PASS  W1 debug grow to 11 kills (312 m, below 392 m) does not end the match  312.1152
+INFO  W1b victim position after tp (giant radius 87 m pushes it out)  {"dist":25}
+PASS  W2 12th kill in one life -> win event to both clients (h 624.23 m >= 392 m)  {"k":"win","i":0,"h":624.2304,"kills":1,"dur":1.2666666666666673,"mult":4096}
+PASS  W3 lobby phase becomes ended for both
+PASS  W4 simulation clock is frozen after the win  {"t":1267}
+PASS  W5 guest cannot restart
+PASS  W6 host PLAY AGAIN starts a fresh match: everyone back to 0.1524 m, lifetime kills 0  [[0.1524,0,0],[0.1524,0,1]]
+PASS  W7 host RETURN TO LOBBY puts both back in the lobby phase
+
+7/7 checks passed

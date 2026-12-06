@@ -1,0 +1,18 @@
+A. RAM setup: Bob on foot {"along":18,"lateral":0,"vh":-1,"hp":100,"h":0.1524}
+A1. taxi crawled over Bob at 1.575 m/s (below ramMinSpeed 3): passed completely after 37878 ms; Bob hp=100; Bob moved 0.000 m; dmg events=0
+    Bob replaced {"along":30,"lateral":0}
+A2. full-throttle ram: first dmg after 6855 ms; taxi speed just before hit 20.889 m/s; dmg events [{"victim":1,"by":0,"amount":130,"hpLeft":0}]; kill events [{"v":1,"by":0,"w":-3,"killerH":0.3048}]
+    expected damage = speed*6 = 125 ; Bob alive bit=0 hp=0; Bob displaced by impact 0.000 m; driver height now 0.3048 m (kills 1); taxi speed after hit 22.333 (not slowed by the impact); other event kinds seen: dmg,kill
+B. RECONCILIATION (taxi at rest; inject an error into the predicted x; rows = [ms, predicted x error, visual blend offset errX])
+   +3 m: [[291,-0.003,0.904],[823,-0.003,0.082],[1331,-0.003,0.007]]
+   +20 m: [[599,0,0],[600,0,0],[1149,0,0],[2127,0,0]]
+C. REMOTE AUDIBILITY (Bob listening to Alice's taxi; gain = (1-d/R)^2 * occlusion * 0.8)
+   idle, engine on: listener distance 40 m, taxi speed 0 m/s, engine true, audible radius from config 14 m -> expected gain 0.0000, actual loop gain 0 (occlusion factor 1)
+   engine off, stationary: listener distance 40 m, taxi speed 0 m/s, engine false, audible radius from config 0 m -> expected gain 0.0000, actual loop gain 0 (occlusion factor 1)
+   crawling toward listener: listener distance 37.3 m, taxi speed 1.804 m/s, engine true, audible radius from config 14 m -> expected gain 0.0000, actual loop gain 0 (occlusion factor 1)
+   accelerating: listener distance 34 m, taxi speed 8.955 m/s, engine true, audible radius from config 79 m -> expected gain 0.2608, actual loop gain 0.2127 (occlusion factor 1)
+   accelerating: listener distance 25.6 m, taxi speed 15.522 m/s, engine true, audible radius from config 204 m -> expected gain 0.6119, actual loop gain 0.5968 (occlusion factor 1)
+   accelerating/passing: listener distance 12.6 m, taxi speed 21.553 m/s, engine true, audible radius from config 329 m -> expected gain 0.7399, actual loop gain 0.7368 (occlusion factor 1)
+D. REMOTE INTERPOLATION: Bob draws Alice's taxi -4.33 m behind the newest snapshot it holds (speed 22.272 m/s -> 195 ms in the past; CONFIG.interpDelayMs=110), buffer 12 samples
+E. STEADY CRAWL wheel-min: throttle 0.0400 -> server speed 0.311 m/s (HUD 0.70 mph)
+   wheel-min + Shift: throttle 0.00480 -> server speed 0.011 m/s (HUD "0.0 MPH")

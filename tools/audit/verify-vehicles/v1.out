@@ -1,0 +1,38 @@
+=== 1. spawn clearance of the 16 start points (taxi footprint vs static geometry) ===
+spawns=16 colliding at spawn=0
+300 seeds x 4 players: taxis colliding at start=0, min separation between any two start taxis=429.4 m (seed 12)
+roster ids [0,2,5]: player5.vehicle=2 veh.driver=5 lights=true (ok if 2/5/true)
+
+=== 2. exit / enter next to the wall of an ENTERABLE building (wall clip?) ===
+legal parked poses tested (wall on driver's side, enterable building): 400; exit put the six-inch player inside the building: 400
+  example: building #4 'Riverwalk Center' edge 0: taxi at (-1563.29,-108.38) outside=true, after 'exit' player at (-1563.29,-108.38) is 1.00 m INSIDE the wall; pressing 'enter' again from inside -> vehicle=0 (re-entered through the wall)
+non-enterable buildings: poses=400, player ended inside any building=0
+
+=== 3. driver stops sending inputs while moving (tab hidden / stalled client) ===
+after 3 s of throttle: speed=24.44 m/s. Then 5 s without inputs (connected=true): moved 0.000 m, stored speed still 24.44 m/s, snapshot sp=24.441
+pedestrian touches the stationary car: dmg event={"k":"dmg","i":1,"by":0,"a":147,"hp":0} kill={"k":"kill","v":1,"by":0,"w":-3,"h":0.3048,"streak":1} driver height now 0.3048 (kills=1)
+for comparison a DISCONNECTED driver: car coasts 26.0 m and ends at speed 0.00
+
+=== 4. tunnelling fuzz: full throttle into random walls / trees / parked cars at random angles ===
+runs=2500: centre-inside-building=0, bumper>0.5m inside=0, >3 m single-tick jumps=0, path crossed building in one tick=0
+
+=== 5. the repo regression test "taxis collide with buildings" ===
+building id 0; test start point is 1646.6 m from origin; world radius 1609.3; start collides={"n":3,"maxPush":39.23966114198655}
+largest single-tick displacement 113.89 m; closest the taxi centre ever got to that building's outline: 75.12 m; final speed 32.3 m/s (a car stopped by a wall would be ~0.1)
+
+=== 6. Space (brake bit) vs S (reverse throttle) ===
+0.5 s from 30 m/s full steer: Space -> speed 20.000 yaw -1.0399 pos (5.978,-10.170); S -> speed 20.000 yaw -1.0399 pos (5.978,-10.170)
+engine OFF, 1 s from 30 m/s: Space -> 10.00 m/s ; S key -> 26.39 m/s (S does not brake with the engine off)
+
+=== 7. giant vs occupied taxi ===
+a 39.0 m giant (rampage on) walked from x-20 to x76.3 straight over an occupied taxi: taxi moved 0.000 m, driver hp 100/100, driver still seated=true, events=["snd","destroy","destroy"]
+same over the EMPTY taxi: moved 0.000 m, events=[]
+taxi at 120 mph into a 39.0 m giant (leg radius 10.9 m): giant hp 25600/25600, taxi speed after 0.9, drove straight through=true, events=["snd"]
+
+=== 8. explosion next to an occupied taxi; level shot from a six-inch player at a taxi ===
+six-inch shooter fires level (muzzle y=0.094 m, taxi box spans y 0.2..1.5): shot end x=-321.67 (taxi at -279), hit=-1, driver hp=100
+aimed up at the body: hit=0, driver hp=90 (pistol 20 x armor 0.5)
+150-dmg / 6 m blast 3 m from an occupied taxi: driver hp=14.4 alive=true (no armor / no shielding by the car body)
+
+=== 9. reverse + steering sign, engine-off steering ===
+2 s reverse + right steer: speed -9.00 (cap -9), yaw 1.819 (positive = nose swings left, as a real car reversing with right lock), pos (8.09,5.24)

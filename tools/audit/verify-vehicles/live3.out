@@ -1,0 +1,22 @@
+script tags: http://localhost:2622/assets/index-DQpDg7QF.js
+
+=== P1 start ===
+A vh=0 h=0.1524 fps=11 | B vh=1; taxis=2; HUD text has MPH=true 'ENGINE ON [X]'=true 'HEADLIGHTS OFF [L]'=true
+
+=== P2 drive + sync ===
+peak speed 14.3 m/s; at rest: A predicted (-204.383,228.729) vs server snapshot seen by B (-204.383,228.729) gap 0.0000 m; B renders it at gap 0.0000 m; moved 20.4 m from start
+
+=== P3 toggles ===
+L then X: hud lights=true engine=false (converged true/true); flags on client B=2
+engine off + W 1.2 s -> speed 0
+
+=== P4 exit / enter ===
+after E: vh=-1 driver=-1 dist=1.29 m canEnter=true
+after E again: vh=0
+
+=== P5 driver size vs taxi (grow while seated) ===
+k=0: h=0.1524 vh=0 (screenshot prod-driver-k0.png)
+k=2: h=0.6096 vh=0 (screenshot prod-driver-k2.png)
+k=3: h=1.2192 vh=0 (screenshot prod-driver-k3.png)
+k=4: h=2.4384 vh=-1 tooBig=true banner='FIND THEM. GROW. FLATTEN DOWNTOWN.'
+E while too big -> vh=-1

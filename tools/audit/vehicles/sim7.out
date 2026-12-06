@@ -1,0 +1,6 @@
+victim h=0.152 m maxHp=100 flashlight=false car=10 m/s dead centre -> damage 60 (base speed*6=60)
+victim h=0.152 m maxHp=100 flashlight=false car=10 m/s glancing (0.9 m off centre-line) -> damage 60 (base speed*6=60)
+victim h=0.152 m maxHp=100 flashlight=true car=10 m/s dead centre -> damage 120 (base speed*6=60)
+victim h=0.610 m maxHp=400 flashlight=false car=10 m/s dead centre -> damage 120 (base speed*6=60)
+victim h=2.438 m maxHp=1600 flashlight=false car=10 m/s dead centre -> damage 240 (base speed*6=60)
+victim h=2.438 m maxHp=1600 flashlight=false car=53.64 m/s dead centre -> damage 1287 (base speed*6=321.84000000000003)

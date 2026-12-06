@@ -1,0 +1,67 @@
+PASS  L1 server generates the code (client sent none); 6 chars from the unambiguous alphabet  ["HWSZF8","KYMLXP"]
+PASS  L2 two creates give two different lobbies
+PASS  L3 join by code works (lower case + padding accepted)  {"t":"joined","code":"HWSZF8","you":1,"token":"1e8ae7522dcbf7494a7650d5"}
+PASS  L4 host sees the guest in the lobby state
+PASS  L5 the other lobby is unaffected (private)
+PASS  L6 session tokens are not broadcast in lobby state
+PASS  L7 invalid code (unknown) -> err not_found  {"t":"err","code":"not_found","msg":"No lobby with that code"}
+PASS  L7 invalid code (empty) -> err not_found  {"t":"err","code":"not_found","msg":"No lobby with that code"}
+PASS  L7 invalid code (number) -> err not_found  {"t":"err","code":"not_found","msg":"No lobby with that code"}
+PASS  L7 invalid code (object) -> err not_found  {"t":"err","code":"not_found","msg":"No lobby with that code"}
+PASS  L7 invalid code (too long) -> err not_found  {"t":"err","code":"not_found","msg":"No lobby with that code"}
+PASS  L8 4-player cap: fifth join rejected with err full  {"t":"err","code":"full","msg":"That lobby is full (4 players max)"}
+PASS  L9 lobby still has exactly 4
+PASS  L10 after one leaves, the fifth client can take the seat  {"t":"joined","code":"HWSZF8","you":4,"token":"92e4ba6446e7d234502c9d64"}
+PASS  L11 adding a bot to a full lobby is refused  {"t":"err","code":"full","msg":"Lobby is full"}
+PASS  L12 guest cannot start
+PASS  L13 host start works; nobody had pressed ready (server does not require ready)  {"readyBeforeStart":[false,false]}
+PASS  L14 joining a running match by code is refused (in_progress)  {"t":"err","code":"in_progress","msg":"That match has already started"}
+PASS  M1 start msg: each client told who it is, same win height  {"winHeight":392,"tallest":98,"name":"Eighth & Main"}
+PASS  M2 both start at 0.1524 m, 100/100 hp, in a vehicle, pistol(0) selected, inv = pistol+blade (bits 0,1)  {"i":0,"x":259.22,"z":246.89,"yw":-2.181,"pt":0,"h":0.1524,"hp":100,"mh":100,"k":0,"lk":0,"d":0,"f":33,"w":0,"vh":0,"sq":0,"mg":8,"rs":16,"gr":0,"hk":0,"inv":3,"rl":0}
+PASS  M3 vehicles in snapshot: one per player, engine on, lights off, driver set  [{"i":0,"x":259.22,"z":246.89,"yw":-2.181,"sp":0,"f":1,"dr":0},{"i":1,"x":-477.81,"z":-185,"yw":2.527,"sp":0,"f":1,"dr":1}]
+PASS  M4 not spawn-protected at match start
+PASS  M5 two sockets receive the identical snapshot for the same server time
+PASS  M6 each client sees the other at the server position, on foot  {"aS":[-300,-223],"bS":[-299.4,-223],"moved":true}
+PASS  M7 A walks by input; B observes the movement  {"dist":1.03}
+PASS  C1 one pistol hit: target loses 20 hp on both clients  {"before":100,"after":80}
+PASS  C2 forged kill / hp / height from the victim are ignored
+PASS  G1 victim dead on both clients
+PASS  G2 killer height doubled 0.1524 -> 0.3048 (seen by the OTHER client)  0.3048
+PASS  G3 killer max health doubled 100 -> 200 and health % kept (40% -> 80/200)  {"hp":80,"mh":200}
+PASS  G4 killer streak k=1, lifetime lk=1
+PASS  G5 kill event broadcast to the victim with by / weapon / new height  {"k":"kill","v":1,"by":0,"w":0,"h":0.3048,"streak":1}
+INFO  R0 respawn observed after (ms, includes up to ~460 ms polling/fire-loop slack)  2701
+PASS  R1 victim respawns at 0.1524 m, 100/100 hp, streak 0, deaths 1, on foot  {"i":1,"x":440.071,"z":250.635,"yw":0,"pt":0,"h":0.1524,"hp":100,"mh":100,"k":0,"lk":0,"d":1,"f":49,"w":0,"vh":-1,"sq":9999,"mg":8,"rs":16,"gr":0,"hk":0,"inv":3,"rl":0}
+PASS  R2 respawn has the protected flag
+PASS  R3 spawn event sent  {"k":"spawn","i":1,"x":440.07,"z":250.64}
+INFO  R4 protection flag lasted (ms)  3061
+PASS  R5 respawn delay ~3 s and protection ~3 s  {"respawnMs":2701,"protMs":3061}
+PASS  G6 second kill: 0.6096 m, 400 max hp  0.6096
+PASS  D1 the grown player died  {"i":0,"x":-301.031,"z":-223,"yw":-1.571,"pt":0,"h":0.6096,"hp":0,"mh":400,"k":2,"lk":2,"d":1,"f":32,"w":0,"vh":-1,"sq":30,"mg":8,"rs":8,"gr":0,"hk":0,"inv":3,"rl":0}
+PASS  D2 killer B grew to 0.3048
+PASS  D3 death reset: 0.1524 m, 100/100 hp, streak k=0; lifetime lk stays 2  {"h":0.1524,"mh":100,"k":0,"lk":2,"d":1}
+PASS  D4 death reset inventory to pistol+blade, 8/16  {"inv":3,"mg":8,"rs":16}
+PASS  X1 drop is visible to the other player (lobby state connected=false, snapshot flag cleared)
+PASS  X2 the dropped player stays in the match (still in snapshots, alive, same size)
+PASS  X3 rejoin with a wrong token is refused  {"t":"err","code":"rejoin_failed","msg":"Could not rejoin - the lobby is gone"}
+PASS  X3b token is case-sensitive / exact
+PASS  X4 rejoin with the right token: joined (same id) + a fresh start/init message  {"you":0,"startTime":22133}
+PASS  X5 state survived the reconnect: height, streak, lifetime kills, deaths  {"h":1.2192,"k":3,"lk":2,"d":1}
+PASS  X6 other player sees connected=true again
+PASS  X7 the reconnected socket controls the same player  {"dx":2.49}
+INFO  X8 rejoin while the seat is still connected: new socket joined / old socket closed  {"joined":true,"oldClosed":1005}
+INFO  Y0 waiting 47 s for the 45 s reconnect grace to lapse…  
+PASS  Y1 after 45 s the dropped player is removed from the match and the lobby roster  {"inSnap":false,"roster":["HostA"]}
+PASS  Y2 rejoin after the grace period is refused  {"t":"err","code":"rejoin_failed","msg":"Could not rejoin - the lobby is gone"}
+PASS  Y3 and the code cannot be re-joined either (match in progress) -> that player is locked out  {"t":"err","code":"in_progress","msg":"That match has already started"}
+PASS  Y4 the match is still running with ONE player and no winner (no forfeit rule)  match
+PASS  W1 debug grow to 11 kills (312 m, below 392 m) does not end the match  312.1152
+INFO  W1b victim position after tp (giant radius 87 m pushes it out)  {"dist":120}
+FAIL  W2 12th kill in one life -> win event to both clients (h 624.23 m >= 392 m)
+FAIL  W3 lobby phase becomes ended for both
+FAIL  W4 simulation clock is frozen after the win  {"t":12700}
+FAIL  W5 guest cannot restart
+FAIL  W6 host PLAY AGAIN starts a fresh match: everyone back to 0.1524 m, lifetime kills 0  [[312.1152,0,-1],[0.1524,0,-1]]
+PASS  W7 host RETURN TO LOBBY puts both back in the lobby phase
+
+55/60 checks passed

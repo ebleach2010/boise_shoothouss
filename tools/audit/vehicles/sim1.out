@@ -1,0 +1,65 @@
+=== A. state carried by a vehicle ===
+VehState keys: x,z,yaw,speed,engine
+
+=== B. 0 -> 120 mph on an obstacle-free plane, full throttle, 30 Hz ===
+0-60 mph: 3.37 s over 48.5 m ; 0-100 mph: 6.53 s ; 0-120 mph (53.64 m/s): 8.63 s over 267.9 m ; final speed 119.99 mph
+brake 120 -> 0: 2.70 s over 71.0 m (= 2.04 g constant, no lock-up/slip state)
+coast 120 -> 0: 15.93 s over 370.2 m
+
+=== C. throttle -> steady speed (analog curve) and audibility ===
+throttle 0.0010 -> 0.0000 m/s (0.000 mph) curveRadius=0.00 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.0020 -> 0.0026 m/s (0.006 mph) curveRadius=0.03 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.0048 -> 0.0105 m/s (0.023 mph) curveRadius=0.10 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.0100 -> 0.0338 m/s (0.076 mph) curveRadius=0.34 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.0400 -> 0.3110 m/s (0.696 mph) curveRadius=3.11 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.0800 -> 0.9428 m/s (2.109 mph) curveRadius=7.30 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.1200 -> 1.8038 m/s (4.035 mph) curveRadius=11.78 m  radiusUsedByClient(engine on)=14.00 m
+throttle 0.2500 -> 5.8370 m/s (13.057 mph) curveRadius=47.18 m  radiusUsedByClient(engine on)=47.18 m
+throttle 0.5000 -> 17.6946 m/s (39.582 mph) curveRadius=249.02 m  radiusUsedByClient(engine on)=249.02 m
+throttle 0.7500 -> 33.8522 m/s (75.725 mph) curveRadius=1079.99 m  radiusUsedByClient(engine on)=1079.99 m
+throttle 1.0000 -> 53.6400 m/s (119.989 mph) curveRadius=2600.00 m  radiusUsedByClient(engine on)=2600.00 m
+audibility curve points: [[0,0],[0.5,5],[3,18],[10,90],[25,400],[53.64,2600]] idleAudibleRadius 14
+
+=== D. cornering: is there any lateral slip / grip limit? ===
+speed 5 m/s full lock: yawRate=-0.910 rad/s, lateral accel=0.46 g, max sideways displacement per tick relative to heading=2.36e-16 m, speed after=5.00
+speed 15 m/s full lock: yawRate=-1.714 rad/s, lateral accel=2.62 g, max sideways displacement per tick relative to heading=8.88e-16 m, speed after=15.00
+speed 30 m/s full lock: yawRate=-2.221 rad/s, lateral accel=6.79 g, max sideways displacement per tick relative to heading=2.33e-15 m, speed after=30.00
+speed 53.64 m/s full lock: yawRate=-2.564 rad/s, lateral accel=14.02 g, max sideways displacement per tick relative to heading=9.66e-15 m, speed after=53.64
+
+=== E. real map: max speed reached from each spawn driving straight, full throttle ===
+spawns=16; peak mph per spawn/direction (straight line, no steering): 120 120 120 120 120 88 120 120 64 76 120 115 120 120 89 97 120 120 120 120 120 120 120 120 120 120 120 120 116 120 93 108
+best straight run: 120.0 mph after 8.63 s / 268 m from spawn #0; map radius 1609.3 m
+
+=== F. head-on wall impact at 120 mph: response ===
+speed discontinuities: tick 0: 53.6 -> 50.4 m/s
+inside building after impact? false  final speed 53.64 (vehicle state has no hp/damage field: true )
+
+=== G. vehicle vs vehicle: two taxis driven straight at each other ===
+open spot { x: -279, z: -230 } a fwd -0.00 1.00 b fwd 0.00 -1.00
+min centre distance 0.39 m (cars are 4.6 m long); passed through each other: true; speeds after: 0.1, 0.1; both drivers hp: 100, 100
+
+=== H. car hits a pedestrian ===
+car 2.9 m/s (6 mph) -> ped: firstHitDamage=0 hits=0 pedAlive=true pedHp=100.0 pedMoved=0.000 m driverHeight=0.1524 driverKills=0 carSpeedAfter=2.90
+car 3.1 m/s (7 mph) -> ped: firstHitDamage=19 hits=3 pedAlive=true pedHp=44.2 pedMoved=0.000 m driverHeight=0.1524 driverKills=0 carSpeedAfter=3.10
+car 5 m/s (11 mph) -> ped: firstHitDamage=30 hits=2 pedAlive=true pedHp=40.0 pedMoved=0.000 m driverHeight=0.1524 driverKills=0 carSpeedAfter=5.00
+car 10 m/s (22 mph) -> ped: firstHitDamage=60 hits=1 pedAlive=true pedHp=40.0 pedMoved=0.000 m driverHeight=0.1524 driverKills=0 carSpeedAfter=10.00
+car 16.6 m/s (37 mph) -> ped: firstHitDamage=100 hits=1 pedAlive=true pedHp=0.4 pedMoved=0.000 m driverHeight=0.1524 driverKills=0 carSpeedAfter=0.11
+car 16.7 m/s (37 mph) -> ped: firstHitDamage=100 hits=1 pedAlive=false pedHp=0.0 pedMoved=0.000 m driverHeight=0.3048 driverKills=1 carSpeedAfter=16.70
+car 25 m/s (56 mph) -> ped: firstHitDamage=150 hits=1 pedAlive=false pedHp=0.0 pedMoved=0.000 m driverHeight=0.3048 driverKills=1 carSpeedAfter=25.00
+car 53.64 m/s (120 mph) -> ped: firstHitDamage=322 hits=1 pedAlive=false pedHp=0.0 pedMoved=0.000 m driverHeight=0.3048 driverKills=1 carSpeedAfter=53.64
+repeat-hit times while overlapping at 5 m/s: 0.03, 0.73, 1.43, 2.13, 2.87
+ped 3.01 m tall hit at 30 m/s: damage=0 (q.h > 3 is immune)
+driverless taxi rolling at 30 m/s over a ped: damage=0, car moved to z offset 28.1 m
+  ram kill #1: driver h=0.3048 m kills=1 inVehicle=true ejectEvents=0
+  ram kill #2: driver h=0.6096 m kills=2 inVehicle=true ejectEvents=0
+  ram kill #3: driver h=1.2192 m kills=3 inVehicle=true ejectEvents=0
+  ram kill #4: driver h=2.4384 m kills=4 inVehicle=false ejectEvents=1
+
+=== I. enter / exit / too big ===
+start: in vehicle 0 engine true lights false height 0.1524 vehicles 2 kinds in Vehicle obj: id,x,z,yaw,speed,engine,lights,driver
+after exit: vehicle -1 driver -1 dist 1.29
+after enter: vehicle 0
+h=1.40 enter -> 0
+h=1.41 enter -> -1
+2nd player entering occupied taxi -> -1 (no passenger seat)
+2nd player entering the now-empty taxi of P0 -> 0

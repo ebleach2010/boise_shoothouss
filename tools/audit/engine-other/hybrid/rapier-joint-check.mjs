@@ -1,0 +1,15 @@
+import R0 from '@dimforge/rapier3d-compat';
+const RAPIER = R0; await RAPIER.init();
+console.log('version', RAPIER.version());
+const w = new RAPIER.World({x:0,y:-9.81,z:0});
+const a = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic()), b = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,1,0));
+const j = w.createImpulseJoint(RAPIER.JointData.spherical({x:0,y:0.5,z:0},{x:0,y:-0.5,z:0}), a, b, true);
+console.log('spherical ->', j.constructor.name, Object.getOwnPropertyNames(Object.getPrototypeOf(j)));
+console.log('JointAxis', RAPIER.JointAxis, 'JointType', RAPIER.JointType);
+const g = w.createImpulseJoint(RAPIER.JointData.generic({x:0,y:0.5,z:0},{x:0,y:-0.5,z:0},{x:1,y:0,z:0}, RAPIER.JointAxesMask.LinX|RAPIER.JointAxesMask.LinY|RAPIER.JointAxesMask.LinZ), a, b, true);
+console.log('generic ->', g.constructor.name, Object.getOwnPropertyNames(Object.getPrototypeOf(g)), Object.getOwnPropertyNames(Object.getPrototypeOf(Object.getPrototypeOf(g))).join(','));
+const r = w.createImpulseJoint(RAPIER.JointData.revolute({x:0,y:0.5,z:0},{x:0,y:-0.5,z:0},{x:1,y:0,z:0}), a, b, true);
+console.log('revolute ->', r.constructor.name, Object.getOwnPropertyNames(Object.getPrototypeOf(Object.getPrototypeOf(r))).join(','));
+const m = w.createMultibodyJoint(RAPIER.JointData.spherical({x:0,y:0.5,z:0},{x:0,y:-0.5,z:0}), a, w.createRigidBody(RAPIER.RigidBodyDesc.dynamic()), true);
+console.log('multibody spherical ->', m.constructor.name, Object.getOwnPropertyNames(Object.getPrototypeOf(m)).join(','));
+console.log('exports with Soft/Voxel/Pid:', Object.keys(RAPIER).filter(k=>/Soft|Voxel|Pid|Vehicle|Character/.test(k)));

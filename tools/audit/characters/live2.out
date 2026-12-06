@@ -1,0 +1,12 @@
+A 480x270: real requestAnimationFrame rate 6.1 fps; HUD "fps" field says 10
+B 1280x720: real requestAnimationFrame rate 5.7 fps; HUD "fps" field says 10
+stomp live: victim hp before 100; events on the VICTIM's client: [{"k":"dmg","i":1,"by":0,"a":1920,"hp":0},{"k":"kill","v":1,"by":0,"w":-4,"h":9.7536,"streak":6}]; stomper now kills=6 h=9.754 (was 5 / 4.877)
+remote A idle on B's client (8 frames): legL.rot.x range 0,0 bodyY range 0.55,0.55 bodyRoll 0,0 (no idle animation if all constant)
+remote A walking on B's client (14 frames): legL.rot.x range -0.863,0.95 legR -0.95,0.863 bodyY range 0.552,0.585 bodyRoll -0.082,0.09 armL -0.8,0.727 speed01 0.4,1.2 hip world Y range 0.03,0.032
+growth 0.1524 -> 0.3048 on B's client: displayed height peak 0.3258 (overshoot 6.9%), squash/stretch y/x ratio range [0.954, 1.525], settled at t=4272 ms of 28 frames
+giant kills=9 h=78 seen by six-inch player 60 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=40.206% at mid-height=27.351%; beyond camera.far? false
+giant kills=9 h=78 seen by six-inch player 150 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=0.336% at mid-height=0.229%; beyond camera.far? false
+giant kills=9 h=78 seen by six-inch player 300 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=0.000% at mid-height=0.000%; beyond camera.far? false
+giant kills=11 h=312.1 seen by six-inch player 60 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=40.206% at mid-height=0.085%; beyond camera.far? false
+giant kills=11 h=312.1 seen by six-inch player 155 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=0.228% at mid-height=0.000%; beyond camera.far? false
+giant kills=11 h=312.1 seen by six-inch player 300 m from its surface: B fog density=0.01591 far=400 char visible flag=true; FogExp2 un-fogged fraction at its feet=0.000% at mid-height=0.000%; beyond camera.far? false

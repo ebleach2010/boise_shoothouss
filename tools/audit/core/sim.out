@@ -1,0 +1,91 @@
+
+=== A start state
+A1 heights: [0.1524,0.1524,0.1524,0.1524]
+A2 maxHp/hp: [[100,100],[100,100],[100,100],[100,100]]
+A3 in vehicle (vehicle id, driver matches): [[0,true],[1,true],[2,true],[3,true]]
+A4 owned + pistol ammo: [[["pistol","blade"],{"mag":8,"reserve":16},"pistol"],[["pistol","blade"],{"mag":8,"reserve":16},"pistol"],[["pistol","blade"],{"mag":8,"reserve":16},"pistol"],[["pistol","blade"],{"mag":8,"reserve":16},"pistol"]]
+A5 vehicles: count, engine, lights: [4,[true,true,true,true],[false,false,false,false]]
+A6 spawn protection at match start (protectedUntil): [0,0,0,0]
+A7 snapshot protected flag at t=0: [false,false,false,false]
+A8 min taxi separation m: 486.5
+A9 map spawns available: 16
+
+=== B growth
+B1 after 1 kill from 37/100 hp: h,maxHp,hp,kills,lifetime: [0.3048,200,74,1,1]
+B2 kill event: {"k":"kill","v":1,"by":0,"w":0,"h":0.3048,"streak":1}
+B3 height table kills->m: [0.1524,0.3048,0.6096,1.2192,2.4384,4.8768,9.7536,19.5072,39.0144,78.0288,156.0576,312.1152,624.2304]
+B4 maxHp table: [100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800,409600]
+
+=== C death reset
+C1 a before death: kills,lifetime,h,maxHp: [2,2,0.6096,400]
+C2 a at death: alive,kills,lifetime,h,deaths: [false,2,2,0.6096,1]
+C3 respawn after ticks / seconds: [90,3]
+C4 a after respawn: kills,lifetime,h,maxHp,hp,deaths,vehicle,owned,grenades,packs: [0,2,0.1524,100,100,1,-1,["pistol","blade"],0,0]
+C5 snapshot k / lk / d for a: [0,2,1]
+C6 killer b got growth from killing a 2-kill player: [1,0.3048,200]
+
+=== D respawn / protection
+D1 dead player firing does nothing (a.hp unchanged): true
+D2 respawn delay seconds: 3
+D3 protectedUntil - now: 3
+D4 respawned on foot? vehicle: -1
+D5 spawn event: [{"k":"spawn","i":1,"x":440.07,"z":250.64}]
+D6 distance from killer at respawn (m): 878.7
+D7 first damage lands this long after respawn (s): 3.033
+D8 protected before firing: true
+D9 protected after own shot: false
+D10 damage taken right after own shot: 40
+
+=== E win
+E1 tallest / winHeight / killsToWin: [98,"Eighth & Main",392,12]
+E2 actual max building h in data (incl. estimated): 98
+E2b tallest among non-estimated: 98
+E3 h at 11 / 12 kills: [312.1152,624.2304]
+E4 match over after N kills in one life: 12
+E5 win event: {"k":"win","i":0,"h":624.2304,"kills":12,"dur":38.83333333333369,"mult":4096}
+E6 winner, final h, winH: [0,624.2304,392]
+E7 sim frozen after win: true
+E8 actions ignored after win: [true,false]
+E9 after 11 kills: h, over: [312.1152,false]
+E10 a died: h, kills, lifetime; b grew: [0.1524,0,11,0.3048,1]
+E11 a 12th lifetime kill after death: lifetime, h, over: [12,0.3048,false]
+E12 after 3600 s idle: time, over, win events: [3600,false,0]
+E13 winHeight override respected: 0.3
+
+=== F attribution
+F1 suicide: a.alive, a.deaths, a.lifetime, b.kills, kill event: [false,1,0,0,{"k":"kill","v":0,"by":-1,"w":5,"h":0,"streak":0}]
+F2 giant own grenade at feet: alive, hp/maxHp: [false,0,3200]
+F3 victim inside footprint: true
+F4 collapse: destroyed, victim alive, attacker kills/h, kill event: [true,false,7,19.5072,{"k":"kill","v":1,"by":0,"w":-2,"h":19.5072,"streak":7},[{"k":"dmg","i":1,"by":0,"a":3840,"hp":0}]]
+F5 ram at ~25 m/s: victim alive, dmg events, driver kills/h/vehicle, kill ev, eject: [false,[{"k":"dmg","i":1,"by":0,"a":157,"hp":0}],1,0.3048,0,{"k":"kill","v":1,"by":0,"w":-3,"h":0.3048,"streak":1},false]
+F6 ram at ~4 m/s: victim hp, dmg events, victim moved? (x before 3 after): [50.98624130909454,[25,25],3]
+F7 stomp: victim alive, a.kills, kill event, dmg: [false,7,{"k":"kill","v":1,"by":0,"w":-4,"h":19.5072,"streak":7},[3840]]
+F8 owner dead while rocket flies: a.alive, projectiles: [false,1]
+F9 posthumous rocket: victim alive, a.kills/lifetime, kill ev: [true,0,0,null]
+F10 rocket life s / speed / dmgScale: [29.91,76.6,64]
+F11 owner respawned at six inches while rocket still flying: [true,0.1524,1]
+F12 rocket landed after respawn: b.alive, b.hp/maxHp, a.kills, a.h, dmg events on b: [false,0,25600,1,0.3048,[{"k":"dmg","i":1,"by":0,"a":204800,"hp":0}]]
+F13 mutual grenade (thrower=id0): thrower alive, victim alive, thrower kills/lifetime, kill events: [false,false,0,0,[{"k":"kill","v":0,"by":-1,"w":5,"h":0,"streak":0},{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]]
+F13 mutual grenade (thrower=id1): thrower alive, victim alive, thrower kills/lifetime, kill events: [false,false,1,1,[{"k":"kill","v":0,"by":1,"w":5,"h":0.3048,"streak":1},{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]]
+F14 farming a disconnected player during 45 s grace: kills credited, a.h: [7,19.5072,0]
+F15 killing a bot: a.kills, a.h: [1,0.3048]
+F16 damage with null attacker: kill event, nobody grows: [{"k":"kill","v":1,"by":-1,"w":-1,"h":0,"streak":0},0,1]
+F17 pistol at occupied taxi: dmg: []
+F18 driver killed in taxi: b.alive, a.kills, taxi driver slot: [true,0,1]
+
+=== G scaling
+G1: {"attackerKills":0,"targetKills":0,"pistolDmg":20,"targetMaxHp":100,"shotsToKill":5}
+G1: {"attackerKills":1,"targetKills":0,"pistolDmg":40,"targetMaxHp":100,"shotsToKill":3}
+G1: {"attackerKills":0,"targetKills":1,"pistolDmg":28.28,"targetMaxHp":200,"shotsToKill":8}
+G1: {"attackerKills":3,"targetKills":0,"pistolDmg":160,"targetMaxHp":100,"shotsToKill":1}
+G1: {"attackerKills":0,"targetKills":3,"pistolDmg":56.57,"targetMaxHp":800,"shotsToKill":15}
+G1: {"attackerKills":3,"targetKills":3,"pistolDmg":160,"targetMaxHp":800,"shotsToKill":5}
+G1: {"attackerKills":6,"targetKills":6,"pistolDmg":1280,"targetMaxHp":6400,"shotsToKill":5}
+G1: {"attackerKills":0,"targetKills":6,"pistolDmg":160,"targetMaxHp":6400,"shotsToKill":40}
+G1: {"attackerKills":6,"targetKills":0,"pistolDmg":1280,"targetMaxHp":100,"shotsToKill":1}
+G1: {"attackerKills":11,"targetKills":0,"pistolDmg":40960,"targetMaxHp":100,"shotsToKill":1}
+G1: {"attackerKills":0,"targetKills":11,"pistolDmg":905.1,"targetMaxHp":204800,"shotsToKill":227}
+G1: {"attackerKills":11,"targetKills":11,"pistolDmg":40960,"targetMaxHp":204800,"shotsToKill":5}
+G2 config knobs: {"startHeight":0.1524,"factorPerKill":2,"baseHealth":100,"healthFactorPerKill":2,"winTallestMultiple":4,"attackerDamageExponent":1,"underdogDamageExponent":0.5}
+
+DONE

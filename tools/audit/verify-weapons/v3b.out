@@ -1,0 +1,11 @@
+
+=== M. "bullets do not pass through buildings": rays aimed exactly through building corners and along walls
+  rays through the exact corner of a solid building toward a point inside it: 0 reached the inside unblocked: 0 
+
+=== N. players and taxis in a firefight (players never collide with taxis; hitscan tests the taxi box 0.2..1.5 m, match.ts:233-237)
+  1.22 m player on foot at the centre of an empty taxi: pushed out by (m) / pistol hits on him from 10 m (of 20) / his own shot out hits [0,0,-1]
+  six-inch player standing under an empty taxi: hits on him by a 1.22 m shooter 5 m off the taxi nose (of 20) / his hits on that shooter (of 20) [0,0]
+  blade swung by the 1.22 m player standing next to him (inside the taxi footprint) [{"k":"melee","i":0,"hit":1}]
+
+=== O. rocket fired THROUGH a solid building from a shooter touching its wall: does it hurt people outside the far wall?
+  1.22 m shooter pressed against a solid wall, rocket fired straight into it: 59 buildings rocket detonated on the FAR wall 59; bystander 1 m outside the far wall hurt 31; shooter hurt 0

@@ -1,0 +1,95 @@
+
+=== 1. weapon lineup
+WEAPON_ORDER                                               ["pistol","blade","smg","rifle","sniper","grenade","rocket"]
+  pistol                                                   hitscan dmg=20 mag=8 reload=1.2 int=0.28 range=60 startRes=16 pkMag=0 pkRes=8 maxRes=32 light=true
+  blade                                                    melee dmg=20 mag=0 reload=0 int=0.45 range=1.1 startRes=0 pkMag=0 pkRes=0 maxRes=0 light=false
+  smg                                                      hitscan dmg=25 mag=24 reload=1.8 int=0.085 range=55 startRes=0 pkMag=24 pkRes=24 maxRes=72 light=true
+  rifle                                                    hitscan dmg=40 mag=18 reload=2.4 int=0.14 range=140 startRes=0 pkMag=18 pkRes=18 maxRes=54 light=true
+  sniper                                                   hitscan dmg=100 mag=4 reload=3.5 int=1.4 range=700 startRes=0 pkMag=4 pkRes=4 maxRes=12 light=true
+  grenade                                                  thrown dmg=150 mag=0 reload=0 int=0.9 range=0 startRes=0 pkMag=0 pkRes=2 maxRes=4 light=false
+  rocket                                                   rocket dmg=200 mag=1 reload=4.5 int=0.6 range=400 startRes=0 pkMag=1 pkRes=1 maxRes=3 light=true
+  fire pistol -> weaponNow=pistol                          victim hp=100 alive=true events=shot
+  fire blade -> weaponNow=blade                            victim hp=80 alive=true events=melee,dmg
+  fire smg -> weaponNow=smg                                victim hp=100 alive=true events=shot
+  fire rifle -> weaponNow=rifle                            victim hp=100 alive=true events=shot
+  fire sniper -> weaponNow=sniper                          victim hp=100 alive=true events=shot,dmg,kill,spawn
+  fire grenade -> weaponNow=pistol                         victim hp=100 alive=true events=snd,boom
+  fire rocket -> weaponNow=rocket                          victim hp=0 alive=false events=shot,snd,boom,dmg,kill
+
+=== 2. starter kit / unlimited blade / scarce ammo
+  spawn P0                                                 owned=pistol,blade weapon=pistol pistol={"mag":8,"reserve":16} grenades=0 hp=100
+  spawn P1                                                 owned=pistol,blade weapon=pistol pistol={"mag":8,"reserve":16} grenades=0 hp=100
+  spawn P2                                                 owned=pistol,blade weapon=pistol pistol={"mag":8,"reserve":16} grenades=0 hp=100
+  spawn P3                                                 owned=pistol,blade weapon=pistol pistol={"mag":8,"reserve":16} grenades=0 hp=100
+  blade: 300 swings over 150 s, hits landed                300  (ammo table for blade: undefined)
+  pistol: total shots before dry, never touching a pickup  24  final ammo {"mag":0,"reserve":0}
+  pistol ammo after 120 s idle (regen?)                    {"mag":0,"reserve":0}
+
+=== 3. pickup table and rules
+  seed 7: 170 pickups                                      {"ammo":59,"smg":27,"rifle":19,"grenade":15,"health":34,"rocket":10,"sniper":6}
+  seed 12345: 170 pickups                                  {"smg":23,"rocket":13,"health":35,"grenade":25,"ammo":44,"rifle":19,"sniper":11}
+  seed 424242: 170 pickups                                 {"rocket":12,"smg":24,"sniper":14,"grenade":18,"ammo":45,"rifle":18,"health":39}
+  weapon pickup is NOT automatic (walk over it)            owned smg=false avail=true
+  weapon pickup on E                                       owned smg=true ammo={"mag":24,"reserve":24} auto-equipped=smg avail=false
+  second press same tick                                   ammo={"mag":24,"reserve":24} pk events=1
+  pickup avail after 39 s                                  false
+  pickup avail after 40.2 s                                true
+  still standing on it, auto regrab?                       {"mag":24,"reserve":24}
+  press again (already owned -> reserve top-up)            {"mag":24,"reserve":72}
+  after 6 more respawn cycles (cap = maxReserve 72)        {"mag":24,"reserve":72} avail(left on ground when full)=true
+  ammo box auto-pickup on walk-over                        pistol={"mag":8,"reserve":8} avail=false
+  ammo box when pistol reserve is full (32)                avail=true
+  health auto-pickup                                       packs=1 avail=false
+  pickup while driving                                     vehicle=0 owned rocket=false
+  rocket pickup on foot                                    {"mag":1,"reserve":1}
+  grenade pickup                                           grenades=2 owned has grenade=false
+  312 m giant: reach=375 m, auto-collected in one tick     4 pickups (ammo/health), packs=2
+
+=== 4. weapon ownership authority
+  select un-owned weapons 2..6, 99, -1, NaN                weapon=pistol
+  unknown actions give/drop                                owned=pistol,blade
+  victim with SMG killed: pickups before/after             170/170 avail 170/170  killer owned=pistol,blade  event kinds=shot,dmg,kill
+  victim after respawn                                     owned=pistol,blade ammo={"pistol":{"mag":8,"reserve":16}}
+  snapshot fields for a player                             i,x,z,yw,pt,h,hp,mh,k,lk,d,f,w,vh,sq,mg,rs,gr,hk,inv,rl
+  snapshot top-level keys (any dropped-item list?)         t,time,p,v,pr
+
+=== 5. tactical flashlight
+  toggle on (pistol)                                       p.flash=true flashOn=true snapshot F.flash=true
+  switch to blade                                          p.flash=true flashOn=false snapshot F.flash=false
+  back to pistol (light comes back by itself)              flashOn=true
+  A light on, shoots B: B hp (20 base)                     60
+  B (light off) shoots A (light on): A hp                  60
+  environment 10 dmg vs light-on target                    20
+  toggle off                                               flashOn=false
+  light state after death+respawn                          false
+
+=== 6. projectile physics
+  grenade flat throw trajectory                            t=0.00 x=0.04 y=0.09 vy=3.92 | t=0.20 x=2.84 y=0.71 vy=1.96 | t=0.40 x=5.64 y=0.94 vy=-0.00 | t=0.60 x=8.44 y=0.78 vy=-1.97 | t=0.80 x=11.24 y=0.22 vy=-3.93 | t=1.00 x=12.99 y=0.11 vy=-0.15 | t=1.20 x=14.30 y=0.03 vy=-0.15 | t=1.40 x=14.99 y=0.02 vy=0.00 | t=1.60 x=15.34 y=0.02 vy=0.00 | t=1.80 x=15.52 y=0.02 vy=0.00 | t=2.00 x=15.62 y=0.02 vy=0.00
+  ground bounces observed                                  2
+  boom                                                     at dx=15.66 r=6 after fuse 2.2s
+  grenade thrown straight at a 1.8 m player 1 m away: flew through the body? true (closest 0.02 m to centre, body radius 0.50)
+  grenade vs wall at 45deg: (normal,tangent) velocity before [-9.85,9.85]
+  ... after bounce (true reflection keeps tangent sign)    [2.96,-2.96]
+  grenade ever inside the building footprint               false
+  rocket: y after 1 s of level flight (gravity?)           0.095 -> 0.172 speed=32.0 m/s
+  rocket end of life                                       boom at dx=87.4 m
+  rocket aimed at centre of an occupied taxi 12 m away     boom at dx=87.4 y=5.07  driver hp=100 in vehicle=1
+  pistol at the same taxi                                  shot ends dx=11.1 hit=1 driver hp=90
+  rocket fired into a wall while hugging it (gap -21.43 m) spawn -22.03 m, boom -88.31 m from wall plane (negative = inside/behind the wall)  shooter hp=100/100
+  grenade fired into a wall while hugging it (gap -21.43 m) spawn -21.93 m, boom -41.05 m from wall plane (negative = inside/behind the wall)  shooter hp=100/100
+  pistol fired into a wall while hugging it (gap -21.43 m) shot ends -84.95 m from wall plane (>=0 outside)
+  player 0.5 m from a blast: displaced by                  0.000 m (no impulse field on Player: true)
+
+=== 7. lag compensation / shot validation
+  aim at where B was 200 ms ago (B moved 0.95 m), rewind=0 hit=-1  hist len=14 span=0.433s
+  aim at where B was 200 ms ago (B moved 0.95 m), rewind=0.1 hit=1  hist len=14 span=0.433s
+  aim at where B was 200 ms ago (B moved 0.95 m), rewind=0.2 hit=1  hist len=14 span=0.433s
+  aim at where B was 200 ms ago (B moved 0.95 m), rewind=0.3 hit=1  hist len=14 span=0.433s
+  aim at where B was 200 ms ago (B moved 0.95 m), rewind=1 hit=1  hist len=14 span=0.433s
+  server look yaw points away from target, fire dir points at target hit=1 hp=80
+  blade while "looking" the other way                      victim hp=80
+  junk fire vectors                                        mag=7 (8 = all rejected) b.hp=100
+  pistol held/spam at fireInterval 0.28s for 20 s          60fps: sent 71, accepted 36 (49% dropped) ; 144fps: sent 71, accepted 39 (45% dropped)
+  smg held/spam at fireInterval 0.085s for 20 s            60fps: sent 201, accepted 201 (0% dropped) ; 144fps: sent 222, accepted 157 (29% dropped)
+  rifle held/spam at fireInterval 0.14s for 20 s           60fps: sent 134, accepted 134 (0% dropped) ; 144fps: sent 138, accepted 138 (0% dropped)
+  sniper held/spam at fireInterval 1.4s for 20 s           60fps: sent 15, accepted 15 (0% dropped) ; 144fps: sent 15, accepted 15 (0% dropped)

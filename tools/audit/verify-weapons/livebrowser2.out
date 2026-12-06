@@ -1,0 +1,15 @@
+  production bundle                                                                  ["index-DQpDg7QF.js"]
+
+=== Q1. muzzle-flash light (Effects.ts:36-46,104), stepped on the real client object
+  lit frames after one muzzle() call for a six-inch shooter                          {"144fps":{"litFrames":10,"first":[1.69,1.5,1.32,1.13,0.94],"peak":1.875,"life":1,"range":30,"pool":2},"60fps":{"litFrames":4,"first":[1.43,0.98,0.54,0.09,0],"peak":1.875,"life":1,"range":30,"pool":2},"30fps":{"litFrames":2,"first":[0.98,0.09,0,0,0],"peak":1.875,"life":1,"range":30,"pool":2},"20fps":{"litFrames":1,"first":[0.54,0,0,0,0],"peak":1.875,"life":1,"range":30,"pool":2},"14fps":{"litFrames":0,"first":[0,0,0,0,0],"peak":1.875,"life":1,"range":30,"pool":2},"10fps":{"litFrames":0,"first":[0,0,0,0,0],"peak":1.875,"life":1,"range":30,"pool":2}}
+
+=== Q2. one real pistol shot on this client: light actually rendered, camera pitch kick and recovery
+  shot events / frames sampled / frames with the muzzle light > 0 / camPitch 2.8 s later (was 0) / fps / own flag bits / mag {"shots":1,"frames":22,"litFrames":0,"pitchNow":0.0123,"fps":10,"flags":33,"mag":7}
+
+=== Q3. weapon keys, rig and muzzle geometry
+  keys 2,4,7,6,1 -> server weapon index (after dbg give)                             [1,3,6,5,0]
+  rifle in hand (six-inch player)                                                    {"weaponIdx":3,"h":0.1524,"armLParentIsRig":true,"armLRot":[0,0,-0.35],"weaponParentIsHand":true,"handChildren":2,"muzzleOffsetFromBodyAxis_m":0.129,"muzzleY":0.094,"serverShotOriginY":0.094,"objectTypesUnderCharacter":{"Group":4,"Mesh":16},"lightsInScene":{"PointLight:0":4,"HemisphereLight:on":1,"DirectionalLight:on":1,"SpotLight:0":8}}
+
+=== Q4. weapon pose against a wall (1.22 m player, rifle)
+  walked into a solid wall, facing it (negative muzzleToWall = barrel tip is inside the wall) {"h":1.2192,"bodyToWall_m":0.342,"muzzleToWall_m":-0.622,"handRot":[0,0,0],"handPos":[0.3,0.58,-0.12]}
+  fps                                                                                10

@@ -77,3 +77,26 @@ second: roughly 158 kbit/s per client. This is the headroom the rigid-body vehic
 
 `tools/capture/capture.mjs` photographs the same scenes with two real clients in the match. The "before" set was taken
 at `c257c7e` in the dev container (software rendering, 1280×720, quality high) and is kept in `docs/media/before/`.
+
+## Phase 0 audit (2026-12-06)
+
+Full write-up: [AUDIT.md](AUDIT.md), one page per area under `docs/audit/`, probe scripts and their output under
+`tools/audit/`.
+
+What was run: 20 agents over about 4.5 hours on the dev container (Linux x64, 4 cores, no graphics card). Seven
+auditors classed every feature the directive mentions by running it at commit `c257c7e`; seven independent verifiers
+re-ran the evidence and changed statuses where it did not hold; two bug hunters attacked the simulation and the client;
+three evaluators and a judge compared engines by building probes (Electron bundles for macOS and Windows, Jolt and
+Rapier physics on the real map, Godot 4.7 exports, Three.js WebGL2 and WebGPU lighting tests).
+
+| | CURRENT | PARTIAL | MISSING | BROKEN |
+|---|---|---|---|---|
+| 275 features, after independent verification | 70 | 76 | 103 | 26 |
+
+What this is not: a result from a Mac, from a real network, or from a person playing. Every match in it ran on
+localhost with at most four browser clients rendering in software at 2 to 10 frames a second. The verifiers' pass moved
+the totals a long way from the auditors' first pass (first pass, six of seven areas: 66 / 24 / 66 / 10), almost all of it
+towards PARTIAL, MISSING and BROKEN.
+
+Engine verdict: keep the TypeScript stack in an Electron shell. The physics choice differs from the judge's and is
+explained, with the test that would reverse it, at the end of AUDIT.md.

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import { ShapeUtils, Vector2 } from 'three';
+import { runScenario } from './parity-core.mjs';
+const det = process.argv.includes('--det');
+const RAPIER = (await import(det ? '@dimforge/rapier3d-deterministic-compat' : '@dimforge/rapier3d-compat')).default; await RAPIER.init();
+const map = JSON.parse(fs.readFileSync('/home/user/boise_shoothouss/assets/maps/boise.json', 'utf8'));
+const tri = (p) => { const c = []; for (let i = 0; i < p.length; i += 2) c.push(new Vector2(p[i], p[i + 1])); return ShapeUtils.triangulateShape(c, []); };
+const radius = (process.argv.find(a => a.startsWith('--radius=')) ?? '').split('=')[1];
+const hz = (process.argv.find(a => a.startsWith('--hz=')) ?? '').split('=')[1];
+console.log(JSON.stringify({ env: 'node ' + process.version + ' ' + process.arch, det, ...runScenario(RAPIER, map, tri, { radius: radius ? +radius : undefined, hz: hz ? +hz : undefined, scales: process.argv.includes('--no-ragdolls') ? [] : undefined }) }));

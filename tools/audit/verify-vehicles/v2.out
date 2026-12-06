@@ -1,0 +1,17 @@
+=== A. drive up alongside an enterable building with real inputs, stop, press exit ===
+approaches driven: 60; exits that put the player inside the building through a solid wall: 0
+
+=== B. how close must the wall be? (enterable building, wall on driver side) ===
+building #661 edge 2; taxi centre distance from wall -> where the exiting six-inch player lands: 0.96 m -> INSIDE | 1.05 m -> INSIDE | 1.15 m -> INSIDE | 1.2 m -> INSIDE | 1.25 m -> INSIDE | 1.3 m -> outside | 1.4 m -> outside | 1.5 m -> outside  (taxi body half-width 0.95 m, so its flank is 0.01..0.3 m from the wall)
+
+=== C. enter through a wall: player inside an enterable building, empty taxi parked outside ===
+player inside building #661, 1.4 m behind a solid wall segment; line of sight to the taxi=false; 'enter' -> vehicle=0 (reach 2.6 m + radius, no wall test at match.ts:140-146)
+
+=== D. respawn: is there a taxi for a respawned player? ===
+victim killed in its taxi: respawned alive=true vehicle=-1 (on foot); nearest empty taxi is 3 m away; old taxi driver=-1; vehicles total=2 for 2 players
+
+=== E. a 1.22 m (3-kill) driver: still fits; seat geometry numbers from Taxi.ts ===
+kills=0 h=0.1524 m fits=true head top at y=1.25 m vs roof 1.555 m -> under the roof
+kills=1 h=0.3048 m fits=true head top at y=1.40 m vs roof 1.555 m -> under the roof
+kills=2 h=0.6096 m fits=true head top at y=1.71 m vs roof 1.555 m -> pokes 0.15 m THROUGH the roof (if the model stands on the seat at full height)
+kills=3 h=1.2192 m fits=true head top at y=2.32 m vs roof 1.555 m -> pokes 0.76 m THROUGH the roof (if the model stands on the seat at full height)

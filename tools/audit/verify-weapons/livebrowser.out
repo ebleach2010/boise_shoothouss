@@ -1,0 +1,25 @@
+=== P1. staged over real sockets: a taxi driven in a straight line and parked beside a press-E pickup
+  attempt 8: sniper pickup #132 at                                                   [-603.93,-3.36,"taxi parked at",-604.926,-4.743,"distance",1.7,"taxi driver now",-1]
+  Alice: production bundle loaded from http://localhost:2624/ and re-seated; script src / page errors [["index-DQpDg7QF.js"],0]
+  Bob: production bundle loaded from http://localhost:2624/ and re-seated; script src / page errors [["index-DQpDg7QF.js"],0]
+
+=== P3. pickup rules in the real client: weapon on the ground within E-reach while an empty taxi is within enter-reach
+  Alice on foot: distance to pickup / to taxi centre; hud.canEnter, hud.canPickup; pickup available [0.15,1.55,true,"sniper",true]
+  prompts on screen                                                                  ["[E] ENTER TAXI","[E] PICK UP SNIPER RIFLE"]
+  pressed E once: message the client sent / now in vehicle / inventory bitmask (3 = pistol+blade) / grenades / pickup still there [[{"t":"act","a":"enter"}],1,3,0,true]
+  E twice more (exit, then E again from the driver-side exit spot): messages / in vehicle / inventory / distance to pickup [[{"t":"act","a":"exit"},{"t":"act","a":"enter"}],1,3,1.7]
+
+=== P4. flashlight beam replicated to the other production client, shooter grown to 9.75 m
+  before F, as seen on Bob                                                           {"flashBit":false,"h":9.7536,"beam":false,"glow":false,"beamScale":[1,1,1],"spots":[0,0,0,0,0,0,0,0],"spotRange":[30,30,30,30,30,30,30,30]}
+  after Alice pressed F (beam showed up on Bob after ~1120 ms), as seen on Bob       {"flashBit":true,"h":9.7536,"beam":true,"glow":true,"beamScale":[37.4,37.4,88.4],"spots":[14194,0,0,0,0,0,0,0],"spotRange":[161,30,30,30,30,30,30,30]}
+  same on Alice (own light)                                                          {"flashBit":true,"h":9.7536,"beam":true,"glow":true,"beamScale":[37.4,37.4,88.4],"spots":[14194,0,0,0,0,0,0,0],"spotRange":[161,30,30,30,30,30,30,30]}
+  Alice switches to the blade (key 2): light as seen on Bob                          {"flashBit":false,"h":9.7536,"beam":false,"glow":false,"beamScale":[37.4,37.4,88.4],"spots":[0,0,0,0,0,0,0,0],"spotRange":[161,30,30,30,30,30,30,30]}
+  back to pistol, F again: as seen on Bob                                            {"flashBit":false,"h":9.7536,"beam":false,"glow":false,"beamScale":[37.4,37.4,88.4],"spots":[0,0,0,0,0,0,0,0],"spotRange":[161,30,30,30,30,30,30,30]}
+
+=== P5. kill feed when a grenade goes off after its thrower was killed (production clients)
+  events Bob's client received                                                       [{"k":"snd","s":"throw","i":0},{"k":"kill","v":0,"by":1,"w":0,"h":0.3048,"streak":1},{"k":"boom","x":148,"y":0.02,"z":-279,"r":6,"by":0},{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]
+  kill feed on Bob's screen                                                          ["Bob eliminated Alice","Bob eliminated themselves"]
+  banner on Bob's screen                                                             OOPS.
+  kill feed on Alice's screen                                                        ["Bob eliminated Alice","Bob eliminated themselves"]
+  Alice (the thrower) after it: lifetime kills / current streak                      [0,0]
+  client fps while testing (software GL)                                             [10,10]

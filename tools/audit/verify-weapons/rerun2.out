@@ -1,0 +1,37 @@
+clean wall                                                       building 1301 "" h=18.5 thickness along normal=42.4 m
+
+=== A. projectile spawn offset vs a wall the shooter is touching
+  h=0.1524 rocket: body-to-wall 0.043 m (radius 0.043)           spawn at -0.009 m BEHIND WALL; boom at -42.42 m (wall far side = -42.4); shooter lost 0 hp; victim beyond far wall lost 0 hp
+  h=0.1524 grenade: body-to-wall 0.043 m (radius 0.043)          spawn at 0.000 m in front; boom at 2.68 m (wall far side = -42.4); shooter lost 85 hp; victim beyond far wall lost 0 hp
+  h=1.8 rocket: body-to-wall 0.504 m (radius 0.504)              spawn at -0.101 m BEHIND WALL; boom at -42.42 m (wall far side = -42.4); shooter lost 0 hp; victim beyond far wall lost 0 hp
+  h=1.8 grenade: body-to-wall 0.504 m (radius 0.504)             spawn at 0.000 m in front; boom at 0.00 m (wall far side = -42.4); shooter lost 0 hp; victim beyond far wall lost 0 hp
+  h=9.75 rocket: body-to-wall 2.730 m (radius 2.730)             spawn at -0.546 m BEHIND WALL; boom at -42.42 m (wall far side = -42.4); shooter lost 0 hp; victim beyond far wall lost 0 hp
+  h=9.75 grenade: body-to-wall 2.730 m (radius 2.730)            spawn at 0.000 m in front; boom at 19.38 m (wall far side = -42.4); shooter lost 5715 hp; victim beyond far wall lost 0 hp
+  control: rocket from 3 m back                                  boom at -0.00 m; shooter lost 1666; far victim lost 0
+
+=== B. blast vs walls
+  blast 2 m away on the other side of a solid wall               target lost 0 hp
+  same blast 2 m away, same side                                 target lost 387 hp
+
+=== C. kill credit for a projectile whose owner died before it landed
+  kill events                                                    [{"k":"kill","v":0,"by":2,"w":0,"h":0.3048,"streak":1}]
+  B alive / A kills / C kills                                    true / 0 / 1 (C had 1)
+  rocket 150 m (4.7 s flight), owner killed at 0.2 s and respawned at 3.2 s kill events=[{"k":"kill","v":0,"by":2,"w":0,"h":0.3048,"streak":1},{"k":"kill","v":1,"by":0,"w":5,"h":0.3048,"streak":1}] A.kills=1 A.h=0.3048
+
+=== D. flashlight x2 received applies to every damage source
+  rammed by taxi with light ON (base = speed*6)                  [325]
+  rammed by taxi with light OFF                                  [162]
+
+=== E. hitscan hit rate vs six-inch targets (server spread), 400 shots each
+  pistol (spread 0.012 rad, target radius 0.043 m)               1m:100%  2m:100%  4m:89%  8m:33%  15m:9%  30m:2%
+  smg (spread 0.035 rad, target radius 0.043 m)                  1m:100%  2m:60%  4m:14%  8m:3%  15m:1%  30m:1%
+  rifle (spread 0.014 rad, target radius 0.043 m)                1m:100%  2m:100%  4m:73%  8m:23%  15m:6%  30m:2%
+  sniper (spread 0.0008 rad, target radius 0.043 m)              1m:100%  2m:100%  4m:100%  8m:100%  15m:100%  30m:100%
+
+=== F. lag compensation cap and what is rewound
+  aim at position 9 ticks (300 ms) old, claimed rewind 0.3s      hit=1 (target radius 0.17, moved 0.72 m since)
+  aim at position 9 ticks (300 ms) old, claimed rewind 1s        hit=1 (target radius 0.17, moved 0.72 m since)
+  aim at position 13 ticks (433 ms) old, claimed rewind 1s       hit=-1 (target radius 0.17, moved 1.05 m since)
+  aim at position 13 ticks (433 ms) old, claimed rewind 0.433s   hit=-1 (target radius 0.17, moved 1.05 m since)
+  target grew 15 cm -> 4.9 m this tick; shot 3 m above ground with 200 ms rewind hit=1 (hist stores only t,x,z: ["t","x","z"])
+  occurrences of this.rewound( in match.ts                       1

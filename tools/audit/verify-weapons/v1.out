@@ -1,0 +1,71 @@
+
+=== A. flashlight: is the "risk" half enforceable? toggle on -> fire -> toggle off inside one server tick
+  6 pistol shots, light ON only for the instant of each shot: damage dealt     [40,40,40]
+  snapshots (of 60 ticks) in which A is flagged F.flash for anyone to see      0
+  B shoots back right after (A light already off): damage A takes              []
+  cooldown / minimum on-time for action "flash" in match.ts:130                none (p.flash = !p.flash)
+
+=== B. hitscan hit rate across player scales (server spread only, perfect aim, stationary target, 300 shots each)
+  pistol: six-inch -> six-inch at 2/4/8/15 m                                   100% 92% 34% 12%
+  pistol: 1.2m -> 1.2m at 8/15/30/55 m                                         100% 100% 96% 48%
+  pistol: 9.8m giant -> six-inch at 4/8/15/30 m (horizontal)                   41% 26% 11% 4%
+  pistol: 39.0m giant -> six-inch at 15/30/60 m (horizontal)                   3% 2% 1%
+  pistol: six-inch -> 9.8m giant at 15/30/55 m                                 100% 100% 100%
+  smg: six-inch -> six-inch at 2/4/8/15 m                                      64% 17% 6% 2%
+  smg: 1.2m -> 1.2m at 8/15/30/55 m                                            100% 67% 18% 9%
+  smg: 9.8m giant -> six-inch at 4/8/15/30 m (horizontal)                      4% 3% 1% 0%
+  smg: 39.0m giant -> six-inch at 15/30/60 m (horizontal)                      0% 0% 0%
+  smg: six-inch -> 9.8m giant at 15/30/55 m                                    100% 89% 83%
+  rifle: six-inch -> six-inch at 2/4/8/15 m                                    100% 78% 24% 11%
+  rifle: 1.2m -> 1.2m at 8/15/30/55 m                                          100% 100% 83% 34%
+  rifle: 9.8m giant -> six-inch at 4/8/15/30 m (horizontal)                    32% 21% 8% 3%
+  rifle: 39.0m giant -> six-inch at 15/30/60 m (horizontal)                    2% 2% 0%
+  rifle: six-inch -> 9.8m giant at 15/30/55 m                                  100% 100% 100%
+  sniper: six-inch -> six-inch at 30/100/300 m                                 100% 92%
+  sniper: 39.0m giant -> six-inch at 30/60 m                                   100% 86%
+
+=== C. rocket blast origin sits exactly on the surface it hit: bystander on the SAME side, 1 m from the impact
+  SOLID building wall (0 walls): impacts 0                                     bystander 1 m in front of the impact hurt 0, untouched 0
+  PARKED CAR side (0 cars): impacts 0                                          bystander 1 m in front of the impact hurt 0, untouched 0
+  TREE trunk (40 trees): impacts 400                                           bystander 1 m in front of the impact hurt 240, untouched 160
+  GROUND (control): impacts 40                                                 bystander 1 m from the impact hurt 40, untouched 0
+
+=== D. inventory authority fuzz: 4 players, random actions/fire/pickups; every gain must have a server "pk" or "spawn" event
+  ticks 15000, pk events 889, shots 1815, kills 73                             no invariant violated
+
+=== E. lag compensation arithmetic: client sees targets (RTT + 110 ms) in the past; server rewinds (RTT/2 + 110 ms) (room.ts:100)
+  runner 0.15 m tall (1.03 m/s, hit radius 0.043 m), crossing at ~7 m, sniper, perfect aim at what the client drew rtt 0ms: 100% (with rtt+110: 100%) ; rtt 40ms: 100% (with rtt+110: 100%) ; rtt 80ms: 100% (with rtt+110: 100%) ; rtt 120ms: 100% (with rtt+110: 100%) ; rtt 200ms: 0% (with rtt+110: 100%)
+  runner 1.22 m tall (3.74 m/s, hit radius 0.341 m), crossing at ~7 m, sniper, perfect aim at what the client drew rtt 0ms: 100% (with rtt+110: 100%) ; rtt 40ms: 100% (with rtt+110: 100%) ; rtt 80ms: 100% (with rtt+110: 100%) ; rtt 120ms: 100% (with rtt+110: 100%) ; rtt 200ms: 100% (with rtt+110: 100%)
+
+=== F. fire-rate gate (match.ts:174,179) vs the client rule (Game.ts:242), server time quantised to 33.3 ms ticks; 20 s held/spammed
+  blade (interval 0.45s = 13.50 ticks), 6 phase offsets                        30fps: sent 258 accepted 258 (0% dropped) ; 60fps: sent 270 accepted 143 (47% dropped) ; 144fps: sent 270 accepted 148 (45% dropped)
+  pistol (interval 0.28s = 8.40 ticks), 6 phase offsets                        30fps: sent 402 accepted 402 (0% dropped) ; 60fps: sent 426 accepted 216 (49% dropped) ; 144fps: sent 426 accepted 233 (45% dropped)
+  smg (interval 0.085s = 2.55 ticks), 6 phase offsets                          30fps: sent 1201 accepted 1201 (0% dropped) ; 60fps: sent 1201 accepted 1201 (0% dropped) ; 144fps: sent 1332 accepted 944 (29% dropped)
+  rifle (interval 0.14s = 4.20 ticks), 6 phase offsets                         30fps: sent 721 accepted 721 (0% dropped) ; 60fps: sent 804 accepted 804 (0% dropped) ; 144fps: sent 827 accepted 827 (0% dropped)
+  sniper (interval 1.4s = 42.00 ticks), 6 phase offsets                        30fps: sent 90 accepted 90 (0% dropped) ; 60fps: sent 90 accepted 90 (0% dropped) ; 144fps: sent 90 accepted 90 (0% dropped)
+  grenade (interval 0.9s = 27.00 ticks), 6 phase offsets                       30fps: sent 138 accepted 138 (0% dropped) ; 60fps: sent 138 accepted 138 (0% dropped) ; 144fps: sent 138 accepted 138 (0% dropped)
+  rocket (interval 0.6s = 18.00 ticks), 6 phase offsets                        30fps: sent 204 accepted 204 (0% dropped) ; 60fps: sent 204 accepted 204 (0% dropped) ; 144fps: sent 204 accepted 204 (0% dropped)
+
+=== G. scarce ammo details
+  one ammo box while holding an empty rocket launcher (cap 3)                  {"mag":0,"reserve":3}
+  one ammo box while holding an empty sniper (cap 12; a sniper pickup itself gives 4+4) {"mag":0,"reserve":8}
+  out of ammo -> own grenade at feet -> respawn                                died=false, 5.6 s later alive=true pistol={"mag":0,"reserve":0}
+  map-wide supply per minute at seed 7 (respawn 40 s)                          ammo boxes 88.5, weapon pickups 93, grenade pickups 22.5
+
+=== H. pickup rules: holes
+  player 0.1 m from an SMG, empty taxi parked 1.9 m away: client canEnter / canPickup [true,true]
+  what E does (client sends "enter" when canEnter): in vehicle / owns smg / smg still on the ground [0,false,true]
+  largest taxi-to-weapon distance at which E is hijacked (six-inch / 1.22 m player) ["3.09","4.40"]
+  1.22 m player OUTSIDE a building, grenade 0.66 m inside the wall: distance 1.11 (reach 1.46), line of sight false -> took it: true
+
+=== I. existing mechanics the first audit did not give a row: reload, spawn protection, size damage scaling, health pack
+  pistol 3 shots, R: during reload / 1.15 s / 1.25 s                           [{"mag":5,"reserve":16},{"mag":5,"reserve":16},{"mag":8,"reserve":13}]
+  R with a full magazine starts a reload? / can fire                           [false,true]
+  fire during reload blocked / swap away+back cancels the reload and the 2 loaded rounds still fire [true,true,{"mag":1,"reserve":13}]
+  respawned player: protected / hp before,after being shot / protection after it fires itself / hp after next hit [true,100,100,false,60]
+  pistol (20 base) damage: 6in->6in / 1.22m->6in / 6in->1.22m / 9.75m->9.75m   [20,160,57,1280]
+  share of max hp a same-size pistol hit removes at kills 0 / 3 / 6 (hp doubles AND damage doubles) ["20%","20%","20%"]
+
+=== J. kill attribution extras
+  thrower disconnected for good before the blast: kill event                   []
+  kill event "w" per killing weapon (WEAPON_ORDER index expected 0..6)         {"pistol":0,"blade":1,"smg":2,"rifle":3,"sniper":4,"grenade":5,"rocket":5}

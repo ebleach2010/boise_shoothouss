@@ -1,0 +1,60 @@
+{
+ "plan": null,
+ "starve": {
+  "taxiOnly": {
+   "groundLuma8mAheadOfTaxi": 246.4,
+   "litSpots": [
+    4312
+   ],
+   "pool": 2,
+   "taxiBeamConeVisible": true
+  },
+  "taxiPlusAFlash": {
+   "groundLuma8mAheadOfTaxi": 246.4,
+   "litSpots": [
+    431,
+    4312
+   ],
+   "pool": 2,
+   "taxiBeamConeVisible": true
+  },
+  "taxiPlusAFlashPlusBFlash": {
+   "groundLuma8mAheadOfTaxi": 45.6,
+   "litSpots": [
+    431,
+    431
+   ],
+   "pool": 2,
+   "taxiBeamConeVisible": true
+  }
+ },
+ "minimap": [
+  {
+   "k": 0,
+   "otherHeightM": 0.15,
+   "redDotPixels": 0
+  },
+  {
+   "k": 6,
+   "otherHeightM": 9.75,
+   "redDotPixels": 0
+  },
+  {
+   "k": 7,
+   "otherHeightM": 19.51,
+   "redDotPixels": 67
+  }
+ ],
+ "census": {
+  "uniqueMaterialsByType": {
+   "MeshLambertMaterial": 34,
+   "MeshBasicMaterial": 15,
+   "ShaderMaterial": 1,
+   "PointsMaterial": 1,
+   "SpriteMaterial": 4
+  },
+  "gpuTextures": 2,
+  "anyMapOtherThanCanvas": false,
+  "anyNormalOrRoughnessMap": false
+ }
+}

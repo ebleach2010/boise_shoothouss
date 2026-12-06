@@ -1,0 +1,7 @@
+{"name":"full throttle 45 s then brake","simSeconds":60,"maxMph":692,"maxTiltDeg":98.2,"stepsAirborne":2048,"straightLineDriftM":0.96,"final":[14397.8,-5559.62,-1],"upright":false}
+{"name":"crawl: 2% throttle 10 s","simSeconds":10,"maxMph":5,"maxTiltDeg":0,"stepsAirborne":1,"straightLineDriftM":0,"final":[12,0.8,0],"upright":true}
+{"name":"speed bump 0.10 m at ~20 mph","simSeconds":13.8,"maxMph":20,"maxTiltDeg":1.9,"stepsAirborne":1,"straightLineDriftM":0,"final":[120.1,0.8,0],"upright":true}
+{"name":"curb strike 0.15 m at ~15 mph","simSeconds":17.9,"maxMph":15,"maxTiltDeg":4,"stepsAirborne":1,"straightLineDriftM":0,"final":[120.1,0.8,0],"upright":true}
+{"name":"slalom at ~40 mph","simSeconds":25,"maxMph":40,"maxTiltDeg":1.9,"stepsAirborne":1,"straightLineDriftM":0,"final":[355.2,0.8,-160],"upright":true}
+{"name":"60 mph -> brake","simSeconds":16.2,"maxMph":60,"maxTiltDeg":7.3,"stepsAirborne":1,"straightLineDriftM":0,"final":[367,0.68,0],"upright":true}
+{"name":"wall hit at ~50 mph","simSeconds":14,"maxMph":50,"maxTiltDeg":1.9,"stepsAirborne":1,"straightLineDriftM":0.18,"final":[198,0.8,-0.2],"upright":true}
