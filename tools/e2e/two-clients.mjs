@@ -40,7 +40,9 @@ await a.keyboard.down('KeyW'); await a.waitForTimeout(2500); const mid = await s
 check('taxi accelerates under throttle', mid.speed > 3, `speed=${mid.speed.toFixed(1)} m/s`);
 await a.waitForTimeout(400); sb = await st(b); const aOnB = sb.players.find((p) => p.id === sa.you);
 check('taxi movement is synchronised to the other client', Math.hypot(aOnB.x - sa.x, aOnB.z - sa.z) > 2);
-await a.keyboard.press('KeyL'); await a.keyboard.press('KeyX'); await a.waitForTimeout(400); sa = await st(a);
+await a.keyboard.press('KeyL'); await a.keyboard.press('KeyX');
+// the server flips both flags within one tick; the HUD shows it after the next snapshot AND the next HUD refresh, which under software rendering can take over a second
+await a.waitForFunction(() => window.__dr.hud.lights === true && window.__dr.hud.engine === false, null, { timeout: 8000 }).catch(() => {}); sa = await st(a);
 check('engine and headlights toggle independently', sa.hud.lights === true && sa.hud.engine === false);
 await shot(a, '05-headlights-on-engine-off');
 await a.keyboard.press('KeyX'); await a.keyboard.press('KeyE'); await wait(a, () => window.__dr.game.debugState().vh < 0);
