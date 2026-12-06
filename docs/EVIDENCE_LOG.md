@@ -30,15 +30,16 @@ Three kinds of machine appear below. They are not interchangeable:
 | Packaged app boots, embedded server starts, lobby + bot match runs | Dev container, Linux x64, software rendering | PASS (`npm run desktop:smoke -- --software-gl`) |
 | macOS arm64 and x64 `.app`, Windows x64 `.exe` assembled | Dev container (cross-build) | All three assemble. Unsigned |
 | macOS arm64 `.app` built, ad-hoc signed, signature verified, launched, match run | GitHub macOS runner | PASS. `codesign --verify --deep --strict` OK, `Signature=adhoc`, `TeamIdentifier=not set` |
-| macOS x64 `.app` on an Intel Mac | GitHub `macos-15-intel` runner (i7-8700B, macOS 15.7) | App starts, server starts, page loads, then **WebGL refuses to start: the runner has no usable GPU** (`GL_VENDOR = Disabled`). Says nothing either way about a real Intel Mac |
-| macOS x64 `.app` under Rosetta on the Apple Silicon runner | GitHub macOS runner | **FAIL**: the page was torn down mid-test ("Render frame was disposed"). Cause not established |
-| Windows x64 app built and launched | GitHub `windows-latest` runner (no GPU, Microsoft Basic Render Driver) | PASS, 9.8 fps in software. Never run on a real PC |
+| macOS x64 `.app` on an Intel Mac | GitHub `macos-15-intel` runner (i7-8700B, macOS 15.7), 2 runs | **Not established.** App starts, embedded server starts, page loads, then WebGL refuses to start because the runner has no usable GPU (`GL_VENDOR = Disabled`); a retry with software rendering timed out loading. Says nothing either way about a real Intel Mac |
+| macOS x64 `.app` under Rosetta on the Apple Silicon runner | GitHub macOS runner, 3 runs | **1 pass, 2 fails.** The pass ran a match at 19.7 fps over 10 s (median frame 16.8 ms, hitches to 1.1 s). The fails lost the page mid-test. Treat the Intel build as unproven |
+| Windows x64 app built and launched | GitHub `windows-latest` runner (no GPU, Microsoft Basic Render Driver), 2 runs | PASS: lobby, bot match, benchmark scenes at 8–12 fps in software. Never run on a real PC |
 | Physical MacBook | — | **Not tested** |
 
 ### Frame times before any visual work (the "before" column for Build 1)
 
 Fixed scenes from `client/src/game/bench.ts`: same place, body size and camera pose on every build.
 GitHub macOS runner, packaged arm64 app, 1024×642 at 1× pixel ratio, quality "high", 6 s per scene, display capped at 60 Hz.
+Run of commit `77c4442` on an "Apple M1 (Virtual)" runner. A second run on an "Apple M2 Pro (Virtual)" runner gave 60.0 fps in every scene (p95 ≤ 18.4 ms): the runner hardware varies between runs, so compare runs with care.
 
 | Scene | Player height | fps | frame ms avg | p95 | p99 | max | our CPU ms avg | draw calls | triangles |
 |---|---|---|---|---|---|---|---|---|---|
