@@ -33,7 +33,7 @@ Controls are in [docs/CONTROLS.md](docs/CONTROLS.md). Short version: WASD + mous
 
 ```bash
 npm run typecheck      # TypeScript, all three packages
-npm test               # 35 server/gameplay tests (vitest), no browser needed
+npm test               # server/gameplay tests (vitest), no browser needed
 ```
 
 Two more suites run against a live server:
@@ -47,6 +47,35 @@ npm run test:protocol   # four raw WebSocket clients + a rejected fifth + hostil
 ```
 
 `DEBUG_HOOKS=1` turns on teleport/grow cheat commands that the browser test needs. Never set it on a real server.
+
+## Mac app (and a Windows preset)
+
+The same game in its own window with the server inside it. No browser, no hosting.
+
+```bash
+npm run desktop:install    # Electron + packager, once
+npm run desktop:pack       # -> desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app (or -x64 on an Intel Mac)
+npm run desktop:smoke      # launch test: boots the app, starts a bot match, prints frame times
+```
+
+It is unsigned (no Apple developer account behind it), so a copy that came from another machine needs two Terminal
+commands before its first launch. Those, how to host for friends on your network, and exactly what has and hasn't been
+tested on which machine are in [docs/DESKTOP.md](docs/DESKTOP.md). Short honest version: built, ad-hoc signed and
+launch-tested on GitHub's Apple Silicon macOS runner; never yet run on a physical MacBook; the Windows build launches on
+GitHub's Windows runner and has never been played.
+
+## Benchmarks
+
+```bash
+npm run bench:sim                          # server tick cost and snapshot size, headless
+DEBUG_HOOKS=1 npm run dev                  # then, in another terminal:
+npm run bench:graphics -- --gpu            # frame times in nine fixed scenes (drop --gpu on a machine without one)
+npm run capture -- docs/media/after        # screenshots of the same nine scenes, for before/after comparisons
+npm run desktop:smoke -- --bench           # the same scenes inside the packaged app
+```
+
+The scenes are defined once in `client/src/game/bench.ts` (same place, body size and camera pose every run). Results
+so far, with the machine each one came from, are in [docs/EVIDENCE_LOG.md](docs/EVIDENCE_LOG.md).
 
 ## Production build
 
@@ -74,9 +103,10 @@ npm run map:build    # turns it into assets/maps/boise.json
 | `shared/` | Code both sides run: balance numbers, movement and driving physics, collision, the message format |
 | `server/` | The authoritative game server: lobbies, the match simulation, bots |
 | `client/` | The browser game: Three.js renderer, input, sound, menus and HUD |
-| `tools/` | Map pipeline (Python) and end-to-end test scripts |
+| `desktop/` | The Electron shell that turns it into a Mac / Windows app |
+| `tools/` | Map pipeline (Python), end-to-end tests, benchmarks, before/after capture |
 | `assets/maps/` | The generated Boise map |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md) · [Game design](docs/GAME_DESIGN.md) · [Controls](docs/CONTROLS.md) · [Data sources & licenses](docs/ASSET_SOURCES.md) · [What works and what doesn't](docs/IMPLEMENTATION_STATUS.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md) · [Game design](docs/GAME_DESIGN.md) · [Controls](docs/CONTROLS.md) · [Data sources & licenses](docs/ASSET_SOURCES.md) · [What works and what doesn't](docs/IMPLEMENTATION_STATUS.md) · [Desktop app](docs/DESKTOP.md) · [Evidence log](docs/EVIDENCE_LOG.md) |
 
 ## License notes
 
