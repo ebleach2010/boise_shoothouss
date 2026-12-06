@@ -7,6 +7,7 @@
  */
 import { CONFIG } from './config';
 import { mulberry32 } from './math';
+import { dsin, dcos } from './physics/dmath';
 
 export interface MapBuilding { h: number; c: string; p: number[]; n?: string; he?: number; d?: number[] }
 export interface MapRoad { c: string; w: number; p: number[]; n?: string; b?: number }
@@ -14,7 +15,19 @@ export interface MapData {
   meta: { name: string; radius: number; source: string; license: string; seed: number; tallest: { i: number; h: number; n: string }; center: { lon: number; lat: number; label: string } };
   buildings: MapBuilding[]; roads: MapRoad[]; areas: { t: string; p: number[] }[]; waterways: { w: number; p: number[] }[];
   cars: number[][]; trees: number[][]; spawns: number[][];
+  /** v2, optional: raised drivable surface features, each [SURFACE_KINDS index, x, z, angle of the long axis (rad, as cars), hu, hv, h]. Boise has none; the proving ground does. */
+  surf?: number[][];
 }
+/**
+ * Kinds of MapData.surf features (append only). All are low and have NO side walls: wheels and items ride over them.
+ *   pad   flat top at height h (kerbs, platforms, helipads)
+ *   bump  speed bump: h * (1 - (v / hv)^2) across the short axis
+ *   ramp  rises linearly along the long axis from 0 at u = -hu to h at u = +hu
+ */
+export const SURFACE_KINDS = ['pad', 'bump', 'ramp'] as const;
+export interface SurfaceFeature { kind: number; x: number; z: number; hu: number; hv: number; ux: number; uz: number; h: number }
+/** Result of World.gather: ids of everything whose grid cells touch a rectangle, each list ascending and without repeats. */
+export interface Nearby { b: number[]; c: number[]; t: number[] }
 
 export interface Wall { ax: number; az: number; bx: number; bz: number }
 /** Oriented box obstacle (furniture, parked cars). (ux,uz) is the unit long axis. `clear` = gap underneath. */
@@ -38,6 +51,7 @@ export class World {
   buildings: Building[] = [];
   cars: Box[] = [];
   trees: { x: number; z: number; h: number }[] = [];
+  surf: SurfaceFeature[] = [];
   radius: number;
   tallest: number;
   tallestName: string;
@@ -73,6 +87,7 @@ export class World {
       this.trees.push({ x: t[0], z: t[1], h: t[2] });
       this.addToGrid(t[0] - 0.5, t[1] - 0.5, t[0] + 0.5, t[1] + 0.5, 't', i);
     });
+    for (const f of map.surf ?? []) this.surf.push({ kind: f[0], x: f[1], z: f[2], ux: dcos(f[3]), uz: dsin(f[3]), hu: f[4], hv: f[5], h: f[6] });
     this.tallest = map.meta.tallest.h;
     this.tallestName = map.meta.tallest.n;
     this.stamp = new Int32Array(this.buildings.length);
@@ -127,6 +142,46 @@ export class World {
   }
 
   isEnterable(b: Building, h: number) { return !!b.doorEdges && h < CONFIG.interior.maxPlayerHeight; }
+
+  // ------------------------------------------------------------------ v2 queries (read only; used by shared/src/physics and shared/src/lighting)
+  /**
+   * Broad phase for code outside this class: fills `out` with the ids of the buildings, parked cars and trees whose
+   * grid cells touch the rectangle. Lists are ascending and free of repeats, so callers iterate in the same order on
+   * every machine. Candidates only: the caller does the exact test (and skips destroyed buildings).
+   */
+  gather(x0: number, z0: number, x1: number, z1: number, out: Nearby): Nearby {
+    out.b.length = 0; out.c.length = 0; out.t.length = 0;
+    for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++)
+      for (let iz = Math.floor(z0 / CELL); iz <= Math.floor(z1 / CELL); iz++) {
+        const c = this.grid.get(key(ix, iz)); if (!c) continue;
+        for (const id of c.b) out.b.push(id); for (const id of c.c) out.c.push(id); for (const id of c.t) out.t.push(id);
+      }
+    sortUnique(out.b); sortUnique(out.c); sortUnique(out.t);
+    return out;
+  }
+
+  /** Height of the drivable surface at a point: 0 on flat ground, raised by MapData.surf features (the highest wins). Exact arithmetic only. */
+  surfaceHeight(x: number, z: number): number {
+    let top = 0;
+    for (const f of this.surf) { // a handful of features on the proving ground, none on Boise: no grid needed
+      const dx = x - f.x, dz = z - f.z; const lu = dx * f.ux + dz * f.uz, lv = -dx * f.uz + dz * f.ux;
+      if (lu < -f.hu || lu > f.hu || lv < -f.hv || lv > f.hv) continue;
+      const k = lv / f.hv; const y = f.kind === 1 ? f.h * (1 - k * k) : f.kind === 2 ? (f.h * (lu + f.hu)) / (2 * f.hu) : f.h;
+      if (y > top) top = y;
+    }
+    return top;
+  }
+
+  /**
+   * Height of the highest thing at or below `y` straight under a point: the ground or a surface feature, a roof, a
+   * parked car, a tree top, furniture. For helicopter landings, falling items and deploy checks.
+   * A point INSIDE a solid building (below its roof) reports the ground: reject such points with buildingAt first.
+   */
+  groundBelow(x: number, y: number, z: number, destroyed?: Set<number>): number {
+    const hit = this.raycast(x, y, z, 0, -1, 0, y + 1, destroyed); const s = this.surfaceHeight(x, z);
+    const top = hit.kind === 'none' ? 0 : y - hit.t;
+    return top > s || s > y ? top : s;
+  }
 
   // ------------------------------------------------------------------ collision
   /** Pushes a circle (a player or one of a vehicle's bumper circles) out of all solids. Returns true if it was moved. */
@@ -421,6 +476,13 @@ export class World {
     }
     return it;
   }
+}
+
+function sortUnique(a: number[]) {
+  if (a.length < 2) return;
+  a.sort((p, q) => p - q);
+  let n = 1; for (let i = 1; i < a.length; i++) if (a[i] !== a[n - 1]) a[n++] = a[i];
+  a.length = n;
 }
 
 function distSeg(x: number, z: number, w: Wall) {

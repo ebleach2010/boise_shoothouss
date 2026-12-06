@@ -3,3 +3,9 @@ export * from './math';
 export * from './world';
 export * from './sim';
 export * from './protocol';
+// v2 foundation (docs/BUILD_CONTRACTS.md)
+export * from './physics';
+export * from './lighting';
+export * from './venues';
+export * from './interact';
+export * from './scenes';

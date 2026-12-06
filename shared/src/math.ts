@@ -18,3 +18,17 @@ export function angleDelta(a: number, b: number) {
 }
 export const lerpAngle = (a: number, b: number, t: number) => a + angleDelta(a, b) * t;
 export const finite = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+/** FNV-1a 32-bit hash of a string (unsigned). Exact integer maths: identical on every engine. Used for RNG stream seeds and the config fingerprint. */
+export function fnv1a(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+/**
+ * Seed of a named random stream: mulberry32(streamSeed(seed, 'loot')). The mix is the first output of mulberry32 over
+ * seed + fnv1a(name): lossy (mulberry32's output is not a permutation of its state), so one stream's seed does not
+ * hand back the seed, or another stream's, by arithmetic. A 32-bit seed can still be searched: the rule that actually
+ * protects server-only streams is that neither the match seed nor a seed derived from it is ever sent (the public
+ * world seed MatchInit.ws is an independent random number; docs/BUILD_CONTRACTS.md, determinism rule 5).
+ */
+export const streamSeed = (seed: number, stream: string): number => Math.floor(mulberry32(((seed >>> 0) + fnv1a(stream)) >>> 0)() * 4294967296) >>> 0;
