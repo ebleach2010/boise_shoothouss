@@ -17,6 +17,8 @@ export type V3 = readonly [number, number, number];
 export const CELLS = 16;
 /** Surface classes (cells 0..3). Lamp n of a vehicle is cell SURF.lamp + n (up to 12 lamps). */
 export const SURF = { paint: 0, matte: 1, chrome: 2, satin: 3, lamp: 4 } as const;
+/** A vertex tag is a part number (tag & PART) plus, for anything painted ON a panel (lettering, seams, stripes), the DECAL bit: see Deform in view.ts. */
+export const PART = 63, DECAL = 64;
 const ROUGH = [0.34, 0.92, 0.22, 0.6], METAL = [0.1, 0, 0.55, 0.12], LENS_ROUGH = 0.16;
 
 let orm: THREE.DataTexture | null = null;
@@ -55,13 +57,15 @@ export const textWidth = (s: string) => s.length * 6 - 1;
 
 export class Sculpt {
   readonly pos: number[] = []; readonly nrm: number[] = []; readonly col: number[] = []; readonly cells: number[] = []; readonly tags: number[] = [];
-  private r = 1; private g = 1; private b = 1; private cell: number = SURF.paint; private tg = 0;
+  private r = 1; private g = 1; private b = 1; private cell: number = SURF.paint; private tg = 0; private dc = 0;
   get vertices() { return this.tags.length; }
   get triangles() { return this.tags.length / 3; }
   /** Colour (sRGB hex) and surface cell of everything added from now on. */
   ink(hex: number, cell: number = SURF.paint) { _c.setHex(hex); this.r = _c.r; this.g = _c.g; this.b = _c.b; this.cell = cell; return this; }
   tag(t: number) { this.tg = t; return this; }
-  v(x: number, y: number, z: number, nx: number, ny: number, nz: number) { this.pos.push(x, y, z); this.nrm.push(nx, ny, nz); this.col.push(this.r, this.g, this.b); this.cells.push(this.cell); this.tags.push(this.tg); }
+  /** Everything added from now on is (or is no longer) a decal: paint lying on the panel under it. */
+  decal(on = true) { this.dc = on ? DECAL : 0; return this; }
+  v(x: number, y: number, z: number, nx: number, ny: number, nz: number) { this.pos.push(x, y, z); this.nrm.push(nx, ny, nz); this.col.push(this.r, this.g, this.b); this.cells.push(this.cell); this.tags.push(this.tg | this.dc); }
   /** Flat triangle, counter-clockwise seen from outside. */
   tri(a: V3, b: V3, c: V3) {
     _e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _e2.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); _n.crossVectors(_e1, _e2); const l = _n.length(); if (l < 1e-10) return this; _n.multiplyScalar(1 / l);
@@ -136,13 +140,15 @@ export class Sculpt {
   }
   /**
    * Tube along a polyline (parallel-transported frames, so it does not twist). `r` may vary per point; `sy` squashes
-   * the section along the frame's second axis. Ends are capped.
+   * the section along the frame's second axis. Ends are capped. `n0` fixes the frame's FIRST axis at the start (it is
+   * made perpendicular to the path): give it whenever `sy` is not 1, or the flat side lands wherever the default
+   * (world up, or +X for a path that starts out vertical) happens to put it.
    */
-  tube(pts: readonly V3[], r: number | readonly number[], seg = 6, m?: THREE.Matrix4, sy = 1) {
+  tube(pts: readonly V3[], r: number | readonly number[], seg = 6, m?: THREE.Matrix4, sy = 1, n0?: V3) {
     const n = pts.length; const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), pT = new THREE.Vector3(); const rings: number[][] = []; const start = this.vertices;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-      if (i === 0) { N.set(0, 1, 0); if (Math.abs(T.y) > 0.9) N.set(1, 0, 0); N.addScaledVector(T, -N.dot(T)).normalize(); }
+      if (i === 0) { if (n0) N.set(n0[0], n0[1], n0[2]); else { N.set(0, 1, 0); if (Math.abs(T.y) > 0.9) N.set(1, 0, 0); } N.addScaledVector(T, -N.dot(T)).normalize(); }
       else { N.applyQuaternion(Q.setFromUnitVectors(pT, T)); N.addScaledVector(T, -N.dot(T)).normalize(); }
       B.crossVectors(T, N); pT.copy(T); // T = N x B
       const rad = typeof r === 'number' ? r : r[i]; const ring: number[] = [];
@@ -205,7 +211,7 @@ export class Sculpt {
     const end = this.vertices;
     for (let i = from; i < end; i += 3) for (const k of [0, 2, 1]) {
       const j = i + k; this.pos.push(-this.pos[j * 3], this.pos[j * 3 + 1], this.pos[j * 3 + 2]); this.nrm.push(-this.nrm[j * 3], this.nrm[j * 3 + 1], this.nrm[j * 3 + 2]);
-      this.col.push(this.col[j * 3], this.col[j * 3 + 1], this.col[j * 3 + 2]); this.cells.push(cellMap ? cellMap(this.cells[j]) : this.cells[j]); this.tags.push(tagMap ? tagMap(this.tags[j]) : this.tags[j]);
+      this.col.push(this.col[j * 3], this.col[j * 3 + 1], this.col[j * 3 + 2]); this.cells.push(cellMap ? cellMap(this.cells[j]) : this.cells[j]); this.tags.push(tagMap ? tagMap(this.tags[j] & PART) | (this.tags[j] & DECAL) : this.tags[j]); // tagMap sees the part number only
     }
     return this;
   }

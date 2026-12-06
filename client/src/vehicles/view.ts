@@ -12,10 +12,10 @@
  */
 import * as THREE from 'three';
 import type { Character } from '../player/Character';
-import { CELLS, SURF, Sculpt, ormTexture, smooth } from './sculpt';
+import { CELLS, DECAL, PART, SURF, Sculpt, ormTexture, smooth } from './sculpt';
 import { VehicleDims, VehicleKind, wheelY } from './dims';
 
-/** compression 0 (full droop) .. 1 (bump stop), see compression01 in dims.ts; steer rad about the chassis' +Y, positive = to the LEFT (ChassisState.steer as it is); spin = wheel angle in rad, positive = rolling forward (integrate w0..w3); slip 0..1. */
+/** compression 0 (full droop) .. 1 (bump stop), see compression01 in dims.ts; steer rad about the chassis' +Y, positive = to the LEFT (ChassisState.steer as it is), limited to dims.maxSteer; spin = wheel angle in rad, positive = rolling forward on EVERY wheel, left and right (integrate w0..w3); slip 0..1. */
 export interface WheelState { compression: number; steer: number; spin: number; slip: number; contact: boolean }
 /** Every channel is a level 0..1 (booleans accepted). damageLeft / damageRight kill the lamps on that side (1 = smashed, dark). */
 export interface LightState { head: number; brake: number; reverse: number; sign: number; interior: number; damageLeft: number; damageRight: number }
@@ -90,8 +90,10 @@ export class LampBank {
 
 // ---------------------------------------------------------------- vertex re-posing (damage, doors, crash)
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _f = new THREE.Vector3();
-/** `pose` moves a vertex (and turns its normal) from its rest place, given its part tag; it returns how crumpled the metal is there (0..1). */
+/** `pose` moves a vertex (and turns its normal) from its rest place, given its part tag (without the DECAL bit); it returns how crumpled the metal is there (0..1). */
 export type PoseFn = (p: THREE.Vector3, n: THREE.Vector3, tag: number) => number;
+/** How far a decal (lettering, seam, stripe) is lifted off a fully crumpled panel (m). The panel bends between ITS vertices and the decal between its own; this keeps the decal on top where the two disagree. */
+const DECAL_LIFT = 0.003;
 export class Deform {
   private rest: Float32Array; private restN: Float32Array; private w: Float32Array;
   constructor(readonly geo: THREE.BufferGeometry, private tags: Uint8Array) {
@@ -101,7 +103,9 @@ export class Deform {
     const P = this.geo.attributes.position as THREE.BufferAttribute, N = this.geo.attributes.normal as THREE.BufferAttribute; const pa = P.array as Float32Array, na = N.array as Float32Array; const n = this.tags.length;
     for (let i = 0; i < n; i++) {
       const o = i * 3; _p.set(this.rest[o], this.rest[o + 1], this.rest[o + 2]); _n.set(this.restN[o], this.restN[o + 1], this.restN[o + 2]);
-      this.w[i] = pose(_p, _n, this.tags[i]); pa[o] = _p.x; pa[o + 1] = _p.y; pa[o + 2] = _p.z; na[o] = _n.x; na[o + 1] = _n.y; na[o + 2] = _n.z;
+      const t = this.tags[i], w = (this.w[i] = pose(_p, _n, t & PART));
+      if (t & DECAL && w > 0) _p.addScaledVector(_n, DECAL_LIFT * Math.min(1, w * 2)); // _n is unit: the rest normal, turned by the part's own pose at most
+      pa[o] = _p.x; pa[o + 1] = _p.y; pa[o + 2] = _p.z; na[o] = _n.x; na[o + 1] = _n.y; na[o + 2] = _n.z;
     }
     // crumpled metal is faceted: blend the normals of bent triangles towards their new flat normal
     for (let i = 0; i < n; i += 3) {
@@ -111,10 +115,16 @@ export class Deform {
       for (let q = a; q <= c; q += 3) { _n.set(na[q], na[q + 1], na[q + 2]).lerp(_f, k).normalize(); na[q] = _n.x; na[q + 1] = _n.y; na[q + 2] = _n.z; }
     }
     P.needsUpdate = true; N.needsUpdate = true;
+    this.geo.computeBoundingSphere(); this.geo.computeBoundingBox(); // an opened door or a broken tail reaches outside the old bounds: frustum culling must know
   }
 }
-/** Cheap repeatable noise in -1..1 from a position: dents must look the same on every client. */
-export const dent = (x: number, y: number, z: number, s = 1) => { const v = Math.sin(x * 12.9898 * s + y * 78.233 * s + z * 37.719 * s) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+/**
+ * Repeatable SMOOTH field in -1..1 over a position (three crossed waves, wavelengths about 0.9 to 1.6 m at s = 1):
+ * what crumples metal. Neighbouring vertices get nearly the same value, so a panel folds instead of bristling, and
+ * anything lying on it moves with it. The same on every client. Pass 0 for an axis the result must not depend on
+ * (the axis a panel faces: its decals sit a few millimetres off along it).
+ */
+export const dent = (x: number, y: number, z: number, s = 1) => (Math.sin((x * 5.1 + y * 2.3 + z * 4.3) * s + 1.3) + 0.8 * Math.sin((x * -3.1 + y * 5.9 + z * 2.2) * s + 4.1) + 0.6 * Math.sin((x * 2.2 - y * 3.4 - z * 6.7) * s + 0.7)) / 2.4;
 /** A rigid move for one tagged part: rotate by euler (rx, ry, rz) about `pivot`, then shift. Reused, never allocated per call. */
 export class PartPose {
   readonly m = new THREE.Matrix4(); active = false; private q = new THREE.Quaternion(); private e = new THREE.Euler(); private t = new THREE.Vector3(); private a = new THREE.Matrix4(); private one = new THREE.Vector3(1, 1, 1);
@@ -156,6 +166,7 @@ export function sculptCapsule(s: Sculpt, kind: VehicleKind, half: 0 | 1 | 2 = 0)
 
 // ---------------------------------------------------------------- base class
 const ZERO_L = (): LightState => ({ head: 0, brake: 0, reverse: 0, sign: 0, interior: 0, damageLeft: 0, damageRight: 0 });
+const LIGHT_KEYS: readonly (keyof LightState)[] = ['head', 'brake', 'reverse', 'sign', 'interior', 'damageLeft', 'damageRight']; // a fixed list: setLights runs every frame and must not build one
 const back = (t: number) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }; // ease out with a little overshoot
 
 export abstract class VehicleBase implements VehicleView {
@@ -170,7 +181,7 @@ export abstract class VehicleBase implements VehicleView {
   protected lamps = new LampBank();
   protected mat: THREE.MeshStandardMaterial; protected glassMat: THREE.MeshStandardMaterial;
   protected geos: THREE.BufferGeometry[] = []; protected textures: THREE.Texture[] = [this.lamps.tex];
-  protected wheelNodes: THREE.Object3D[] = []; protected wheelMeshes: THREE.Object3D[] = []; protected wheelFlip: number[] = []; protected contacts: THREE.Object3D[] = [];
+  protected wheelNodes: THREE.Object3D[] = []; protected wheelMeshes: THREE.Object3D[] = []; protected contacts: THREE.Object3D[] = [];
   protected seatNodes: THREE.Object3D[] = []; protected occupants: (Character | null)[] = [];
   protected deforms: Deform[] = [];
   private capsule: THREE.Group | null = null; private capA: THREE.Mesh | null = null; private capB: THREE.Mesh | null = null;
@@ -197,8 +208,8 @@ export abstract class VehicleBase implements VehicleView {
   /** Wheel i: a steer pivot on the chassis holding the spinning mesh. `flip` turns the mesh so its outer face looks away from the car. */
   protected addWheel(i: number, geo: THREE.BufferGeometry, name: string, parent: THREE.Object3D = this.group) {
     const w = this.dims.wheels[i]; const node = new THREE.Object3D(); node.name = `wheel_${name}`; node.position.set(w.x, wheelY(this.dims, this.dims.suspension.rest), w.z);
-    const m = new THREE.Mesh(geo, this.mat); m.castShadow = m.receiveShadow = true; const flip = w.x < 0 ? -1 : 1; if (flip < 0) m.rotation.y = Math.PI; node.add(m); parent.add(node);
-    this.wheelNodes[i] = node; this.wheelMeshes[i] = m; this.wheelFlip[i] = flip;
+    const m = new THREE.Mesh(geo, this.mat); m.castShadow = m.receiveShadow = true; if (w.x < 0) m.rotation.y = Math.PI; node.add(m); parent.add(node);
+    this.wheelNodes[i] = node; this.wheelMeshes[i] = m;
     this.contacts[i] = this.anchor(`contact_${name}`, this.group, w.x, 0, w.z);
   }
   protected addSeats() {
@@ -217,7 +228,7 @@ export abstract class VehicleBase implements VehicleView {
     if (!ws) return; const d = this.dims;
     for (let i = 0; i < this.wheels.length; i++) {
       const s = ws[i]; if (!s) continue; const st = this.wheels[i], wd = d.wheels[i];
-      st.compression = clamp(fin(s.compression, st.compression), 0, 1); st.steer = wd.steered ? clamp(fin(s.steer, st.steer), -1.3, 1.3) : 0;
+      st.compression = clamp(fin(s.compression, st.compression), 0, 1); st.steer = wd.steered ? clamp(fin(s.steer, st.steer), -d.maxSteer, d.maxSteer) : 0; // the wells are cut for this lock and no more
       st.spin = fin(s.spin, st.spin); st.slip = clamp(fin(s.slip, st.slip), 0, 1); if (typeof s.contact === 'boolean') st.contact = s.contact;
       this.placeWheel(i);
     }
@@ -225,11 +236,14 @@ export abstract class VehicleBase implements VehicleView {
   /** Default: a wheel hanging straight under the chassis (cars). The motorcycle overrides this for its fork and swing arm. */
   protected placeWheel(i: number) {
     const st = this.wheels[i], y = wheelY(this.dims, st.compression); const n = this.wheelNodes[i]; if (!n) return;
-    n.position.y = y; n.rotation.y = st.steer; this.wheelMeshes[i].rotation.x = -st.spin * this.wheelFlip[i]; this.contacts[i].position.y = y - this.dims.wheelRadius;
+    // A left wheel's mesh is the right one turned half a turn about Y. Euler order is XYZ, so rotation.x is applied
+    // AFTER that turn, in the hub's frame: the same sign rolls both sides forward. (Negating it for the flipped side
+    // made the left wheels turn backwards.)
+    n.position.y = y; n.rotation.y = st.steer; this.wheelMeshes[i].rotation.x = -st.spin; this.contacts[i].position.y = y - this.dims.wheelRadius;
   }
   setLights(l: LightInput) {
     if (!l) return; const s = this.lights; let ch = false;
-    for (const k of Object.keys(s) as (keyof LightState)[]) { const v = level(l[k], s[k]); if (v !== s[k]) { s[k] = v; ch = true; } }
+    for (let i = 0; i < LIGHT_KEYS.length; i++) { const k = LIGHT_KEYS[i], v = level(l[k], s[k]); if (v !== s[k]) { s[k] = v; ch = true; } }
     if (ch) this.applyLights();
   }
   protected abstract applyLights(): void;
@@ -244,8 +258,14 @@ export abstract class VehicleBase implements VehicleView {
   protected pose: PoseFn = () => 0;
 
   setSeat(i: number, c: Character | null) {
-    const a = this.seatNodes[i]; if (!a) return; const old = this.occupants[i];
+    const a = this.seatNodes[i]; if (!a) return;
+    // Anything that is not a character with a scene node is refused BEFORE it is stored: a bad occupant must not be
+    // able to poison the seat, tick() or dispose().
+    if (c != null && !(c.group as THREE.Object3D | undefined)?.isObject3D) return;
+    c = c ?? null; const old = this.occupants[i];
     if (old !== c) {
+      // one character, one seat: moving along the bench empties the seat they came from (booster and all)
+      if (c) for (let k = 0; k < this.occupants.length; k++) if (k !== i && this.occupants[k] === c) { this.occupants[k] = null; this.fitSeat(k); }
       if (old) { if (old.group.parent === a) a.remove(old.group); seated(old, null); }
       this.occupants[i] = c;
       if (c) { c.group.position.set(0, 0, 0); c.group.rotation.set(0, 0, 0); a.add(c.group); const r = this.dims.seats[i].role; seated(c, r === 'driver' ? (this.kind === 'heli' ? 'pilot' : 'driver') : r); }
@@ -301,7 +321,8 @@ export abstract class VehicleBase implements VehicleView {
     walk(this.group); return { triangles, draws };
   }
   dispose() {
-    for (let i = 0; i < this.occupants.length; i++) this.setSeat(i, null);
+    // occupants first, and whatever one of them does on the way out, the GPU resources below are still released
+    for (let i = 0; i < this.occupants.length; i++) { try { this.setSeat(i, null); } catch { /* a broken occupant is not our leak */ } this.occupants[i] = null; }
     for (const g of this.geos) g.dispose(); for (const m of this.materials) m.dispose(); for (const t of this.textures) t.dispose();
     this.geos.length = 0; this.group.removeFromParent();
   }
