@@ -1,0 +1,457 @@
+/*
+ * HUD kit stylesheet. Same language as ../styles.css: the taxi yellow, dark translucent panels, heavy caps, the same
+ * greens / ambers / reds, 8 px corners. Everything is prefixed hk- and scoped under .hk, so it cannot leak into the menus.
+ * Rules this file keeps:
+ *   - motion is transform and opacity only (bars scale a full-width fill, nothing animates width / height / left);
+ *   - numbers are tabular so a changing digit never shifts its neighbours;
+ *   - a state is never colour alone: there is always a word, a mark or a shape with it;
+ *   - text sits on a dark plate or carries a hard shadow, so it reads over a street at night and over a muzzle flash;
+ *   - touch layouts (.hk-touch) get 44 px targets and move clear of the thumb buttons.
+ */
+.hk {
+  --hk-y: var(--y, #f2b705); --hk-panel: var(--panel, rgba(10, 13, 22, 0.82)); --hk-line: var(--line, rgba(255, 255, 255, 0.14));
+  --hk-ok: #4fe07a; --hk-warn: #ffb23d; --hk-bad: #ff4d5e; --hk-rose: #ff97a1; --hk-info: #9fe0ff; --hk-ink: #eef1f6;
+  --hk-solid: rgba(6, 8, 14, 0.9);                   /* small text plates: darker than a panel */
+  --hk-hpw: clamp(140px, 26vw, 260px);               /* width of the old .hpbar */
+  --hk-wbar: calc(clamp(22px, 6vh, 40px) + 50px);    /* height of the old weapon block: name line + ammo + slots */
+  --hk-veh-h: 140px; --hk-heli-h: 112px; --hk-slot: 44px; --hk-slots: 6;   /* --hk-slots: how many hotbar slots the game shows (the touch layout places things beside the row) */
+  box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 700; font-style: normal; line-height: 1.2; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; color: var(--hk-ink); text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.85); text-align: left;
+}
+.hk *, .hk *::before, .hk *::after { box-sizing: border-box; }
+.hk i, .hk em, .hk small { font-style: normal; }
+.hk b { font-weight: 900; }
+:where(.hk) button { font: inherit; letter-spacing: inherit; color: inherit; text-shadow: inherit; margin: 0; }   /* :where = no weight, so a component's own size still applies to its buttons */
+.hk button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.hk-i { width: 1.2em; height: 1.2em; flex: none; vertical-align: -0.22em; overflow: visible; }
+.hk-k { opacity: 0.7; font-weight: 700; white-space: nowrap; }
+.hk-ok { color: var(--hk-ok); } .hk-bad { color: var(--hk-rose); } .hk-info { color: var(--hk-info); } .hk-off { opacity: 0.6; }
+/* Three layout switches, set by HudLayer (or by hand around a lone component): .hk-touch = fingers (44 px targets, no key
+   hints, zones moved clear of the thumb buttons); .hk-tight = touch, or a window under 700 px high or under 1280 px wide
+   (the counter menu goes two-column, effect notes move under their names); .hk-compact = touch or a window under 521 px
+   high (vehicle and helicopter clusters shrink to one strip, effect chips drop their notes).
+   Tokens are re-declared on every .hk root, so an override has to name the roots inside as well. */
+.hk-touch, .hk-touch .hk { --hk-hpw: clamp(120px, 20vw, 170px); }
+.hk-compact, .hk-compact .hk { --hk-veh-h: 66px; --hk-heli-h: 62px; }
+.hk-w-short { display: none; } .hk-compact .hk-w-full { display: none; } .hk-compact .hk-w-short { display: inline; }   /* a long word and the one the strip has room for */
+.hk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ layer and zones (see layout.tsx for the map) */
+/* The layer measures the old HUD with the old HUD's own formulas (styles.css), so the zones follow it at any window size:
+   --hk-mm   minimap edge            --hk-ff  kill-feed type size            --hk-pf  prompt type size
+   --hk-feed how far in from the layer's right edge the feed reaches at its fullest (five rows, two 14-character names)
+   --hk-ban  lower edge of the banner line, tilt included
+   --hk-ph   half the widest prompt ("[G] RAMPAGE OFF · TOO TALL: <building> (98 m)") or half the click hint
+   --hk-p4   height of four stacked prompts */
+.hk-layer { --hk-st: 0px; --hk-sb: 0px; --hk-sl: 0px; --hk-sr: 0px; --hk-mid: calc(50% + (var(--hk-sb) - var(--hk-st)) / 2);
+  --hk-mm: clamp(84px, 17vh, 150px); --hk-ff: clamp(10px, 2.2vh, 13px); --hk-pf: clamp(10px, 2.3vh, 13px);
+  --hk-feed: calc(var(--hk-ff) * 23 + 28px - var(--hk-sr)); --hk-ban: calc(20vh + clamp(16px, 4.6vh, 34px) * 1.5 + 6px - var(--hk-st));
+  --hk-ph: max(calc(var(--hk-pf) * 13.8), 172px); --hk-p4: calc(var(--hk-pf) * 4.8 + 56px);
+  position: absolute; inset: 0; pointer-events: none; }
+.hk-layer.hk-safe { --hk-st: env(safe-area-inset-top, 0px); --hk-sb: env(safe-area-inset-bottom, 0px); --hk-sl: env(safe-area-inset-left, 0px); --hk-sr: env(safe-area-inset-right, 0px); top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); left: env(safe-area-inset-left, 0px); }
+.hk-layer button, .hk-layer .hk-shop { pointer-events: auto; }
+.hk-zone { position: absolute; display: flex; pointer-events: none; }
+.hk-z-bl { left: 34px; bottom: 10px; flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+/* effects: never wider than the gap between the left edge and the widest prompt */
+.hk-z-fx { left: 34px; bottom: 52px; flex-direction: column-reverse; align-items: flex-start; gap: 4px; max-width: max(150px, calc(50% - var(--hk-ph) - 40px)); }
+.hk-z-bl.over-health { bottom: 38px; } .hk-z-fx.over-health { bottom: 80px; }
+.hk-z-br { right: 10px; bottom: calc(18px + var(--hk-wbar)); flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
+.hk-z-br.over-none { bottom: 10px; } .hk-z-br.over-vehicle { bottom: calc(18px + var(--hk-veh-h)); } .hk-z-br.over-heli { bottom: calc(18px + var(--hk-heli-h)); }
+/* under 961 px wide a row of six slots would reach under the prompts: three by two, toasts beside the money */
+@media (max-width: 960px) {
+  .hk-layer:not(.hk-touch) .hk-z-br { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: end; gap: 4px 6px; }
+  .hk-layer:not(.hk-touch) .hk-z-br > .hk-bar { grid-area: 2 / 1 / 3 / 3; justify-self: end; display: grid; grid-template-columns: repeat(3, var(--hk-slot)); }
+  .hk-layer:not(.hk-touch) .hk-z-br > .hk-money { grid-area: 1 / 2; } .hk-layer:not(.hk-touch) .hk-z-br > .hk-toasts { grid-area: 1 / 1; }
+  .hk-layer:not(.hk-touch) .hk-money-tick { right: 0; left: 0; height: 100%; justify-content: center; padding: 0; }
+}
+.hk-z-ride { right: 10px; bottom: 10px; flex-direction: row-reverse; align-items: flex-end; gap: 6px; }   /* the cluster in the corner, a SeatBadge to its left */
+.hk-layer:has(.hk-z-ride > *) .hk-stam-tag { display: none; }   /* seated: nothing to roll, and the seat badge wants the room */
+/* under the crosshair: above the old click hint at 62% and, where the window allows it, above four stacked prompts */
+.hk-z-low { left: 0; right: 0; top: max(calc(var(--hk-mid) + 14px), min(calc(62% - 48px), calc(78% - var(--hk-p4) - 42px))); flex-direction: column; align-items: center; gap: 4px; }
+/* under the banner line, between the two columns the kill feed can reach into */
+.hk-z-top { left: var(--hk-feed); right: var(--hk-feed); top: calc(var(--hk-ban) + 6px); justify-content: center; }
+/* the counter menu: left of centre, from under the minimap and the banner line down to the effects, right edge short of the widest prompt */
+.hk-z-side { left: 100px; width: 356px; top: max(calc(var(--hk-mm) + 28px), var(--hk-ban)); bottom: 185px; flex-direction: column; }
+.hk-tight .hk-zone.hk-z-side { left: 92px; width: 400px; bottom: calc(22% + var(--hk-p4)); }   /* two columns reach under the prompts' column: stop above four of them */
+.hk-compact .hk-zone.hk-z-side { bottom: 130px; }
+.hk-compact:not(.hk-touch):has(.hk-z-side > *) .hk-z-fx { max-width: calc(100% - 364px); }   /* the prompts are hidden then (below), so the chips may run under the menu as far as the weapon bar */
+/* The one place the kit touches the old HUD. At 520 px high or less and on touch the menu has only the middle of the screen
+   left and owns E while it is open, so the old prompts and the click hint are hidden for that time; on touch the banner
+   line too (there the menu starts right under the minimap). Needs the layer mounted inside .hud. */
+.hud:has(.hk-compact .hk-z-side > .hk-shop) :is(.prompts, .clickhint), .hud:has(.hk-touch .hk-z-side > .hk-shop) .banner { visibility: hidden; }
+.hk-z-third { left: 0; right: 0; top: calc(78% + 8px); justify-content: center; }
+.hk-z-mid { left: 50%; top: var(--hk-mid); width: 0; height: 0; align-items: center; justify-content: center; }
+.hk-z-dev { left: 100px; top: max(calc(var(--hk-mm) + 36px), var(--hk-ban)); flex-direction: column; align-items: flex-start; gap: 4px; }
+/* short window: side by side, table first, and nothing below the click hint's upper edge (the table shows the rows that fit) */
+.hk-compact .hk-zone.hk-z-dev { bottom: calc(38% + 6px); flex-direction: row-reverse; justify-content: flex-end; gap: 6px; }
+.hk-compact .hk-z-dev .hk-tel { display: block; flex: 0 1 auto; min-height: 0; max-height: 100%; overflow: hidden; }
+@media (max-height: 520px), (max-width: 900px) { .hk-z-third { top: calc(36% + clamp(14px, 4vh, 24px) * 1.3 + 10px); } }   /* no room in the lower third: under the respawn countdown */
+/* touch: the right thumb's buttons own the bottom-right corner and the stick rests at the left, so the item row goes under
+   the minimap with the effects below it; the health stack keeps its corner but narrows so its tags stop short of HEAL.
+   Everything in that top row stops short of the kill feed. */
+.hk-touch .hk-zone.hk-z-br { right: var(--hk-feed); bottom: auto; left: 8px; top: calc(var(--hk-mm) + 22px); display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: start; gap: 4px 6px; }
+.hk-touch .hk-z-br > .hk-bar { grid-area: 1 / 1; } .hk-touch .hk-z-br > .hk-money { grid-area: 1 / 2; } .hk-touch .hk-z-br > .hk-toasts { grid-area: 1 / 3; }
+.hk-touch:has(.hk-z-ride > .hk-seat) .hk-z-br > .hk-toasts { margin: calc(var(--hk-slot) + 4px) 0 0 60px; }   /* the seat badge has that spot: toasts go under it, right of the turret sight */
+/* no key hints and no click hint on touch: the widest prompt is narrower. Effects stop short of it, and so of anything under the crosshair */
+.hk-touch { --hk-ph: calc(var(--hk-pf) * 13.8); }
+.hk-touch .hk-zone.hk-z-fx { bottom: auto; left: 8px; top: calc(var(--hk-mm) + 70px); flex-direction: column; gap: 2px; max-width: calc(50vw - var(--hk-sl) - var(--hk-ph) - 16px); }
+/* the move stick starts 59 px below: the wound line may run on towards the crosshair (nothing else is at that height), which leaves the chips two 18 px rows above the stick */
+.hk-touch .hk-z-fx > .hk-wound { flex-wrap: nowrap; width: max-content; max-width: calc(50vw - var(--hk-sl) - 52px); min-height: 18px; padding-top: 0; padding-bottom: 0; }
+.hk-touch .hk-wound > span { min-height: 18px; } .hk-touch .hk-wound-hint em { display: none; }   /* the count is on the bandage button right above */
+.hk-touch .hk-tray { gap: 2px 3px; } .hk-touch .hk-fx:not(.k-growth) { flex-wrap: nowrap; height: 18px; padding-bottom: 0; }
+.hk-touch .hk-fx:not(.k-growth) > .hk-i, .hk-touch .hk-fx:not(.k-growth) .hk-fx-l, .hk-touch .hk-fx:not(.k-growth) .hk-fx-t { height: 18px; line-height: 18px; }
+.hk-touch .hk-fx:not(.k-growth) .hk-fx-l { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* only bites in the 150 px column beside an open menu */
+/* seated on touch: the cluster goes bottom-centre (right of the health bar), the seat badge up beside the item row */
+.hk-touch .hk-zone.hk-z-ride { position: static; }
+.hk-touch .hk-z-ride > .hk-veh, .hk-touch .hk-z-ride > .hk-heli { position: absolute; left: calc(var(--hk-hpw) + 48px); bottom: 0; }
+.hk-touch .hk-z-ride > .hk-seat { --at: calc(8px + var(--hk-slots) * (var(--hk-slot) + 4px) + 68px); position: absolute; left: var(--at); top: calc(var(--hk-mm) + 22px); max-width: calc(100% - var(--hk-feed) - var(--at)); }
+@media (max-height: 430px) { .hk-touch .hk-zone.hk-z-bl { left: 8px; } .hk-touch .hk-z-ride > .hk-veh, .hk-touch .hk-z-ride > .hk-heli { left: calc(var(--hk-hpw) + 22px); } }   /* the height meter is hidden down here, so its margin is free */
+/* 520 px high or less: once prompts stack up nothing fits under the crosshair, so the notice sits just above it */
+.hk-compact:not(.hk-touch) .hk-zone.hk-z-low { top: auto; bottom: calc(100% - var(--hk-mid) + 16px); flex-direction: column-reverse; }
+.hk-compact:not(.hk-touch) .hk-z-low > * { max-width: max(200px, calc(100% - 2 * var(--hk-feed) - 8px)); }   /* up there the kill feed is level with it */
+.hk-layer.hk-compact:not(.hk-touch) .hk-gun-read { top: auto; bottom: calc(100% + 6px); }   /* and the turret read-out goes above its sight, clear of the click hint */
+/* touch: above the crosshair is the item row, so notices stay under it and are one 21 px line each */
+.hk-touch .hk-zone.hk-z-low { top: calc(var(--hk-mid) + 13px); }
+.hk-touch .hk-zone.hk-z-top { left: calc(50vw - var(--hk-sl) + 18px); right: var(--hk-feed); top: calc(var(--hk-mm) + 22px); justify-content: flex-start; }   /* right of the crosshair, short of the feed. Toasts share the spot: show one or the other */
+.hk-touch .hk-zone.hk-z-side { left: 164px; width: 322px; top: calc(var(--hk-mm) + 6px); bottom: calc(22vh + 22px - var(--hk-sb)); align-items: stretch; }
+.hk-touch:has(.hk-z-side > *) .hk-z-br { visibility: hidden; }   /* the menu shows cash and what is in the bag itself */
+.hk-touch:has(.hk-z-side > *) .hk-zone.hk-z-fx { top: calc(var(--hk-mm) + 22px); max-width: 150px; }
+.hk-touch:has(.hk-z-side > *) .hk-z-fx > .hk-wound { flex-wrap: wrap; width: auto; max-width: 100%; } .hk-touch:has(.hk-z-side > *) .hk-wound-rate { display: none; }   /* beside the menu there is a 150 px column: the rate can wait */
+.hk-touch:has(.hk-z-side > *) .hk-wound > span { min-height: 16px; }
+/* the replay caption on touch: under the respawn countdown, between the stick and the RAMPAGE button */
+.hk-touch .hk-zone.hk-z-third { left: auto; right: 264px; top: calc(36% + clamp(14px, 4vh, 24px) * 1.3 + 16px); } .hk-touch .hk-z-third > .hk-replay { width: min(360px, calc(86vw - var(--hk-sr) - 320px)); }
+.hk-touch .hk-zone.hk-z-dev { left: 190px; top: calc(var(--hk-mm) + 70px); bottom: calc(22vh + 22px - var(--hk-sb)); flex-direction: column; justify-content: flex-start; gap: 3px; }
+
+/* ------------------------------------------------------------------------------------------------------- stamina */
+.hk-stam { order: 1; display: flex; align-items: center; gap: 8px; height: 8px; }
+.hk-stam-track { position: relative; flex: none; width: var(--hk-hpw); height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.74); box-shadow: 0 0 0 1px var(--hk-line); overflow: hidden; }
+.hk-stam-fill { position: absolute; inset: 0; background: #dfe4ee; transform-origin: 0 50%; transition: transform 0.12s linear; }
+.hk-stam-cost { position: absolute; top: 0; bottom: 0; left: 0; background: var(--hk-y); box-shadow: inset 2px 0 0 rgba(0, 0, 0, 0.7); transition: transform 0.12s linear; }
+.hk-stam-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(0, 0, 0, 0.8); }
+.hk-stam-rush { position: absolute; top: 0; bottom: 0; left: -24px; right: -24px; background: repeating-linear-gradient(90deg, transparent 0 7px, rgba(60, 170, 255, 0.7) 7px 11px); transform: skewX(-24deg); animation: hk-rush 0.5s linear infinite; }
+@keyframes hk-rush { to { transform: skewX(-24deg) translateX(11px); } }
+.hk-stam-tag { display: flex; gap: 4px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; }
+.hk-stam-tag b { display: inline-flex; align-items: center; gap: 3px; height: 14px; padding: 0 5px; border-radius: 4px; background: var(--hk-solid); }
+.hk-stam.is-out .hk-stam-track { box-shadow: 0 0 0 1px var(--hk-bad); }
+.hk-stam.is-out .hk-stam-fill { background: repeating-linear-gradient(135deg, var(--hk-bad) 0 4px, #7a1f2a 4px 8px); }
+.hk-stam.is-out .hk-stam-tick { background: #fff; }
+.hk-stam.is-out .hk-stam-tag b:first-child { animation: hk-blink 0.7s steps(2, jump-none) infinite; }
+.hk-stam.is-boost .hk-stam-track { box-shadow: 0 0 0 1px var(--hk-info); }
+.hk-touch .hk-stam-w { display: none; }
+@keyframes hk-blink { 50% { opacity: 0.45; } }
+
+/* -------------------------------------------------------------------------------------------------------- health */
+.hk-hp { order: 0; position: relative; flex: none; width: var(--hk-hpw); height: 22px; border: 2px solid var(--hk-line); border-radius: 8px; background: rgba(0, 0, 0, 0.72); }
+.hk-hp-clip { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+.hk-hp-fill { position: absolute; inset: 0; background: var(--hk-ok); transform-origin: 0 50%; transition: transform 0.15s; }
+.hk-hp.is-warn .hk-hp-fill { background: var(--hk-warn); } .hk-hp.is-bad .hk-hp-fill { background: var(--hk-bad); }
+.hk-hp.is-bad { border-color: var(--hk-bad); }
+.hk-hp-os { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: repeating-linear-gradient(115deg, #b9ebff 0 4px, #2f86cf 4px 7px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); transform-origin: 0 50%; transition: transform 0.15s; }
+.hk-hp-cap { position: absolute; top: 0; width: 2px; height: 8px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+/* The figures sit on dark plates, never on the fill: pale blue on the green bar is 1.2:1. The row is [spacer][numbers][bleed tag]:
+   the numbers stay centred while there is room and slide left when the tag needs it. */
+.hk-hp-txt { position: absolute; inset: 0; display: flex; align-items: center; gap: 3px; padding: 0 2px; font-size: 12px; white-space: nowrap; text-shadow: none; }
+.hk-hp-txt::before { content: ''; flex: 1 1 0; } .hk-hp-c { display: inline-flex; align-items: center; gap: 3px; flex: none; } .hk-hp-r { display: flex; justify-content: flex-end; flex: 1 1 0; }
+.hk-hp-n, .hk-hp-plus, .hk-hp-drip { display: inline-flex; align-items: center; gap: 2px; height: 14px; padding: 0 5px; border-radius: 4px; background: var(--hk-solid); }
+.hk-hp-plus { gap: 1px; padding: 0 4px; color: var(--hk-info); font-weight: 900; }
+.hk-hp.has-os .hk-hp-txt { padding-top: 6px; font-size: 11px; } .hk-hp.has-os .hk-hp-n, .hk-hp.has-os .hk-hp-plus, .hk-hp.has-os .hk-hp-drip { height: 12px; }
+.hk-hp-fade { margin-left: 2px; font-size: 9px; animation: hk-blink 1s steps(2, jump-none) infinite; }
+/* bleeding is a tag at the right end. Minor: one rose drop on the dark plate. Major: two white drops on a red plate that blinks, and a red frame round the whole bar */
+.hk-hp-drip { gap: 0; padding: 0 2px; color: var(--hk-rose); font-size: 11px; }
+.hk-hp.is-major { border-color: var(--hk-bad); box-shadow: 0 0 0 1px var(--hk-bad); } .hk-hp.is-major .hk-hp-drip { background: #c0182e; color: #fff; animation: hk-blink 1s steps(2, jump-none) infinite; }
+.hk-hp-max { position: absolute; left: calc(100% + 8px); top: 1px; display: flex; align-items: center; height: 16px; padding: 0 7px; border-radius: 6px; background: var(--hk-solid); color: var(--hk-ok); font-size: 10px; letter-spacing: 0.06em; white-space: nowrap; animation: hk-note 3.2s ease-out forwards; }
+.hk-hp-max.is-less { color: var(--hk-rose); }
+/* no room beside the bar (phone, short or narrow window, where a seat badge or the vehicle strip sits there): the note covers the number for its 3 s */
+.hk-touch .hk-hp-max, .hk-compact .hk-hp-max { left: 0; right: 0; top: 0; height: 100%; justify-content: center; border-radius: 6px; }
+@media (max-width: 1100px) { .hk-hp-max { left: 0; right: 0; top: 0; height: 100%; justify-content: center; border-radius: 6px; } }
+@keyframes hk-note { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+
+.hk-wound { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 22px; max-width: 100%; padding: 2px 9px 2px 6px; border-radius: 8px; background: var(--hk-panel); border-left: 4px solid var(--hk-bad); font-size: 11px; white-space: nowrap; }   /* wraps where the effects zone is narrow */
+.hk-wound.is-major { background: rgba(86, 12, 22, 0.92); }
+.hk-wound > span { display: inline-flex; align-items: center; gap: 3px; min-height: 18px; }
+.hk-wound-sev { color: var(--hk-rose); } .hk-wound.is-major .hk-wound-sev { color: #fff; animation: hk-blink 0.8s steps(2, jump-none) infinite; }
+.hk-wound-hint { color: var(--hk-y); } .hk-wound-hint em { color: var(--hk-ink); opacity: 0.8; } .hk-wound-hint.is-none { color: var(--hk-ink); }
+.hk-wound-wrap { position: relative; color: var(--hk-ok); } .hk-wound-wrap b { color: #fff; min-width: 3.2em; }
+.hk-wound-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px; background: var(--hk-ok); transform-origin: 0 50%; transition: transform 0.1s linear; }
+.hk-wound-stop { color: var(--hk-warn); }
+.hk-touch .hk-wound { gap: 0 7px; padding: 2px 7px 2px 5px; font-size: 10px; }
+
+.hk-chan { min-width: 190px; padding: 5px 10px 7px; border-radius: 8px; background: var(--hk-panel); border: 1px solid var(--hk-line); font-size: clamp(10px, 2.3vh, 13px); }
+.hk-chan-top { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .hk-chan-t { margin-left: auto; padding-left: 14px; color: var(--hk-y); }
+.hk-chan-hold { font-size: 0.8em; font-weight: 700; opacity: 0.75; }
+.hk-chan-track { height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.75); overflow: hidden; }
+.hk-chan-fill { display: block; height: 100%; background: var(--hk-y); transform-origin: 0 50%; transition: transform 0.1s linear; }
+.hk-chan.is-cancel { border-color: var(--hk-bad); } .hk-chan.is-cancel .hk-chan-l { color: var(--hk-rose); }
+.hk-chan.is-cancel .hk-chan-fill { background: repeating-linear-gradient(135deg, var(--hk-bad) 0 4px, #7a1f2a 4px 8px); }
+.hk-touch .hk-chan { position: relative; min-width: 150px; height: 21px; padding: 2px 8px 0; font-size: 10px; overflow: hidden; } .hk-touch .hk-chan-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; margin: 0; border-radius: 0; }
+
+/* --------------------------------------------------------------------------------------------------- status tray */
+.hk-tray { order: 3; display: inline-flex; flex-direction: column-reverse; align-items: stretch; gap: 3px; max-width: 100%; }
+.hk-fx { --c: var(--hk-ok); position: relative; display: flex; align-items: center; gap: 5px; height: 22px; min-width: 0; max-width: 100%; padding: 0 8px 0 22px; border-radius: 6px; background: var(--hk-panel); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.hk-fx.is-down { --c: var(--hk-bad); } .hk-fx.is-mixed, .hk-fx.is-temp { --c: var(--hk-y); } .hk-fx.is-seen { --c: #fff; background: rgba(120, 18, 30, 0.94); }
+.hk-fx-mark { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 16px; background: var(--c); color: #0a0d16; font-size: 9px; font-weight: 900; text-shadow: none; }
+.hk-fx.is-temp .hk-fx-mark { background: repeating-linear-gradient(135deg, var(--hk-y) 0 4px, #a87f04 4px 7px); font-size: 11px; }   /* on loan: hollow mark on a hatched band */
+.hk-fx.is-seen .hk-fx-mark { font-size: 14px; color: #b0122a; }
+.hk-fx > .hk-i, .hk-fx-l, .hk-fx-t { flex: none; } .hk-fx-l b { color: var(--hk-y); }
+.hk-fx-n { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 10px; font-weight: 600; opacity: 0.85; }
+.hk-fx-t { margin-left: auto; padding-left: 5px; min-width: 42px; text-align: right; }
+.hk-fx-bar { position: absolute; left: 16px; right: 0; bottom: 0; height: 2px; background: var(--c); transform-origin: 0 50%; transition: transform 0.12s linear; }
+/* tight: the note moves under the name, so the chip fits the narrow column left of the prompts and still says what it does */
+.hk-tight .hk-fx { flex-wrap: wrap; height: auto; padding-bottom: 3px; } .hk-tight .hk-fx > .hk-i, .hk-tight .hk-fx-l, .hk-tight .hk-fx-t { height: 20px; line-height: 20px; }
+.hk-tight .hk-fx-n { order: 9; flex-basis: 100%; margin-top: -3px; white-space: normal; }
+/* compact and touch: chips in rows, notes dropped, except the one that must never be (growth: it does not count to win) */
+.hk-compact .hk-tray { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.hk-compact .hk-fx { gap: 4px; padding: 0 6px 0 18px; font-size: 10px; } .hk-compact .hk-fx-mark { width: 14px; } .hk-compact .hk-fx-bar { left: 14px; } .hk-compact .hk-fx-t { min-width: 0; padding-left: 4px; }
+.hk-compact .hk-fx:not(.k-growth) .hk-fx-n { display: none; } .hk-compact .hk-fx.k-growth { padding-bottom: 3px; } .hk-compact .hk-fx.k-growth .hk-fx-n { font-size: 9px; }
+
+/* ----------------------------------------------------------------------------------------------- money and items */
+.hk-money { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--hk-panel); font-size: 15px; font-weight: 900; white-space: nowrap; }
+.hk-money-s { font-size: 12px; color: var(--hk-ok); } .hk-money-n { min-width: 3ch; text-align: right; }
+.hk-money-tick { position: absolute; right: calc(100% + 6px); top: 0; display: flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--hk-solid); color: var(--hk-ok); font-size: 12px; animation: hk-note 1.8s ease-out forwards; }
+.hk-money-tick.is-spend { color: var(--hk-rose); }
+.hk-touch .hk-money-tick { right: 0; left: 0; height: 100%; justify-content: center; padding: 0; }   /* no room beside it: the tick covers the number, then lets it through */
+
+.hk-bar { display: flex; gap: 4px; }
+.hk-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: none; width: var(--hk-slot); height: var(--hk-slot); padding: 0; border: 1px solid var(--hk-line); border-radius: 7px; background: rgba(4, 6, 12, 0.78); overflow: hidden; } button.hk-slot { cursor: pointer; }
+.hk-slot > .hk-i { width: 20px; height: 20px; margin-bottom: 1px; }
+.hk-slot-k { position: absolute; left: 3px; top: 1px; z-index: 1; font-size: 9px; opacity: 0.75; }
+.hk-slot-c { position: absolute; right: 3px; top: 1px; z-index: 1; font-size: 10px; }
+.hk-slot-n { align-self: stretch; padding: 1px 0 2px; font-size: 9px; letter-spacing: -0.035em; text-align: center; white-space: nowrap; overflow: hidden; }
+.hk-slot.is-kit { border-radius: 7px 7px 7px 0; } .hk-slot.is-kit .hk-slot-n { background: var(--hk-ink); color: #0a0d16; text-shadow: none; font-weight: 900; }
+.hk-slot.is-sel { border-color: var(--hk-y); box-shadow: inset 0 0 0 1px var(--hk-y); background: rgba(52, 40, 2, 0.88); }   /* the second pixel is a shadow so the name keeps its 42 px */ .hk-slot.is-sel .hk-slot-n { color: var(--hk-y); } .hk-slot.is-sel.is-kit .hk-slot-n { background: var(--hk-y); color: #1a1400; }
+.hk-slot-sel { position: absolute; left: 50%; top: 0; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--hk-y); }
+/* pictures dim, names stay readable: an out-of-stock or cooling-down slot still has to be told from its neighbour */
+.hk-slot.is-out > .hk-i { opacity: 0.4; } .hk-slot.is-out .hk-slot-n { opacity: 0.75; } .hk-slot.is-out .hk-slot-c { color: var(--hk-rose); }
+.hk-slot.is-cd > .hk-i { opacity: 0.6; }
+.hk-slot.is-empty { border-style: dashed; justify-content: center; }   /* same plate as a full slot: EMPTY has to read over a muzzle flash too */ .hk-slot-none { font-size: 9px; letter-spacing: 0.04em; opacity: 0.8; }
+/* cooldown sweep: two half-planes turning about the slot centre, each seen through its own half of the slot */
+.hk-cd { position: absolute; inset: 0; pointer-events: none; }
+.hk-cd > i { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; } .hk-cd-r { left: 50%; } .hk-cd-l { left: 0; }
+.hk-cd b { position: absolute; top: -50%; bottom: -50%; width: 200%; background: rgba(176, 196, 232, 0.36); transition: transform 0.1s linear; }
+.hk-cd-r b { left: 0; transform-origin: 0 50%; } .hk-cd-l b { right: 0; transform-origin: 100% 50%; }
+
+.hk-toasts { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 3px; min-width: 0; }
+.hk-toast { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 22px; padding: 0 9px 0 7px; border-radius: 6px; border-left: 3px solid var(--hk-ok); background: var(--hk-solid); font-size: 12px; white-space: nowrap; animation: hk-note 3s ease-out forwards; }
+.hk-toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hk-toast.is-lose { border-left-color: var(--hk-bad); }
+.hk-touch .hk-toasts { align-items: flex-start; flex-direction: column; } .hk-touch .hk-toast:nth-child(n + 3) { display: none; }   /* two fit beside the item row */
+
+.hk-crate { --r: #ffd08a; min-width: min(200px, 100%); max-width: min(330px, 100%); padding: 5px 12px 7px; border: 1px solid var(--r); border-top: 3px solid var(--r); border-radius: 10px; background: var(--hk-panel); text-align: center; animation: hk-note 4.5s ease-out forwards; }
+.hk-crate.r-rare { --r: #4aa8ff; --rt: #9ccfff; } .hk-crate.r-veryRare { --r: #c86bff; --rt: #e2b0ff; }   /* --rt: the same hue, light enough for 10 px type */
+.hk-crate-h { font-size: 10px; letter-spacing: 0.16em; opacity: 0.85; }
+.hk-crate-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin-top: 2px; font-size: 14px; white-space: nowrap; }   /* wraps before it reaches the kill feed */
+.hk-crate-cash { color: var(--hk-ok); font-weight: 900; } .hk-crate-item { display: inline-flex; align-items: center; gap: 4px; }
+.hk-crate-r { padding: 1px 5px; border: 1px solid var(--r); border-radius: 5px; color: var(--rt, var(--r)); font-size: 10px; letter-spacing: 0.06em; } .hk-crate-r i { margin-right: 4px; font-size: 9px; letter-spacing: 1px; }
+.hk-crate-note { margin-top: 3px; font-size: 10px; color: var(--hk-y); letter-spacing: 0.04em; }
+.hk-compact .hk-crate-h { display: none; }   /* short windows and touch: the coloured edge has to do */
+/* touch: cash and rarity on the first line, the item on the second, so the card ends above the RAMPAGE button */
+.hk-touch .hk-crate { min-width: 0; padding: 3px 7px 4px; text-align: left; } .hk-touch .hk-crate-row { justify-content: flex-start; gap: 1px 8px; margin-top: 0; font-size: 13px; }
+.hk-touch .hk-crate-item { order: 2; flex-basis: 100%; justify-content: flex-start; } .hk-touch .hk-crate-note { margin-top: 2px; font-size: 9px; line-height: 11px; }
+
+/* ---------------------------------------------------------------------------------------------- counter menu */
+.hk-shop { position: relative; z-index: 40; display: flex; flex-direction: column; width: 100%; max-width: 356px; max-height: 100%; border: 1px solid var(--hk-line); border-radius: 12px; background: rgba(8, 11, 19, 0.94); overflow: hidden; }
+.hk-shop-h { display: flex; align-items: center; gap: 6px; flex: none; padding: 4px 5px 4px 9px; border-bottom: 1px solid var(--hk-line); color: var(--hk-y); font-size: 14px; font-weight: 900; font-style: italic; letter-spacing: 0.02em; white-space: nowrap; }
+/* the title never clips; who serves follows a dot and is the part that gives way (and goes first in the tight form) */
+.hk-shop-t { display: flex; align-items: baseline; gap: 4px; flex: 1 1 auto; min-width: 0; } .hk-shop-t b { flex: none; padding-right: 2px; }
+.hk-shop-t em { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hk-ink); font-size: 10px; font-weight: 700; letter-spacing: 0; opacity: 0.8; } .hk-shop-t em::before { content: '· '; }
+.hk-shop-h > .hk-i, .hk-shop-cash, .hk-shop-x { flex: none; }
+.hk-shop-cash { color: var(--hk-ink); font-size: 10px; font-style: normal; } .hk-shop-cash b { color: var(--hk-ok); font-size: 14px; }
+.hk-shop-x { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 26px; padding: 0 6px; border: 1px solid var(--hk-line); border-radius: 7px; background: #232a3d; font-size: 10px; font-style: normal; letter-spacing: 0.02em; cursor: pointer; } .hk-shop-x .hk-k { opacity: 0.85; }
+.hk-shop-list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; flex: 1 1 auto; min-height: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.hk-shop-row { display: grid; grid-template-columns: 18px 20px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 7px; min-height: 38px; padding: 2px 9px 3px 6px; border: 1px solid transparent; border-radius: 8px; background: rgba(255, 255, 255, 0.055); text-align: left; cursor: pointer; }
+.hk-shop-key { grid-row: 1 / 3; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 4px; font-size: 10px; }
+.hk-shop-row > .hk-i { grid-row: 1 / 3; grid-column: 2; width: 20px; height: 20px; }
+.hk-shop-name { grid-column: 3; font-size: 12px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hk-shop-name b { font-weight: 900; } .hk-shop-name em { font-size: 10px; font-weight: 700; opacity: 0.8; }
+.hk-shop-price { grid-column: 4; display: inline-flex; align-items: center; gap: 4px; color: var(--hk-ok); font-size: 13px; font-weight: 900; white-space: nowrap; } .hk-shop-price em { font-size: 9px; letter-spacing: 0.05em; }
+.hk-shop-lines { grid-column: 3 / 5; display: flex; flex-wrap: wrap; column-gap: 9px; font-size: 10px; font-weight: 600; line-height: 1.25; }
+.hk-shop-fx { color: #c9f5d6; } .hk-shop-bad { color: #ffc9ce; }
+.hk-shop-row.is-sel { border-color: var(--hk-y); background: rgba(242, 183, 5, 0.13); } .hk-shop-row.is-sel .hk-shop-key { background: var(--hk-y); border-color: var(--hk-y); color: #1a1400; text-shadow: none; }
+.hk-shop-row:focus-visible { outline-offset: -2px; }
+/* a row you cannot buy is dimmed once, to 60 % (too far does not stack on cannot afford), and its price says why in words */
+.hk-shop-row.is-no .hk-shop-name b, .hk-shop-row.is-no > .hk-i, .hk-shop-row.is-no .hk-shop-fx, .hk-shop-row.is-no .hk-shop-bad { opacity: 0.68; } .hk-shop-row.is-no .hk-shop-price { color: var(--hk-rose); }
+.hk-shop-row.nope-a { animation: hk-nope-a 0.3s; } .hk-shop-row.nope-b { animation: hk-nope-b 0.3s; }
+@keyframes hk-nope-a { 20% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+@keyframes hk-nope-b { 20% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+/* one status line: key hints, then whatever was said last (a refusal, the server's answer, "too far") */
+.hk-shop-foot { display: flex; align-items: center; gap: 5px; flex: none; min-height: 22px; padding: 3px 10px; border-top: 1px solid var(--hk-line); font-size: 10px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; }
+.hk-shop-foot.is-no { background: #8a2430; font-size: 11px; } .hk-shop-foot.is-ok { background: #1f6b3a; font-size: 11px; }
+/* tight form (touch, or a window under 700 px high or 1280 px wide): two columns of tiles. Line 1 name and price, line 2
+   the gain and how many you hold, line 3 the catch. No pictogram: the name needs the width. The status line moves up
+   into the header, under the title, so three rows of tiles fit between the banner line and the prompts. */
+.hk-tight .hk-shop { max-width: 400px; } .hk-tight .hk-shop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hk-tight .hk-shop-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto; align-content: center; min-height: 42px; column-gap: 5px; padding: 2px 6px 3px; }
+.hk-tight .hk-shop-row > .hk-i { display: none; } .hk-tight .hk-shop-key { grid-row: 1 / 4; grid-column: 1; }
+.hk-tight .hk-shop-name, .hk-tight .hk-shop-lines { display: contents; }
+.hk-tight .hk-shop-name b { grid-area: 1 / 2; font-size: 10.5px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-tight .hk-shop-name em { grid-area: 2 / 3; justify-self: end; font-size: 9px; }
+.hk-tight .hk-shop-price { grid-area: 1 / 3; justify-self: end; font-size: 12px; } .hk-tight .hk-shop-price em { display: none; }
+.hk-tight .hk-shop-fx { grid-area: 2 / 2; } .hk-tight .hk-shop-bad { grid-area: 3 / 2 / 4 / 4; }
+.hk-tight .hk-shop-fx, .hk-tight .hk-shop-bad { font-size: 9px; font-weight: 600; line-height: 1.2; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-tight .hk-shop-t em { display: none; }
+.hk-tight .hk-shop-h { align-items: flex-start; min-height: 40px; padding: 4px 0 0 8px; } .hk-tight .hk-shop-h > .hk-i { margin-top: 1px; } .hk-tight .hk-shop-cash { margin-right: 6px; }
+.hk-tight .hk-shop-x { align-self: stretch; min-width: 44px; height: auto; min-height: 40px; margin: -4px 0 0; border-width: 0 0 0 1px; border-radius: 0; }
+.hk-tight .hk-shop-foot { position: absolute; left: 4px; right: 48px; top: 23px; min-height: 0; height: 15px; padding: 0 5px; border: 0; border-radius: 4px; font-size: 9px; letter-spacing: 0.02em; } .hk-tight .hk-shop-foot.is-no, .hk-tight .hk-shop-foot.is-ok { font-size: 9.5px; }
+/* touch: 44 px rows and close button, and only the figure of the cash */
+.hk-touch .hk-shop { max-width: none; } .hk-touch .hk-shop-list { padding: 3px; } .hk-touch .hk-shop-row { min-height: 44px; }
+.hk-touch .hk-shop-h { min-height: 44px; padding-top: 5px; } .hk-touch .hk-shop-x { min-height: 44px; margin-top: -5px; } .hk-touch .hk-shop-foot { top: 25px; height: 16px; }
+.hk-touch .hk-shop-cash span { display: none; }
+.hk-touch .hk-shop-name b, .hk-touch .hk-shop-fx, .hk-touch .hk-shop-bad { white-space: normal; overflow: visible; }   /* 150 px columns: a long line wraps and the row grows, nothing is cut */
+
+/* ------------------------------------------------------------------------------------------------------ vehicles */
+.hk-tog { --on: #1f6b3a; --off: #444b5c; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px 0 5px; border: 0; border-radius: 6px; background: var(--off); font-size: 10px; font-weight: 800; letter-spacing: 0.05em; white-space: nowrap; text-shadow: none; }
+.hk-tog.is-on { background: var(--on); } .hk-tog b { min-width: 2.1em; }
+.hk-tog-dot { flex: none; width: 8px; height: 8px; border: 2px solid currentColor; border-radius: 50%; } .hk-tog.is-on .hk-tog-dot { background: currentColor; }
+.hk-tog.t-engine { --off: #8a2430; } .hk-tog.t-assist { --on: #1d5f8a; }
+/* amber switches (headlights, handbrake) carry dark ink when on: white on amber is under 3:1 */
+.hk-tog.t-lamp.is-on, .hk-tog.is-brake.is-on { --on: var(--hk-warn); color: #1a1400; } .hk-tog .hk-k { opacity: 0.8; }
+button.hk-tog { cursor: pointer; }
+.hk-body { display: inline-flex; align-items: center; gap: 4px; height: 20px; font-size: 10px; letter-spacing: 0.05em; white-space: nowrap; } .hk-body em { opacity: 0.85; }
+.hk-body-pips { display: inline-flex; gap: 2px; } .hk-body-pips i { width: 5px; height: 11px; border: 1px solid currentColor; border-radius: 1px; } .hk-body-pips i.on { background: currentColor; }
+.hk-body.is-warn { color: var(--hk-warn); } .hk-body.is-bad { color: var(--hk-rose); } .hk-body.is-bad em { animation: hk-blink 0.7s steps(2, jump-none) infinite; }
+
+
+.hk-veh { display: flex; flex-direction: column; justify-content: space-between; width: 268px; height: var(--hk-veh-h); padding: 6px 10px 7px; border-radius: 12px; background: linear-gradient(to left, rgba(10, 13, 22, 0.86), rgba(10, 13, 22, 0.62)); }
+.hk-veh-top { display: flex; align-items: flex-end; gap: 8px; height: 38px; }
+.hk-veh-kind { align-self: flex-start; padding: 2px 6px; border-radius: 6px; background: var(--hk-y); color: #1a1400; font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-shadow: none; }
+.hk-veh-gear { display: flex; flex-direction: column; align-items: center; margin-left: auto; } .hk-veh-gear small { font-size: 9px; letter-spacing: 0.08em; opacity: 0.8; }
+.hk-veh-gear b { display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border: 2px solid var(--hk-ink); border-radius: 6px; font-size: 15px; }
+.hk-veh.is-rev .hk-veh-gear b { border-color: var(--hk-bad); background: var(--hk-bad); color: #fff; }
+.hk-veh-speed { min-width: 118px; text-align: right; font-size: 38px; font-weight: 900; font-style: italic; line-height: 0.95; color: var(--hk-y); white-space: nowrap; } .hk-veh-speed small { font-size: max(9px, 0.35em); font-style: italic; }
+.hk-veh.is-dead .hk-veh-speed { color: var(--hk-ink); opacity: 0.7; }
+.hk-veh-thr { display: flex; align-items: center; gap: 6px; height: 14px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; }
+.hk-veh-thr-l { width: 58px; opacity: 0.8; } .hk-veh-thr-n { width: 30px; text-align: right; font-size: 10px; }
+.hk-veh-thr-track { position: relative; display: flex; justify-content: space-evenly; flex: 1; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.75); box-shadow: 0 0 0 1px var(--hk-line); overflow: hidden; }
+.hk-veh-thr-fill { position: absolute; inset: 0; background: var(--hk-y); transform-origin: 0 50%; transition: transform 0.08s linear; }
+.hk-veh.is-rev .hk-veh-thr-fill { background: repeating-linear-gradient(90deg, var(--hk-bad) 0 5px, #b02a3a 5px 8px); transform-origin: 100% 50%; } .hk-veh.is-rev .hk-veh-thr-l { color: var(--hk-rose); opacity: 1; }
+.hk-q { position: relative; width: 1px; height: 100%; background: rgba(0, 0, 0, 0.6); }
+.hk-veh-rows { display: flex; flex-direction: column; gap: 3px; } .hk-veh-row { display: flex; align-items: center; gap: 6px; }
+/* compact strip (touch, short windows): three rows. Speed line, throttle, then every switch as its name and its state
+   (ENGINE ON, BRAKE OFF, BODY 78%): never a bare ON or a bare percentage */
+.hk-compact .hk-veh { justify-content: center; gap: 4px; width: 264px; height: var(--hk-veh-h); padding: 0 8px; border-radius: 10px; background: var(--hk-panel); }
+.hk-compact .hk-veh-top { height: 24px; align-items: center; } .hk-compact .hk-veh-kind { align-self: center; } .hk-compact .hk-veh-speed { min-width: 0; font-size: 23px; }
+.hk-compact .hk-veh-gear { flex-direction: row; align-items: center; gap: 4px; } .hk-compact .hk-veh-gear b { min-width: 20px; height: 20px; font-size: 12px; }
+.hk-compact .hk-veh-thr { height: 10px; gap: 5px; } .hk-compact .hk-veh-thr-l { width: auto; } .hk-compact .hk-veh-thr-n { width: 28px; } .hk-compact .hk-veh-thr-track { height: 6px; }
+.hk-compact .hk-veh-rows { flex-direction: row; justify-content: space-between; gap: 3px; } .hk-compact .hk-veh-row { display: contents; }
+.hk-compact .hk-veh .hk-tog { height: 16px; padding: 0 4px; gap: 3px; font-size: 9px; letter-spacing: 0; } .hk-compact .hk-veh .hk-tog b { min-width: 0; }
+.hk-compact .hk-veh .hk-tog > .hk-i, .hk-compact .hk-veh .hk-tog-dot, .hk-compact .hk-veh .hk-tog .hk-k, .hk-compact .hk-veh .hk-body em, .hk-compact .hk-veh .hk-body-pips, .hk-compact .hk-veh .hk-body > .hk-i { display: none; }
+.hk-compact .hk-veh .hk-body { height: 16px; gap: 3px; font-size: 9px; letter-spacing: 0; }
+
+
+.hk-deploy { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; max-width: min(430px, 92vw); padding: 4px 10px 5px; border: 1px solid var(--hk-line); border-radius: 8px; background: var(--hk-panel); font-size: clamp(10px, 2.3vh, 13px); white-space: nowrap; }
+.hk-deploy.is-ok { border-color: var(--hk-ok); } .hk-deploy.is-no { border-color: var(--hk-bad); border-style: dashed; }
+.hk-touch .hk-deploy { flex-wrap: nowrap; gap: 6px; height: 21px; padding: 0 8px; font-size: 10px; }
+.hk-deploy b { display: inline-flex; align-items: center; gap: 3px; } .hk-deploy-k { flex-basis: 100%; text-align: center; font-size: max(9px, 0.85em); opacity: 0.8; }
+
+.hk-heli { position: relative; display: grid; grid-template-columns: 74px auto minmax(0, 1fr); grid-template-rows: 74px 20px; gap: 4px 10px; align-items: center; width: 356px; height: var(--hk-heli-h); padding: 6px 10px 6px 8px; border-radius: 12px; background: linear-gradient(to left, rgba(10, 13, 22, 0.88), rgba(10, 13, 22, 0.68)); }
+.hk-heli.is-low { box-shadow: inset 0 0 0 2px var(--hk-bad); }
+.hk-hzn { --hk-hzn-deg: 1.15px; position: relative; width: 74px; height: 74px; border: 2px solid var(--hk-ink); border-radius: 50%; overflow: hidden; background: #000; }
+.hk-hzn-world { position: absolute; left: -50%; right: -50%; top: -100%; bottom: -100%; transition: transform 0.08s linear; }
+.hk-hzn-sky { position: absolute; left: 0; right: 0; top: 0; height: 50%; background: #2a5a94; border-bottom: 2px solid #fff; }
+.hk-hzn-gnd { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: repeating-linear-gradient(0deg, #5a4026 0 5px, #3d2a17 5px 7px); }
+.hk-hzn-lad { position: absolute; left: 50%; top: 50%; width: 22px; height: calc(40 * var(--hk-hzn-deg)); margin: calc(-20 * var(--hk-hzn-deg)) 0 0 -11px; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.85) 0 1px, transparent 1px calc(10 * var(--hk-hzn-deg))); background-position: 0 -0.5px; }
+.hk-hzn-wing { position: absolute; left: 50%; top: 50%; width: 46px; height: 3px; margin: -1.5px 0 0 -23px; background: linear-gradient(90deg, var(--hk-y) 0 16px, transparent 16px 30px, var(--hk-y) 30px); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.hk-hzn-dot { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--hk-y); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+.hk-hzn-tick { position: absolute; left: 50%; top: 0; width: 0; height: 0; margin-left: -4px; border: 4px solid transparent; border-top: 6px solid #fff; }
+.hk-heli-read { display: flex; flex-direction: column; gap: 3px; } .hk-heli-read div { display: grid; grid-template-columns: 38px 58px auto; align-items: baseline; gap: 4px; white-space: nowrap; }
+.hk-heli-read span { font-size: 9px; letter-spacing: 0.08em; opacity: 0.75; } .hk-heli-read b { text-align: right; font-size: 17px; line-height: 1.1; } .hk-heli-read small { font-size: 9px; opacity: 0.75; }
+.hk-heli-bars { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.hk-gauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; }
+.hk-gauge-n { font-size: 10px; } .hk-gauge-track { position: relative; grid-column: 1 / 3; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.75); box-shadow: 0 0 0 1px var(--hk-line); }
+.hk-gauge-fill { position: absolute; inset: 0; border-radius: 4px; background: var(--hk-ink); transform-origin: 0 50%; transition: transform 0.1s linear; }
+.hk-gauge.is-ok .hk-gauge-fill { background: var(--hk-ok); } .hk-gauge.is-wait .hk-gauge-fill { background: repeating-linear-gradient(90deg, var(--hk-warn) 0 5px, #a8721c 5px 8px); }
+.hk-gauge-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+.hk-gauge-t { grid-column: 1 / 3; font-size: 9px; letter-spacing: 0.04em; opacity: 0.85; }
+.hk-heli-flags { grid-column: 1 / 4; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+/* the low-rotor alarm: a plate where the rotor gauge's own label was, so it covers nothing. White on a red dark enough for 9 px type (6:1) */
+.hk-alarm { display: inline-flex; align-items: center; justify-self: start; gap: 3px; height: 13px; padding: 0 5px; border-radius: 4px; background: #c0182e; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; text-shadow: none; animation: hk-blink 0.5s steps(2, jump-none) infinite; }
+.hk-seat { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 6px; border-radius: 8px; background: var(--hk-panel); font-size: 10px; letter-spacing: 0.05em; white-space: nowrap; }
+.hk-seat-two { display: inline-flex; gap: 5px; }
+.hk-seat-box { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 6px; } .hk-seat-box i { font-size: 9px; opacity: 0.85; }
+.hk-seat-box.is-you { border-color: var(--hk-y); background: var(--hk-y); color: #1a1400; text-shadow: none; } .hk-seat-box.is-you i { opacity: 1; }
+.hk-seat-box.is-free { border-style: dashed; } .hk-seat-box.is-taken { background: rgba(255, 255, 255, 0.16); }
+.hk-seat-sw { margin-left: 2px; padding: 0 4px; } button.hk-seat-sw { height: 20px; padding: 0 8px; border: 1px solid var(--hk-line); border-radius: 6px; background: #232a3d; cursor: pointer; }
+/* compact strip (touch, short windows): four rows beside the horizon, every figure with its name (ALT, SPEED, CLIMB, BODY,
+   ROTOR, COLL), and the hover-assist switch as a block at the end: 44 px wide, because on a phone it is the only way to flip it */
+.hk-compact .hk-heli { grid-template-columns: 48px auto minmax(0, 1fr) 44px; grid-template-rows: repeat(4, 13px); gap: 0 6px; align-content: center; width: 292px; padding: 0 0 0 8px; border-radius: 10px; background: var(--hk-panel); overflow: hidden; }
+.hk-compact .hk-hzn { --hk-hzn-deg: 0.75px; grid-area: 1 / 1 / 5 / 2; width: 48px; height: 48px; } .hk-compact .hk-hzn-wing { width: 30px; margin-left: -15px; background: linear-gradient(90deg, var(--hk-y) 0 10px, transparent 10px 20px, var(--hk-y) 20px); }
+.hk-compact .hk-heli-read, .hk-compact .hk-heli-bars, .hk-compact .hk-heli-flags { display: contents; }
+.hk-compact .hk-heli-read div { display: flex; align-items: baseline; gap: 3px; height: 13px; } .hk-compact .hk-heli-read b { font-size: 12px; line-height: 13px; } .hk-compact .hk-heli-read span, .hk-compact .hk-heli-read small { font-size: 9px; letter-spacing: 0.02em; opacity: 0.8; }
+.hk-compact .hk-heli .r-alt { grid-area: 1 / 2; } .hk-compact .hk-heli .r-spd { grid-area: 1 / 3; } .hk-compact .hk-heli .r-vs { grid-area: 2 / 2; }
+.hk-compact .hk-heli .hk-body { grid-area: 2 / 3; height: 13px; gap: 3px; font-size: 9px; letter-spacing: 0.02em; } .hk-compact .hk-heli .hk-body b { font-size: 12px; } .hk-compact .hk-heli .hk-body-w { opacity: 0.8; }
+.hk-compact .hk-heli .hk-body em, .hk-compact .hk-heli .hk-body-pips, .hk-compact .hk-heli .hk-body > .hk-i { display: none; }
+.hk-compact .hk-gauge { grid-column: 2 / 4; grid-template-columns: 34px 30px minmax(0, 1fr) auto; height: 13px; gap: 0 4px; letter-spacing: 0.02em; } .hk-compact .hk-gauge:nth-child(1) { grid-row: 3; } .hk-compact .hk-gauge:nth-child(2) { grid-row: 4; }
+.hk-compact .hk-gauge-n { text-align: right; } .hk-compact .hk-gauge-track { grid-column: auto; height: 5px; } .hk-compact .hk-gauge-mark { top: -1px; bottom: -1px; } .hk-compact .hk-gauge-t { grid-column: auto; min-width: 42px; }
+.hk-compact .hk-gauge.is-alarm { grid-template-columns: auto 30px minmax(0, 1fr); } .hk-compact .hk-gauge.is-alarm .hk-gauge-t { display: none; }   /* LOW ROTOR already says there is no lift: the bar keeps the room */
+.hk-compact .hk-assist { grid-area: 1 / 4 / 5 / 5; flex-direction: column; justify-content: center; align-self: stretch; gap: 1px; width: 44px; height: auto; padding: 0; border-radius: 0; font-size: 9px; letter-spacing: 0; } .hk-compact .hk-assist b { min-width: 0; font-size: 11px; }
+.hk-compact .hk-assist .hk-tog-dot, .hk-compact .hk-assist .hk-k, .hk-compact .hk-assist > .hk-i { display: none; }
+/* touch: two stacked seats and a 44 px switch, narrow enough to stop short of the kill feed */
+.hk-touch .hk-seat { height: var(--hk-slot); padding: 0 0 0 4px; gap: 4px; overflow: hidden; }
+.hk-touch .hk-seat-two { flex-direction: column; gap: 2px; min-width: 0; } .hk-touch .hk-seat-box { justify-content: space-between; height: 19px; padding: 0 5px; font-size: 9px; letter-spacing: 0.02em; }
+.hk-touch button.hk-seat-sw { flex: none; height: var(--hk-slot); min-width: 52px; margin: 0; padding: 0 5px; border-width: 0 0 0 1px; border-radius: 0; white-space: normal; text-align: center; line-height: 1.15; }
+.hk-touch .hk-seat:not(:has(.hk-seat-sw)) { padding-right: 4px; }
+
+
+
+.hk-gun { position: relative; flex: none; width: 84px; height: 84px; }   /* flex: none, or the zero-size centre zone squeezes it and the sight drifts off centre */
+.hk-gun-ret { position: absolute; inset: 0; width: 84px; height: 84px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: square; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px #000); } .hk-gun-ret circle { fill: #fff; stroke: none; }
+.hk-gun.is-over .hk-gun-ret { stroke: var(--hk-bad); stroke-dasharray: 5 4; } .hk-gun.is-over .hk-gun-ret circle { fill: var(--hk-bad); }
+.hk-gun-read { position: absolute; left: 50%; top: calc(100% + 8px); display: flex; align-items: center; gap: 6px; height: 18px; padding: 0 8px; border-radius: 6px; background: var(--hk-solid); font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; transform: translateX(-50%); }
+.hk-gun-track { position: relative; width: 72px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.hk-gun-fill { position: absolute; inset: 0; background: var(--hk-ink); transform-origin: 0 50%; transition: transform 0.08s linear; } .hk-gun-mark { position: absolute; left: 75%; top: 0; bottom: 0; width: 2px; background: rgba(0, 0, 0, 0.85); }
+.hk-gun.is-hot .hk-gun-fill { background: var(--hk-warn); } .hk-gun.is-over .hk-gun-fill { background: repeating-linear-gradient(135deg, var(--hk-bad) 0 4px, #7a1f2a 4px 8px); } .hk-gun.is-over .hk-gun-l { color: var(--hk-rose); animation: hk-blink 0.5s steps(2, jump-none) infinite; }
+.hk-gun-read b { min-width: 2.6em; text-align: right; font-size: 11px; } .hk-gun-ammo { display: inline-flex; align-items: center; gap: 4px; } .hk-gun-ammo b { min-width: 0; font-size: 13px; }
+
+/* -------------------------------------------------------------------------------------------------------- combat */
+.hk-replay-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.hk-replay-bars i { position: absolute; left: 0; right: 0; height: 13vh; }
+.hk-replay-bars i:first-child { top: 0; background: linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.6) 60%, transparent); } .hk-replay-bars i:last-child { bottom: 0; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 40%, rgba(0, 0, 0, 0.9)); }
+.hk-replay { width: min(360px, 86vw); max-width: 100%; padding: 5px 12px 7px; border: 1px solid var(--hk-line); border-top: 3px solid var(--hk-y); border-radius: 10px; background: rgba(6, 8, 14, 0.88); }
+.hk-replay-tag { display: flex; align-items: center; gap: 6px; color: var(--hk-y); font-size: 13px; font-weight: 900; font-style: italic; letter-spacing: 0.16em; white-space: nowrap; } .hk-replay-tag > span:first-of-type { flex: none; }
+/* the killer's name has a line to itself and never clips (14 characters is ordinary); if something gives, it is the weapon label */
+.hk-replay-w { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 8px; color: var(--hk-ink); font-size: 11px; font-style: normal; letter-spacing: 0.04em; } .hk-replay-w span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hk-replay-who { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 11px; white-space: nowrap; } .hk-replay-who b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; } .hk-replay-who span { flex: none; }
+.hk-swatch { flex: none; align-self: center; width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, 0.75); border-radius: 50%; }
+.hk-replay-track { height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.hk-replay-fill { display: block; height: 100%; background: var(--hk-y); transform-origin: 0 50%; transition: transform 0.1s linear; }
+.hk-replay-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 10px; letter-spacing: 0.06em; white-space: nowrap; } .hk-replay-lock { display: inline-flex; align-items: center; gap: 3px; color: var(--hk-rose); font-weight: 900; }
+
+.hk-disarm { padding: 3px 12px 4px; border: 1px solid var(--hk-bad); border-radius: 8px; background: rgba(86, 12, 22, 0.93); font-size: clamp(10px, 2.3vh, 13px); text-align: center; animation: hk-in 0.25s ease-out; }
+.hk-disarm-t { display: flex; align-items: center; justify-content: center; gap: 6px; color: #fff; font-weight: 900; letter-spacing: 0.1em; white-space: nowrap; }
+.hk-disarm-m { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 2px; font-size: 0.88em; white-space: nowrap; }
+.hk-disarm-arrow { display: inline-flex; flex: none; width: 1.5em; height: 1.5em; color: var(--hk-y); transition: transform 0.12s linear; } .hk-disarm-arrow .hk-i { width: 100%; height: 100%; }
+.hk-disarm.is-fumble { border-color: var(--hk-warn); background: rgba(70, 46, 6, 0.93); }
+@keyframes hk-in { from { opacity: 0; } }
+.hk-touch .hk-disarm { display: flex; align-items: center; gap: 8px; height: 21px; padding: 0 8px; font-size: 10px; } .hk-touch .hk-disarm-m { margin-top: 0; font-size: 1em; } .hk-touch .hk-disarm-t { letter-spacing: 0.05em; }
+
+/* --------------------------------------------------------------------------------------------- debug and settings */
+.hk-tel { border-collapse: collapse; min-width: 210px; border-radius: 6px; background: rgba(0, 0, 0, 0.8); font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0; text-shadow: none; overflow: hidden; }
+.hk-tel caption { padding: 3px 8px; border-radius: 6px 6px 0 0; background: rgba(0, 0, 0, 0.82); color: var(--hk-y); font-weight: 700; letter-spacing: 0.08em; text-align: left; }
+.hk-tel th { padding: 0 12px 0 8px; font-weight: 400; text-align: left; opacity: 0.85; } .hk-tel td { padding: 0 4px; text-align: right; white-space: nowrap; }
+.hk-tel td:nth-child(3) { text-align: left; opacity: 0.8; } .hk-tel td:last-child { width: 14px; padding-right: 7px; font-weight: 700; }
+.hk-tel tr.is-warn th, .hk-tel tr.is-warn td { color: var(--hk-warn); opacity: 1; font-weight: 700; } .hk-tel tbody tr:last-child td, .hk-tel tbody tr:last-child th { padding-bottom: 3px; }
+.hk-fg { display: block; flex: none; border-radius: 6px; box-shadow: 0 0 0 1px var(--hk-line); }
+.hk-compact .hk-tel { font-size: 10px; line-height: 1.25; }
+
+.hk-preset { display: flex; flex-direction: column; gap: 5px; text-shadow: none; }
+.hk-preset-row { display: grid; grid-template-columns: 16px 20px 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid #3a4460; border-radius: 12px; background: #232a3d; color: #fff; text-align: left; cursor: pointer; }
+.hk-preset-row:hover { filter: brightness(1.2); } .hk-preset-row.is-on { border-color: #4fe07a; background: #2d7a47; }
+.hk-preset-dot { width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; } .hk-preset-row.is-on .hk-preset-dot { background: radial-gradient(#fff 0 3.5px, transparent 4.5px); }
+.hk-preset-row b { font-size: 13px; font-weight: 800; letter-spacing: 0.06em; } .hk-preset-row span { font-size: 12px; font-weight: 400; line-height: 1.3; opacity: 0.9; } .hk-preset-row em { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
+
+/* ---------------------------------------------------------------------------------------------------------- motion */
+/* Movement is an extra on top of the opacity-only keyframes above, for people who have not asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .hk-toast { animation-name: hk-note-slide; } .hk-money-tick { animation-name: hk-note-rise; } .hk-crate, .hk-disarm { animation-name: hk-note-drop; } .hk-disarm { animation-name: hk-in-drop; }
+  @keyframes hk-note-slide { 0% { opacity: 0; transform: translateX(14px); } 8% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes hk-note-rise { 0% { opacity: 0; transform: translateY(6px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+  @keyframes hk-note-drop { 0% { opacity: 0; transform: translateY(-8px) scale(0.96); } 6% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes hk-in-drop { from { opacity: 0; transform: scale(1.12); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no blinking, no travelling stripes, no sliding bars; one-shot notices keep their plain fade so they still go away */
+  .hk-stam-rush, .hk-stam.is-out .hk-stam-tag b:first-child, .hk-hp-fade, .hk-hp.is-major .hk-hp-drip, .hk-wound.is-major .hk-wound-sev, .hk-body.is-bad em, .hk-alarm, .hk-gun.is-over .hk-gun-l, .hk-shop-row.nope-a, .hk-shop-row.nope-b { animation: none; }
+  .hk [style*='transform'], .hk-cd b, .hk-hzn-world { transition: none; }
+}
+/* the gallery freezes every animation at the same instant so screenshots repeat exactly */
+.hk-still, .hk-still * { animation-play-state: paused !important; animation-delay: -0.6s !important; transition: none !important; }
+.hk-still .hk-stam-tag b, .hk-still .hk-hp-fade, .hk-still .hk-hp.is-major .hk-hp-drip, .hk-still .hk-wound-sev, .hk-still .hk-body em, .hk-still .hk-alarm, .hk-still .hk-gun-l { animation: none !important; }   /* blinkers are caught lit */

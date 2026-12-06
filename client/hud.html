@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Downtown Rampage - HUD kit</title>
+    <style>
+      /* viewer chrome only: nothing here styles a kit component */
+      #gal { position: fixed; inset: 0; overflow: auto; padding: 16px 20px 80px; background: #0b0d12; color: #c9ced6; font: 13px/1.5 system-ui, sans-serif; touch-action: auto; user-select: text; -webkit-user-select: text; }
+      #gal h1 { margin: 0 0 4px; font-size: 18px; color: #f2b705; } #gal h2 { margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #222938; font-size: 12px; letter-spacing: 0.14em; color: #f2b705; }
+      #gal p { margin: 2px 0; max-width: 980px; } #gal a { color: #7fd0ff; margin-right: 12px; text-decoration: none; } #gal code { color: #e8d9a8; }
+      .tiles { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+      figure.tile { margin: 0; border: 1px solid #222938; border-radius: 8px; background: #11151f; overflow: hidden; }
+      .tile .stage { position: relative; display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; overflow: hidden; transform: translateZ(0); }
+      .tile figcaption { padding: 4px 8px; border-top: 1px solid #222938; font: 11px ui-monospace, Menlo, monospace; color: #9aa3b2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .frame { display: inline-block; margin: 0 12px 12px 0; vertical-align: top; } .frame div { border: 1px solid #222938; overflow: hidden; } .frame iframe { border: 0; transform-origin: 0 0; display: block; } .frame span { font: 11px ui-monospace, Menlo, monospace; color: #9aa3b2; }
+      table.probe { border-collapse: collapse; font: 12px ui-monospace, Menlo, monospace; } table.probe td, table.probe th { padding: 2px 12px 2px 0; text-align: left; } table.probe .bad { color: #ff6b78; font-weight: 700; }
+      /* stand-in for the existing HUD in the full compositions: the real class names from src/ui/styles.css, marked so old and new can be told apart */
+      .oldbox [data-old], .oldbox ~ * [data-old], .oldbox .tb, .oldbox .t-stick, .oldbox .t-thr { outline: 1px dashed rgba(255, 110, 230, 0.95); outline-offset: 0; background-image: linear-gradient(rgba(255, 110, 230, 0.13), rgba(255, 110, 230, 0.13)); }
+      [data-replaced] { visibility: hidden; } .oldbox [data-replaced] { visibility: visible; opacity: 1; background: none !important; background-image: none !important; color: transparent !important; text-shadow: none !important; border-color: transparent !important; outline: 1px dotted rgba(255, 255, 255, 0.55); } .oldbox [data-replaced] * { visibility: hidden; }
+      .mark { position: fixed; pointer-events: none; z-index: 90; } .mark.kit { outline: 1px solid rgba(80, 220, 255, 0.9); } .mark.hit { background: rgba(255, 30, 30, 0.6); outline: 2px solid #ff2020; }
+      #verdict { position: fixed; left: 50%; top: 30px; transform: translateX(-50%); z-index: 95; padding: 3px 10px; border-radius: 6px; font: 700 11px ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.8); color: #4fe07a; pointer-events: none; } #verdict.bad { color: #ff6b78; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="touch"></div>
+    <div id="root"></div>
+    <script type="module" src="/src/hudview.tsx"></script>
+  </body>
+</html>
