@@ -6,3 +6,5 @@ tools/gis/cache/
 *.log
 test-results/
 .DS_Store
+desktop/build/
+desktop/out/

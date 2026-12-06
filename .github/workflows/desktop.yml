@@ -1,0 +1,80 @@
+# Builds the desktop app on real macOS and Windows machines, signs the Mac build ad hoc, launches it with --smoke
+# (embedded server + lobby + bot match + frame-time sample) and keeps the apps and the measurements as artifacts.
+# These are GitHub-hosted virtual machines, not a physical MacBook: read the numbers accordingly.
+name: desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['desktop/**', 'client/**', 'server/**', 'shared/**', 'assets/maps/**', 'package.json', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest   # Apple Silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - name: Unit tests and typecheck
+        run: npm run typecheck && npm test
+      - name: Machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          system_profiler SPDisplaysDataType | head -30 || true
+      - name: Build Apple Silicon app
+        run: npm --prefix desktop run pack -- --platform=darwin --arch=arm64
+      - name: Build Intel app
+        run: npm --prefix desktop run pack -- --platform=darwin --arch=x64 --skip-client
+      - name: Signatures
+        run: |
+          codesign -dv --verbose=2 "desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app" 2>&1 | head -12
+          codesign --verify --deep --strict "desktop/out/Downtown Rampage-darwin-arm64/Downtown Rampage.app" && echo "arm64: signature consistent (ad hoc)"
+          codesign --verify --deep --strict "desktop/out/Downtown Rampage-darwin-x64/Downtown Rampage.app" && echo "x64: signature consistent (ad hoc)"
+      - name: Launch test, Apple Silicon build
+        run: npm --prefix desktop run smoke -- --seconds=10 --out="$PWD/smoke-mac-arm64.json"
+      - name: Launch test, Intel build under Rosetta (best effort)
+        continue-on-error: true
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          npm --prefix desktop run smoke -- --seconds=10 --out="$PWD/smoke-mac-x64-rosetta.json" --app="$PWD/desktop/out/Downtown Rampage-darwin-x64/Downtown Rampage.app"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: downtown-rampage-mac
+          path: |
+            desktop/out/*.zip
+            smoke-*.json
+          retention-days: 14
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - name: Build Windows app
+        run: npm --prefix desktop run pack -- --platform=win32 --arch=x64 --no-zip
+      - name: Launch test (best effort - the runner has no real GPU)
+        continue-on-error: true
+        run: npm --prefix desktop run smoke -- --seconds=10 --out="${{ github.workspace }}\smoke-windows-x64.json"
+      - name: Archive
+        shell: pwsh
+        run: Compress-Archive -Path "desktop/out/Downtown Rampage-win32-x64" -DestinationPath "desktop/out/Downtown-Rampage-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: downtown-rampage-windows
+          path: |
+            desktop/out/*.zip
+            smoke-*.json
+          retention-days: 14

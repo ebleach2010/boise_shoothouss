@@ -1,0 +1,8 @@
+{
+  "name": "downtown-rampage",
+  "productName": "Downtown Rampage",
+  "version": "0.1.0",
+  "description": "Downtown Rampage",
+  "main": "main.cjs",
+  "private": true
+}

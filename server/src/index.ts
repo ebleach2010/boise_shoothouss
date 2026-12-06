@@ -11,6 +11,7 @@ import { loadMap } from './world/loadMap';
 import { LobbyManager, Room, cleanName } from './rooms/room';
 
 const PORT = Number(process.env.PORT ?? 2567);
+const HOST = process.env.HOST || undefined; // e.g. 127.0.0.1 to accept this computer only (the desktop app's default). Unset = every interface.
 const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '*').split(',').map((s) => s.trim()).filter(Boolean);
 const ALLOW_BOTS = (process.env.ALLOW_BOTS ?? (process.env.NODE_ENV === 'production' ? '0' : '1')) === '1';
 const WIN_HEIGHT = process.env.DEBUG_WIN_HEIGHT ? Number(process.env.DEBUG_WIN_HEIGHT) : undefined; // testing only
@@ -83,6 +84,6 @@ wss.on('connection', (ws: WebSocket) => {
   ws.on('error', () => {});
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`[downtown-rampage] listening on :${PORT}  map=${path.basename(file)} buildings=${world.buildings.length} tallest=${world.tallestName} ${world.tallest}m  win=${WIN_HEIGHT ?? winHeight(world.tallest)}m (${killsToWin(world.tallest)} kills)  bots=${ALLOW_BOTS ? 'on' : 'off'}${DEBUG_HOOKS ? '  DEBUG_HOOKS=ON' : ''}  client=${CLIENT_DIR ?? 'not bundled'}  tick=${CONFIG.tickRate}Hz`);
 });

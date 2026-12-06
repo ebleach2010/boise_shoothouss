@@ -1,0 +1,22 @@
+{
+  "name": "@dr/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Native desktop shell for Downtown Rampage: an Electron window with the game server and the built client inside it",
+  "type": "module",
+  "scripts": {
+    "stage": "node scripts/pack.mjs --stage-only",
+    "start": "node scripts/pack.mjs --stage-only && electron build/app",
+    "pack": "node scripts/pack.mjs",
+    "pack:mac-arm64": "node scripts/pack.mjs --platform=darwin --arch=arm64",
+    "pack:mac-x64": "node scripts/pack.mjs --platform=darwin --arch=x64",
+    "pack:win-x64": "node scripts/pack.mjs --platform=win32 --arch=x64",
+    "pack:linux-x64": "node scripts/pack.mjs --platform=linux --arch=x64",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.1",
+    "esbuild": "^0.24.2"
+  }
+}

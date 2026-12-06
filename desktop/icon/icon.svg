@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1024"/><stop offset="0.62" stop-color="#1b2a55"/><stop offset="1" stop-color="#3a2b4f"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6" stop-opacity="0.75"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffb84d" stop-opacity="0.55"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient>
+    <clipPath id="r"><rect x="64" y="64" width="896" height="896" rx="200"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect x="64" y="64" width="896" height="896" fill="url(#sky)"/>
+    <circle cx="770" cy="250" r="64" fill="#f3f0dc"/><circle cx="796" cy="232" r="56" fill="#141d3e"/>
+    <g fill="#0b1126">
+      <rect x="90" y="420" width="120" height="330"/><rect x="200" y="330" width="110" height="420"/><rect x="330" y="250" width="130" height="500"/><rect x="372" y="200" width="46" height="60"/>
+      <rect x="470" y="380" width="120" height="370"/><rect x="600" y="300" width="110" height="450"/><rect x="720" y="430" width="130" height="320"/><rect x="850" y="360" width="110" height="390"/>
+    </g>
+    <g fill="#ffcf6a">
+      <rect x="112" y="450" width="22" height="26"/><rect x="160" y="520" width="22" height="26"/><rect x="226" y="372" width="22" height="26"/><rect x="264" y="470" width="22" height="26"/><rect x="352" y="300" width="22" height="26"/>
+      <rect x="410" y="390" width="22" height="26"/><rect x="352" y="480" width="22" height="26"/><rect x="494" y="420" width="22" height="26"/><rect x="540" y="520" width="22" height="26"/><rect x="622" y="350" width="22" height="26"/>
+      <rect x="664" y="450" width="22" height="26"/><rect x="744" y="470" width="22" height="26"/><rect x="800" y="560" width="22" height="26"/><rect x="872" y="410" width="22" height="26"/><rect x="910" y="500" width="22" height="26"/>
+    </g>
+    <ellipse cx="512" cy="760" rx="520" ry="150" fill="url(#glow)"/>
+    <rect x="64" y="740" width="896" height="220" fill="#10131c"/>
+    <rect x="64" y="740" width="896" height="10" fill="#2a3040"/>
+    <path d="M330 790 L150 1000 L420 1000 Z" fill="url(#beam)"/><path d="M694 790 L604 1000 L874 1000 Z" fill="url(#beam)"/>
+    <!-- taxi, head on -->
+    <rect x="452" y="486" width="120" height="44" rx="12" fill="#12151d"/><rect x="466" y="496" width="92" height="24" rx="6" fill="#ffe27a"/>
+    <path d="M340 640 Q350 540 420 528 L604 528 Q674 540 684 640 Z" fill="#ffc21a"/>
+    <path d="M378 632 Q386 566 432 558 L592 558 Q638 566 646 632 Z" fill="#17233f"/>
+    <rect x="268" y="624" width="488" height="170" rx="56" fill="#ffcf33"/>
+    <rect x="268" y="700" width="488" height="30" fill="#12151d"/>
+    <g fill="#ffcf33"><rect x="290" y="700" width="30" height="30"/><rect x="350" y="700" width="30" height="30"/><rect x="410" y="700" width="30" height="30"/><rect x="470" y="700" width="30" height="30"/><rect x="530" y="700" width="30" height="30"/><rect x="590" y="700" width="30" height="30"/><rect x="650" y="700" width="30" height="30"/><rect x="710" y="700" width="30" height="30"/></g>
+    <circle cx="340" cy="668" r="30" fill="#fff6cf"/><circle cx="684" cy="668" r="30" fill="#fff6cf"/>
+    <rect x="440" y="744" width="144" height="30" rx="8" fill="#12151d"/>
+    <rect x="286" y="782" width="88" height="62" rx="18" fill="#0a0c12"/><rect x="650" y="782" width="88" height="62" rx="18" fill="#0a0c12"/>
+  </g>
+</svg>
