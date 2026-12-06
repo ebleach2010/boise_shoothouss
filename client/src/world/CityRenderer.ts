@@ -5,6 +5,9 @@
  *
  * Facades have no textures: windows, storefronts and the few lit rooms are computed in the fragment shader from
  * "metres along the wall / metres up" coordinates, so they stay crisp at 6-inch scale and cost nothing at giant scale.
+ *
+ * Two extension points for the game's systems (GameCtx.decorate and GameCtx.onMaterial, client/src/game/system.ts):
+ * decorate() hangs an object on a building, and watchMaterials() reports every material a lit surface is drawn with.
  */
 import * as THREE from 'three';
 import { World, Building, CONFIG, mulberry32 } from '@dr/shared';
@@ -13,7 +16,7 @@ import { QUALITY, Quality } from '../config/settings';
 
 const CHUNK = 160;
 const ckey = (ix: number, iz: number) => ix * 1000 + iz;
-interface Chunk { ix: number; iz: number; cx: number; cz: number; b: number[]; cars: number[]; trees: number[]; group: THREE.Group | null; ranges: Map<number, [number, number]>; mesh: THREE.Mesh | null }
+interface Chunk { ix: number; iz: number; cx: number; cz: number; b: number[]; cars: number[]; trees: number[]; group: THREE.Group | null; ranges: Map<number, [number, number]>; mesh: THREE.Mesh | null; decor: THREE.Group | null }
 interface InteriorView { id: number; group: THREE.Group; d: number }
 
 const C = (h: number) => new THREE.Color(h);
@@ -37,7 +40,9 @@ export class CityRenderer {
   private interiors = new Map<number, InteriorView>();
   private interiorLights: THREE.PointLight[] = [];
   private carGeo: THREE.BufferGeometry; private trunkGeo: THREE.BufferGeometry; private crownGeo: THREE.BufferGeometry;
-  private carMat: THREE.MeshLambertMaterial; private trunkMat: THREE.MeshLambertMaterial; private crownMat: THREE.MeshLambertMaterial;
+  private carMat: THREE.MeshLambertMaterial; private trunkMat: THREE.MeshLambertMaterial; private crownMat: THREE.MeshLambertMaterial; private lampMat: THREE.MeshBasicMaterial;
+  private mats = new Set<THREE.Material>(); private matHook: ((m: THREE.Material) => void) | null = null;
+  private decor = new Map<number, THREE.Object3D[]>();
   private sky: THREE.Group; private stars: THREE.Points; private moon: THREE.Mesh; private dome: THREE.Mesh;
   private rubble = new THREE.Group();
   moonDir = new THREE.Vector3(-0.45, 0.62, -0.64).normalize();
@@ -46,7 +51,7 @@ export class CityRenderer {
   constructor(private scene: THREE.Scene, private world: World, quality: Quality, private destroyed: Set<number>) {
     this.q = QUALITY[quality];
     scene.add(this.root); this.root.add(this.rubble);
-    this.buildingMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    this.buildingMat = this.own(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'city-building');
     this.buildingMat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 wuv; attribute float bseed; varying vec2 vWuv; varying float vSeed;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWuv = wuv; vSeed = bseed;');
@@ -72,15 +77,16 @@ export class CityRenderer {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += winLit * vec3(1.0, 0.78, 0.45) * 0.55;`);
     };
-    this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.interiorMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xffe2b0, emissiveIntensity: 0.035 });
-    this.carMat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.trunkMat = new THREE.MeshLambertMaterial({ color: 0x2c2118 }); this.crownMat = new THREE.MeshLambertMaterial({ color: 0x15301a });
+    this.flatMat = this.own(new THREE.MeshLambertMaterial({ vertexColors: true }), 'city-flat');
+    this.interiorMat = this.own(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xffe2b0, emissiveIntensity: 0.035 }), 'city-interior');
+    this.carMat = this.own(new THREE.MeshLambertMaterial({ vertexColors: true }), 'city-car'); this.trunkMat = this.own(new THREE.MeshLambertMaterial({ color: 0x2c2118 }), 'city-trunk'); this.crownMat = this.own(new THREE.MeshLambertMaterial({ color: 0x15301a }), 'city-crown');
+    this.lampMat = this.own(new THREE.MeshBasicMaterial({ color: 0xffe8c0 }), 'city-lamp');
     this.carGeo = makeCarGeometry(); this.trunkGeo = new THREE.CylinderGeometry(0.3, 0.38, 1, 6).translate(0, 0.5, 0); this.crownGeo = new THREE.IcosahedronGeometry(1, 1);
 
     // --- chunk index
     const chunk = (x: number, z: number) => {
       const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK); let c = this.chunks.get(ckey(ix, iz));
-      if (!c) { c = { ix, iz, cx: (ix + 0.5) * CHUNK, cz: (iz + 0.5) * CHUNK, b: [], cars: [], trees: [], group: null, ranges: new Map(), mesh: null }; this.chunks.set(ckey(ix, iz), c); }
+      if (!c) { c = { ix, iz, cx: (ix + 0.5) * CHUNK, cz: (iz + 0.5) * CHUNK, b: [], cars: [], trees: [], group: null, ranges: new Map(), mesh: null, decor: null }; this.chunks.set(ckey(ix, iz), c); }
       return c;
     };
     for (const b of world.buildings) { const c = chunk(b.cx, b.cz); c.b.push(b.id); this.chunkOf.set(b.id, c); }
@@ -93,14 +99,30 @@ export class CityRenderer {
     this.sky.add(this.dome, this.stars, this.moon); scene.add(this.sky);
   }
 
+  // ------------------------------------------------------------------ extension points
+  private own<T extends THREE.Material>(m: T, name: string): T { m.name = name; this.mats.add(m); this.matHook?.(m); return m; }
+  /** `fn` is called for every material a lit surface of the city is drawn with (never the sky): those that exist now and those made later, decorations included. */
+  watchMaterials(fn: ((m: THREE.Material) => void) | null) { this.matHook = fn; if (fn) for (const m of this.mats) fn(m); }
+  /**
+   * Hang an object (world coordinates) on a building. It is shown while the building's chunk is in view range, whether
+   * or not the chunk's own mesh has been built yet, hidden for good when the building collapses, and disposed with the city.
+   */
+  decorate(buildingId: number, obj: THREE.Object3D) {
+    const c = this.chunkOf.get(buildingId); if (!c) throw new Error(`no such building: ${buildingId}`);
+    if (!c.decor) { c.decor = new THREE.Group(); this.root.add(c.decor); }
+    c.decor.add(obj); if (this.destroyed.has(buildingId)) obj.visible = false;
+    const list = this.decor.get(buildingId); if (list) list.push(obj); else this.decor.set(buildingId, [obj]);
+    obj.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if (!this.mats.has(x)) { this.mats.add(x); this.matHook?.(x); } });
+  }
+
   // ------------------------------------------------------------------ static ground layers
   private buildGround() {
     const layer = (g: GeoBuf, offset: number, emissive = 0) => {
-      const m = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4, emissive: emissive ? 0x10283a : 0, emissiveIntensity: emissive });
+      const m = this.own(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4, emissive: emissive ? 0x10283a : 0, emissiveIntensity: emissive }), 'city-layer');
       const mesh = new THREE.Mesh(g.build(), m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; this.root.add(mesh);
     };
     const ground = new THREE.Mesh(new THREE.CircleGeometry(this.world.radius + 2500, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshLambertMaterial({ color: 0x191b1a, polygonOffset: true, polygonOffsetFactor: 6, polygonOffsetUnits: 24 }));
+      this.own(new THREE.MeshLambertMaterial({ color: 0x191b1a, polygonOffset: true, polygonOffsetFactor: 6, polygonOffsetUnits: 24 }), 'city-ground'));
     this.root.add(ground);
     const AC: Record<string, number> = { park: 0x18301c, grass: 0x1b3320, pitch: 0x1d3a22, plaza: 0x3b3a37, water: 0x0a2233 };
     const areas = new GeoBuf(), water = new GeoBuf();
@@ -120,7 +142,7 @@ export class CityRenderer {
     }
     layer(paths, 3); layer(roads, 2); layer(marks, 1);
     // edge of the playable area
-    const ring = new THREE.Mesh(new THREE.RingGeometry(this.world.radius - 0.6, this.world.radius + 0.6, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.35, polygonOffset: true, polygonOffsetFactor: -1 }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(this.world.radius - 0.6, this.world.radius + 0.6, 128).rotateX(-Math.PI / 2), this.own(new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.35, polygonOffset: true, polygonOffsetFactor: -1 }), 'city-ring'));
     this.root.add(ring);
   }
 
@@ -242,6 +264,7 @@ export class CityRenderer {
   destroyBuilding(id: number, seed: number) {
     const c = this.chunkOf.get(id); if (c?.group) this.collapse(c, id);
     const iv = this.interiors.get(id); if (iv) { this.root.remove(iv.group); disposeGroup(iv.group); this.interiors.delete(id); }
+    for (const o of this.decor.get(id) ?? []) o.visible = false;
     const b = this.world.buildings[id]; const rng = mulberry32(seed); const g = new GeoBuf();
     g.poly(b.pts, 0, C(0x2b2927));
     const n = Math.min(70, 8 + Math.floor(b.area / 14)); const size = Math.max(0.5, Math.min(4, Math.sqrt(b.area) * 0.07 + b.h * 0.03));
@@ -280,7 +303,7 @@ export class CityRenderer {
     }
     const mesh = new THREE.Mesh(g.build(), this.interiorMat); mesh.matrixAutoUpdate = false; group.add(mesh);
     // a visible ceiling lamp so the light has a source
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.3), new THREE.MeshBasicMaterial({ color: 0xffe8c0 })); lamp.position.set(b.cx, I.ceiling - 0.05, b.cz); group.add(lamp);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.3), this.lampMat); lamp.position.set(b.cx, I.ceiling - 0.05, b.cz); group.add(lamp);
     return group;
   }
 
@@ -291,6 +314,7 @@ export class CityRenderer {
     const diag = CHUNK * 0.75;
     for (const c of this.chunks.values()) {
       const d = Math.hypot(c.cx - cx, c.cz - cz) - diag;
+      if (c.decor) c.decor.visible = d < viewRange;
       if (d < viewRange) { if (!c.group && this.buildBudget > 0) { this.buildChunk(c); this.buildBudget--; } if (c.group) { c.group.visible = true; active++; } }
       else if (c.group) {
         c.group.visible = false;
@@ -319,7 +343,11 @@ export class CityRenderer {
     this.sky.position.copy(cam.position); this.sky.scale.setScalar(far * 0.95);
   }
 
-  dispose() { this.scene.remove(this.root, this.sky); disposeGroup(this.root); disposeGroup(this.sky); for (const l of this.interiorLights) this.scene.remove(l); }
+  dispose() {
+    for (const list of this.decor.values()) for (const o of list) o.traverse((x) => { const m = (x as THREE.Mesh).material; for (const y of Array.isArray(m) ? m : m ? [m] : []) y.dispose(); }); // their geometries go with the root below
+    this.decor.clear(); this.matHook = null;
+    this.scene.remove(this.root, this.sky); disposeGroup(this.root); disposeGroup(this.sky); for (const l of this.interiorLights) this.scene.remove(l);
+  }
 }
 
 function disposeGroup(g: THREE.Object3D) {

@@ -28,7 +28,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .tag.host { background: var(--y); color: #1a1400; } .tag.bot { background: #7a4fd0; } .tag.ok { background: #1f6b3a; } .tag.bad { background: #8a2430; } .tag.wait { background: #444b5c; } .tag.warn { background: #b8860b; }
 .colors { display: flex; gap: 8px; justify-content: center; } .cbtn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; } .cbtn.sel { border-color: #fff; transform: scale(1.2); }
 .overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.scenepick { display: flex; flex-direction: column; gap: 6px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
 .srow { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 14px; } .srow input[type='range'] { width: 150px; } .seg { display: flex; gap: 4px; }
+.nogfx { max-width: 460px; font-size: 14px; line-height: 1.45; } .nogfx p { margin: 0; } .nogfx ol { margin: 0; padding-left: 20px; } .nogfx .dim { user-select: text; -webkit-user-select: text; }
+@media (max-height: 520px) { .nogfx-screen .title { display: none; } .nogfx { max-width: 640px; font-size: 12.5px; line-height: 1.3; gap: 6px; padding: 12px 16px; } .nogfx .btn { min-height: 40px; padding: 8px 18px; } } /* a phone on its side: all of the message, not the logo */
 .how { max-width: 760px; font-size: 13px; line-height: 1.45; } .how p { margin: 2px 0; } .how ul { margin: 0; padding-left: 18px; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 620px) { .cols { grid-template-columns: 1fr; } }
 .netwarn { position: absolute; top: 0; left: 0; right: 0; text-align: center; background: #8a2430; font-weight: 900; padding: 6px; z-index: 60; letter-spacing: 0.08em; }
@@ -75,6 +78,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .vtitle { font-size: clamp(34px, 11vh, 90px); font-weight: 900; font-style: italic; text-shadow: 3px 4px 0 #000; transform: rotate(-3deg); } .vsub { font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; }
 .vstats { display: flex; gap: 22px; } .vstats div { display: flex; flex-direction: column; align-items: center; } .vstats b { font-size: clamp(18px, 5vh, 34px); color: var(--y); } .vstats span { font-size: 10px; opacity: 0.7; letter-spacing: 0.1em; }
 .scores.top { top: 22%; }
+/* regions for the systems' panels (HudSlot in game/system.ts says what each is for). An empty one takes no room at all. */
+.region { display: flex; gap: 6px; } .region:empty { display: none; }
+.region-top { flex-direction: row-reverse; flex-wrap: wrap; align-items: center; }
+.region-left { position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; align-items: flex-end; white-space: nowrap; }
+.region-bottom { position: absolute; right: 100%; bottom: 0; margin-right: 14px; gap: 10px; flex-direction: row-reverse; align-items: flex-end; }
+.region-right { position: fixed; right: 10px; bottom: 112px; flex-direction: column-reverse; align-items: flex-end; } /* fixed: it is written inside the kill feed's column, where a touch screen draws it */
+.region-center { flex-direction: column; gap: 4px; align-items: center; }
+.region-full { position: absolute; inset: 0; display: block; }
+.touch-on ~ #root .region-bottom { right: auto; left: 100%; bottom: -2px; margin: 0 0 0 12px; flex-direction: row; max-width: calc(50vw - 50% - 16px); } /* from the weapon block to the edge of the screen, never past it */
+.touch-on ~ #root .region-bottom > * { min-width: 0; }
+.touch-on ~ #root .region-right { position: static; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; }
+.debug { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); width: 318px; background: rgba(0, 0, 0, 0.72); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 11px/1.35 ui-monospace, monospace; font-weight: 400; text-shadow: none; max-height: 84vh; overflow: hidden; }
+.debug canvas { display: block; width: 300px; height: 56px; background: rgba(255, 255, 255, 0.06); margin-bottom: 4px; } .debug table { border-collapse: collapse; margin-top: 4px; } .debug th { text-align: left; vertical-align: top; font-weight: 400; opacity: 0.6; padding: 0 10px 0 0; white-space: nowrap; } .debug td { padding: 0; word-break: break-all; }
+@media (max-height: 520px) { .debug { left: auto; right: 52px; transform: none; top: 4px; max-height: 46vh; } .debug canvas { height: 36px; } } /* a phone on its side: beside the height panel, and it must end above the crosshair */
 
 /* ---------- touch controls ---------- */
 #touch { position: fixed; inset: 0; display: none; touch-action: none; }
@@ -88,6 +105,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .t-thr { position: absolute; right: calc(22px + env(safe-area-inset-right)); bottom: 28px; width: 62px; height: min(52vh, 210px); border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(20, 26, 40, 0.55); overflow: hidden; touch-action: none; }
 .t-thr-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff4d5e, var(--y)); opacity: 0.7; } .t-thr-knob { position: absolute; left: 4px; right: 4px; bottom: -18px; height: 36px; border-radius: 10px; background: #fff; color: #111; font: 900 12px system-ui; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .t-brake { right: calc(100px + env(safe-area-inset-right)); bottom: 28px; width: 70px; height: 70px; background: rgba(200, 50, 50, 0.45); } .t-engine { right: calc(100px + env(safe-area-inset-right)); bottom: 112px; } .t-lights { right: calc(170px + env(safe-area-inset-right)); bottom: 112px; }
+.t-bagUse { right: calc(48px + env(safe-area-inset-right)); bottom: 222px; border-color: var(--y); font-size: 10px; } .t-driving .t-bagUse { right: calc(100px + env(safe-area-inset-right)); bottom: 178px; } /* on foot above LIGHT, in a vehicle above ENGINE */
 .touch-on ~ #root .gear { top: 30%; }
 
 .rotate { display: none; }

@@ -45,6 +45,7 @@ export class Net {
     ws.onmessage = (ev) => {
       let m: ServerMsg; try { m = JSON.parse(ev.data as string); } catch { return; }
       if (m.t === 'pong') { this.ping = this.ping ? this.ping * 0.7 + (performance.now() - m.c) * 0.3 : performance.now() - m.c; return; }
+      if (m.t === 'echo') this.raw({ t: 'echo', n: m.n }); // answered here, at once: the server times the round trip
       if (m.t === 'joined') { this.session = { code: m.code, token: m.token }; try { sessionStorage.setItem('dr.session', JSON.stringify(this.session)); } catch { /* ignore */ } }
       if (m.t === 'err' && m.code === 'rejoin_failed') this.clearSession();
       this.handlers.forEach((h) => h(m));

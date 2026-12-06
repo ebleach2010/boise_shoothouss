@@ -1,19 +1,35 @@
 /**
  * Desktop (WASD + mouse with pointer lock) and mobile (virtual stick, look pad, big buttons, analog throttle).
- * The game reads plain fields from this object every frame; discrete things arrive through `onAction`.
+ * What a key, a mouse button or an on-screen button means comes from the one table in config/controls.ts; only the
+ * things that table reserves are wired here by hand (movement keys, digits and wheel, mouse motion, the touch stick,
+ * look pad, GAS slider, BRAKE / REV pedal and SWAP).
+ * The game reads plain fields from this object every frame. A press of a live row is announced at once through
+ * `onPress` and can be asked for with pressed() during the next frame; held() answers for any row. The reserved
+ * discrete things (pointer lock, weapon select) arrive through `onAction`.
  */
+import { CONFIG } from '@dr/shared';
 import { settings, IS_TOUCH } from '../config/settings';
+import { CONTROLS, controlKeys, controlOn, ctxLive, resolveKey, type ControlDef, type ControlId, type ControlMode } from '../config/controls';
 import { audio } from '../audio/Audio';
 
 export interface TouchContext { driving: boolean; use: string; cover: boolean; inCover: boolean; rampage: boolean; rampageOn: boolean; heal: boolean; flash: boolean; engine: boolean; lights: boolean }
+const IDS = Object.keys(CONTROLS) as ControlId[];
+const row = (id: ControlId): ControlDef => CONTROLS[id];
 
 export class Input {
   mx = 0; my = 0; lookX = 0; lookY = 0; fire = false; firePressed = false; sneak = false;
   throttle = 0; steer = 0; brake = false; throttleLimit = 1;
   enabled = false; driving = false; locked = false;
+  /** Set by the game every frame: it decides which rows of the table are live. */
+  mode: ControlMode = 'foot';
   lastLookAt = 0;
   onAction: (a: string, v?: number) => void = () => {};
-  private keys = new Set<string>();
+  onPress: (id: ControlId) => void = () => {};
+  onRelease: (id: ControlId) => void = () => {};
+  private keys = new Set<string>(); private buttons = new Set<number>(); private touchDown = new Set<ControlId>();
+  private downBy = new Map<string, ControlId[]>();          // what each held key pressed, so the release matches even if the mode changed meanwhile
+  private queued = new Set<ControlId>(); private now = new Set<ControlId>(); // presses since the last poll / during the frame being built
+  private keysOf = Object.fromEntries(IDS.map((id) => [id, controlKeys(id, CONFIG.features)])) as Record<ControlId, string[]>;
   private touchRoot: HTMLElement; private stick!: HTMLElement; private knob!: HTMLElement; private thr!: HTMLElement; private thrKnob!: HTMLElement;
   private btn: Record<string, HTMLElement> = {};
   private stickId = -1; private stickOx = 0; private stickOy = 0; private lookId = -1; private lookPx = 0; private lookPy = 0; private lastTap = 0; private thrId = -1;
@@ -22,12 +38,18 @@ export class Input {
   constructor(private canvas: HTMLCanvasElement) {
     this.touchRoot = document.getElementById('touch')!;
     window.addEventListener('keydown', (e) => this.key(e, true)); window.addEventListener('keyup', (e) => this.key(e, false));
-    window.addEventListener('blur', () => { this.keys.clear(); this.fire = false; });
-    canvas.addEventListener('mousedown', (e) => { audio.unlock(); if (!this.enabled || IS_TOUCH) return; if (!this.locked) { void canvas.requestPointerLock?.(); return; } if (e.button === 0) { this.fire = true; this.firePressed = true; } if (e.button === 2) this.onAction('cover'); });
-    window.addEventListener('mouseup', (e) => { if (e.button === 0) this.fire = false; });
+    window.addEventListener('blur', () => { // the key-up will never arrive: everything held counts as released
+      for (const ids of this.downBy.values()) for (const id of ids) this.onRelease(id);
+      this.keys.clear(); this.downBy.clear(); this.buttons.clear(); this.fire = false;
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      audio.unlock(); if (!this.enabled || IS_TOUCH) return; if (!this.locked) { void canvas.requestPointerLock?.(); return; }
+      this.buttons.add(e.button); for (const id of IDS) if (row(id).mouse === e.button) this.press(id);
+    });
+    window.addEventListener('mouseup', (e) => { this.buttons.delete(e.button); if (e.button === row('fire').mouse) this.fire = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('dblclick', () => { if (this.enabled && this.locked) this.onAction('cover'); });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) this.fire = false; this.onAction('lock'); });
+    canvas.addEventListener('dblclick', () => { if (this.enabled && this.locked) this.press('cover'); });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.fire = false; this.buttons.clear(); } this.onAction('lock'); });
     window.addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; this.look(e.movementX * 0.0022, e.movementY * 0.0022); });
     window.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
@@ -43,31 +65,39 @@ export class Input {
     const k = e.code; if (down && this.keys.has(k)) return;
     if (down) this.keys.add(k); else this.keys.delete(k);
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
-    if (k === 'Tab') this.onAction(down ? 'scoresOn' : 'scoresOff');
-    if (!down) return;
+    if (!down) { const ids = this.downBy.get(k); this.downBy.delete(k); if (ids) for (const id of ids) this.onRelease(id); return; }
     audio.unlock();
     const digit = /^Digit([1-7])$/.exec(k); if (digit) return this.onAction('weapon', Number(digit[1]) - 1);
-    switch (k) {
-      case 'KeyR': return this.onAction('reload');
-      case 'KeyF': return this.onAction(this.driving ? 'lights' : 'flash');
-      case 'KeyL': return this.onAction('lights');
-      case 'KeyX': return this.onAction('engine');
-      case 'KeyE': return this.onAction('use');
-      case 'KeyQ': return this.onAction('cover');
-      case 'KeyG': return this.onAction('rampage');
-      case 'KeyH': return this.onAction('heal');
-    }
+    const ids = resolveKey(k, this.mode, CONFIG.features); if (!ids.length) return;
+    this.downBy.set(k, ids); for (const id of ids) this.press(id);
+  }
+  /** Whether the row is switched on and its context is live right now. */
+  private live(id: ControlId) { return controlOn(id, CONFIG.features) && ctxLive(row(id).ctx, this.mode); }
+  private press(id: ControlId) {
+    if (!this.live(id)) return;
+    this.queued.add(id); if (id === 'fire') { this.fire = true; this.firePressed = true; }
+    this.onPress(id);
+  }
+  private keyDown(id: ControlId) { const ks = this.keysOf[id]; for (let i = 0; i < ks.length; i++) if (this.keys.has(ks[i])) return true; return false; }
+  /** True during the one frame after the action's key or button went down. */
+  pressed(id: ControlId) { return this.now.has(id); }
+  /** True while the action's key or button is down and its context is live. */
+  held(id: ControlId) {
+    if (!this.live(id)) return false;
+    const mouse = row(id).mouse; // `fire` is the plain field: the touch FIRE button and the test tools hold it down too
+    return this.keyDown(id) || this.touchDown.has(id) || (id === 'fire' ? this.fire : mouse !== undefined && this.buttons.has(mouse));
   }
 
   /** Combine keyboard + touch into the fields the game reads. Call once per frame. */
   poll() {
+    const done = this.now; this.now = this.queued; this.queued = done; done.clear();
     const k = this.keys; const kx = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), ky = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    this.mx = kx || this.tmx; this.my = ky || this.tmy; this.sneak = k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyC');
+    this.mx = kx || this.tmx; this.my = ky || this.tmy; this.sneak = this.keyDown('sneak');
     if (this.driving) {
       this.steer = kx || this.tmx;
       const crawl = this.sneak ? 0.12 : 1;
       this.throttle = ky > 0 ? this.throttleLimit * crawl : ky < 0 ? -1 : this.touchBrake ? -1 : this.touchThrottle;
-      this.brake = k.has('Space');
+      this.brake = this.keyDown('brake');
     } else { this.throttle = 0; this.steer = 0; this.brake = false; }
   }
   consumeLook() { const r = [this.lookX, this.lookY]; this.lookX = 0; this.lookY = 0; return r; }
@@ -76,24 +106,26 @@ export class Input {
   // ------------------------------------------------------------------ touch
   private buildTouch() {
     const r = this.touchRoot; r.classList.add('touch-on');
+    // one button per row that has a label, styled by its id (.t-fire, .t-use ...), plus the two the table reserves; a v2 row's button stays hidden until its system offers it
     r.innerHTML = `<div class="t-stick"><div class="t-knob"></div></div>
       <div class="t-thr"><div class="t-thr-fill"></div><div class="t-thr-knob">GAS</div></div>
-      <button class="tb t-fire" data-hold="fire">FIRE</button><button class="tb t-reload" data-act="reload">RELOAD</button>
-      <button class="tb t-swap" data-act="weaponNext">SWAP</button><button class="tb t-flash" data-act="flash">LIGHT</button>
-      <button class="tb t-use" data-act="use">USE</button><button class="tb t-cover" data-act="cover">COVER</button>
-      <button class="tb t-rampage" data-act="rampage">RAMPAGE</button><button class="tb t-heal" data-act="heal">HEAL</button>
-      <button class="tb t-brake" data-hold="brake">BRAKE<br>REV</button><button class="tb t-engine" data-act="engine">ENGINE</button><button class="tb t-lights" data-act="lights">LAMPS</button>`;
+      ${IDS.filter((id) => row(id).touch).map((id) => `<button class="tb t-${id}" data-id="${id}"${row(id).build ? ' style="display:none"' : ''}>${row(id).touch}</button>`).join('')}
+      <button class="tb t-swap" data-act="weaponNext">SWAP</button><button class="tb t-brake" data-hold="brake">BRAKE<br>REV</button>`;
     this.stick = r.querySelector('.t-stick')!; this.knob = r.querySelector('.t-knob')!; this.thr = r.querySelector('.t-thr')!; this.thrKnob = r.querySelector('.t-thr-knob')!;
     r.querySelectorAll<HTMLElement>('.tb').forEach((b) => {
-      const cls = [...b.classList].find((c) => c.startsWith('t-'))!.slice(2); this.btn[cls] = b;
+      const cls = [...b.classList].find((c) => c.startsWith('t-'))!.slice(2); this.btn[cls] = b; const id = b.dataset.id as ControlId | undefined;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation(); audio.unlock(); b.setPointerCapture(e.pointerId); b.classList.add('down');
+        if (id) { this.touchDown.add(id); this.press(id); }
         if (b.dataset.act) this.onAction(b.dataset.act);
-        if (b.dataset.hold === 'fire') { this.fire = true; this.firePressed = true; this.lookId = e.pointerId; this.lookPx = e.clientX; this.lookPy = e.clientY; }
+        if (id === 'fire') { this.lookId = e.pointerId; this.lookPx = e.clientX; this.lookPy = e.clientY; } // the thumb that fires also aims
         if (b.dataset.hold === 'brake') this.touchBrake = true;
       });
-      b.addEventListener('pointermove', (e) => { if (b.dataset.hold === 'fire' && e.pointerId === this.lookId) { this.look((e.clientX - this.lookPx) * 0.005, (e.clientY - this.lookPy) * 0.005); this.lookPx = e.clientX; this.lookPy = e.clientY; } });
-      const up = (e: PointerEvent) => { b.classList.remove('down'); if (b.dataset.hold === 'fire') { this.fire = false; if (this.lookId === e.pointerId) this.lookId = -1; } if (b.dataset.hold === 'brake') this.touchBrake = false; };
+      b.addEventListener('pointermove', (e) => { if (id === 'fire' && e.pointerId === this.lookId) { this.look((e.clientX - this.lookPx) * 0.005, (e.clientY - this.lookPy) * 0.005); this.lookPx = e.clientX; this.lookPy = e.clientY; } });
+      const up = (e: PointerEvent) => {
+        b.classList.remove('down'); if (id && this.touchDown.delete(id)) this.onRelease(id);
+        if (id === 'fire') { this.fire = false; if (this.lookId === e.pointerId) this.lookId = -1; } if (b.dataset.hold === 'brake') this.touchBrake = false;
+      };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
     const setThr = (e: PointerEvent) => { const rc = this.thr.getBoundingClientRect(); this.touchThrottle = Math.max(0, Math.min(1, 1 - (e.clientY - rc.top) / rc.height)); this.paintThr(); };
@@ -108,7 +140,7 @@ export class Input {
         this.stickId = e.pointerId; this.stickOx = e.clientX; this.stickOy = e.clientY; this.stick.style.left = e.clientX + 'px'; this.stick.style.top = e.clientY + 'px'; this.stick.classList.add('on');
       } else if (this.lookId < 0) {
         this.lookId = e.pointerId; this.lookPx = e.clientX; this.lookPy = e.clientY;
-        const now = performance.now(); if (now - this.lastTap < 300) this.onAction('cover'); this.lastTap = now;
+        const now = performance.now(); if (now - this.lastTap < 300) this.press('cover'); this.lastTap = now;
       }
     });
     r.addEventListener('pointermove', (e) => {
@@ -130,10 +162,17 @@ export class Input {
     if (!IS_TOUCH) return;
     this.touchRoot.style.display = this.enabled ? 'block' : 'none';
     const show = (k: string, on: boolean, label?: string, active = false) => { const b = this.btn[k]; if (!b) return; b.style.display = on ? '' : 'none'; if (label) b.innerHTML = label; b.classList.toggle('active', active); };
-    const d = c.driving;
+    const d = c.driving; this.touchRoot.classList.toggle('t-driving', d); // styles.css places a v2 button by it
     show('fire', !d); show('reload', !d); show('swap', !d); show('flash', !d, undefined, c.flash); show('cover', !d && (c.cover || c.inCover), c.inCover ? 'LEAVE<br>COVER' : 'COVER', c.inCover);
     show('rampage', !d && c.rampage, undefined, c.rampageOn); show('heal', !d && c.heal); show('use', !!c.use, c.use);
     show('brake', d); show('engine', d, c.engine ? 'ENGINE<br>ON' : 'ENGINE<br>OFF', c.engine); show('lights', d, c.lights ? 'LAMPS<br>ON' : 'LAMPS<br>OFF', c.lights);
     this.thr.style.display = d ? '' : 'none';
   }
+  /** GameCtx.touchButton: show the on-screen button of a v2 row with this label, or hide it (null). The v1 buttons follow setContext. */
+  offer(id: ControlId, label: string | null, active = false) {
+    const b = this.btn[id]; if (!b || row(id).build === 0) return;
+    b.style.display = label === null ? 'none' : ''; if (label !== null && b.innerHTML !== label) b.innerHTML = label; b.classList.toggle('active', active);
+  }
+  /** Hides every button a system asked for: the match ended, or a system failed and can no longer take its own back. */
+  clearOffers() { for (const id of IDS) if (row(id).build) this.offer(id, null); }
 }
