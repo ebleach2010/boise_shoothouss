@@ -19,7 +19,7 @@ export class Room {
   private nextId = 0;
   private last = 0; private acc = 0; private snapAcc = 0;
 
-  constructor(public code: string, private world: World, private allowBots: boolean, private opts: { winHeight?: number } = {}) {}
+  constructor(public code: string, private world: World, private allowBots: boolean, private opts: { winHeight?: number; debugHooks?: boolean } = {}) {}
 
   get humans() { return this.members.filter((m) => !m.bot); }
   state(): LobbyState {
@@ -100,6 +100,7 @@ export class Room {
           this.match.fire(m.id, msg.d, (m.rtt / 2 + CONFIG.interpDelayMs) / 1000);
         break;
       case 'act': if (this.match && this.phase === 'match' && typeof msg.a === 'string') this.match.action(m.id, msg.a, finite(msg.v) | 0); break;
+      case 'dbg': if (this.opts.debugHooks && this.match) this.match.debug(m.id, String(msg.c), finite(msg.a), finite(msg.b)); break;
       case 'ping': m.rtt = clamp(finite((msg as { r?: number }).r), 0, 1000); this.send(m, { t: 'pong', c: finite(msg.c), s: this.match ? Math.round(this.match.time * 1000) : 0 }); break;
     }
   }
@@ -131,7 +132,7 @@ export class Room {
 
 export class LobbyManager {
   rooms = new Map<string, Room>();
-  constructor(private world: World, private allowBots: boolean, private opts: { winHeight?: number } = {}) {
+  constructor(private world: World, private allowBots: boolean, private opts: { winHeight?: number; debugHooks?: boolean } = {}) {
     setInterval(() => { // sweep abandoned lobbies (in-memory only, by design)
       for (const [code, r] of this.rooms) if (r.emptySince && Date.now() - r.emptySince > 60_000) { r.stop(); this.rooms.delete(code); }
     }, 10_000).unref();

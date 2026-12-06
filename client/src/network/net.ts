@@ -1,0 +1,71 @@
+/**
+ * WebSocket connection with automatic reconnect. On an unexpected drop we retry with backoff and
+ * ask the server to put us back in our seat using the session token it gave us.
+ */
+import type { ClientMsg, ServerMsg } from '@dr/shared';
+
+const env = (import.meta as unknown as { env: Record<string, string | undefined> }).env;
+export function serverHttpBase(): string {
+  const explicit = env.VITE_SERVER_URL?.replace(/\/$/, '');
+  if (explicit) return explicit;
+  if (env.DEV) return `${location.protocol}//${location.hostname}:2567`;
+  return location.origin; // production single-service deploy: the game server serves this page
+}
+export const serverWsUrl = () => serverHttpBase().replace(/^http/, 'ws') + '/ws';
+
+export type NetStatus = 'offline' | 'connecting' | 'online' | 'reconnecting';
+type Handler = (m: ServerMsg) => void;
+
+export class Net {
+  status: NetStatus = 'offline';
+  ping = 0;
+  session: { code: string; token: string } | null = null;
+  private ws: WebSocket | null = null;
+  private handlers = new Set<Handler>();
+  private statusSubs = new Set<(s: NetStatus) => void>();
+  private retry = 0; private wantOpen = false; private pingTimer = 0; private queue: ClientMsg[] = [];
+
+  constructor() { try { const s = sessionStorage.getItem('dr.session'); if (s) this.session = JSON.parse(s); } catch { /* ignore */ } }
+  on(h: Handler) { this.handlers.add(h); return () => this.handlers.delete(h); }
+  onStatus(f: (s: NetStatus) => void) { this.statusSubs.add(f); return () => this.statusSubs.delete(f); }
+  private setStatus(s: NetStatus) { this.status = s; this.statusSubs.forEach((f) => f(s)); }
+
+  connect() {
+    this.wantOpen = true;
+    if (this.ws && this.ws.readyState <= 1) return;
+    this.setStatus(this.retry ? 'reconnecting' : 'connecting');
+    const ws = new WebSocket(serverWsUrl()); this.ws = ws;
+    ws.onopen = () => {
+      const wasRetry = this.retry > 0; this.retry = 0; this.setStatus('online');
+      if (wasRetry && this.session) this.raw({ t: 'rejoin', code: this.session.code, token: this.session.token });
+      for (const m of this.queue.splice(0)) this.raw(m);
+      clearInterval(this.pingTimer);
+      this.pingTimer = window.setInterval(() => this.raw({ t: 'ping', c: performance.now(), r: this.ping } as ClientMsg), 1000);
+    };
+    ws.onmessage = (ev) => {
+      let m: ServerMsg; try { m = JSON.parse(ev.data as string); } catch { return; }
+      if (m.t === 'pong') { this.ping = this.ping ? this.ping * 0.7 + (performance.now() - m.c) * 0.3 : performance.now() - m.c; return; }
+      if (m.t === 'joined') { this.session = { code: m.code, token: m.token }; try { sessionStorage.setItem('dr.session', JSON.stringify(this.session)); } catch { /* ignore */ } }
+      if (m.t === 'err' && m.code === 'rejoin_failed') this.clearSession();
+      this.handlers.forEach((h) => h(m));
+    };
+    ws.onclose = () => {
+      clearInterval(this.pingTimer); if (this.ws !== ws) return; this.ws = null;
+      if (!this.wantOpen) return this.setStatus('offline');
+      this.retry++; this.setStatus('reconnecting');
+      setTimeout(() => this.wantOpen && this.connect(), Math.min(4000, 400 * this.retry));
+    };
+    ws.onerror = () => { /* onclose follows */ };
+  }
+  private raw(m: ClientMsg) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  /** Lobby-level messages are queued until the socket is open; high-rate game messages are just dropped while offline. */
+  send(m: ClientMsg) {
+    if (this.ws && this.ws.readyState === 1) return this.raw(m);
+    if (m.t !== 'in' && m.t !== 'fire' && m.t !== 'ping') { this.queue.push(m); this.connect(); }
+  }
+  clearSession() { this.session = null; try { sessionStorage.removeItem('dr.session'); } catch { /* ignore */ } }
+  leave() { this.send({ t: 'leave' }); this.clearSession(); }
+  /** test hook: simulate a dropped connection */
+  dropForTest() { this.ws?.close(); }
+}
+export const net = new Net();

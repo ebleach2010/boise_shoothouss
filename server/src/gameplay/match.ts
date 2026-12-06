@@ -452,6 +452,15 @@ export class Match {
     p.gone = true; p.alive = false; p.respawnAt = Infinity;
   }
 
+  /** Test/dev hooks (server must be started with DEBUG_HOOKS=1). */
+  debug(id: number, cmd: string, a: number, b: number) {
+    const p = this.players.get(id); if (!p || !p.alive) return;
+    if (cmd === 'tp') { if (p.vehicle >= 0) this.exitVehicle(p); const pos = { x: a, z: b }; this.world.collideCircle(pos, playerRadius(p.h), p.h, { destroyed: this.destroyedSet }); p.x = pos.x; p.z = pos.z; p.cover = null; p.protectedUntil = 0; }
+    else if (cmd === 'grow') { const k = clamp(a | 0, 0, 20); const pct = p.hp / p.maxHp; p.kills = k; p.h = heightForKills(k); p.maxHp = maxHealthForKills(k); p.hp = p.maxHp * pct; if (p.vehicle >= 0 && p.h > CONFIG.vehicle.maxDriverHeight) this.exitVehicle(p); }
+    else if (cmd === 'give') { for (const w of ['smg', 'rifle', 'sniper', 'rocket'] as WeaponId[]) { p.owned.add(w); p.ammo[w] = { mag: WEAPONS[w].magazine, reserve: WEAPONS[w].maxReserve }; } p.grenades = 4; p.healthPacks = 2; p.ammo.pistol.reserve = 32; }
+    else if (cmd === 'hp') { p.hp = clamp(a, 1, p.maxHp); }
+  }
+
   // ------------------------------------------------------------------ serialisation
   snapshot(): Snapshot {
     const ps: PSnap[] = [];

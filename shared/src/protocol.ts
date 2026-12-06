@@ -53,7 +53,8 @@ export type ClientMsg =
   | { t: 'in'; s: number; mx: number; my: number; yw: number; pt: number; b: number; th: number; st: number }
   | { t: 'fire'; d: number[] }
   | { t: 'act'; a: Action; v?: number }
-  | { t: 'ping'; c: number };
+  | { t: 'ping'; c: number }
+  | { t: 'dbg'; c: 'tp' | 'grow' | 'give' | 'hp'; a?: number; b?: number }; // only honoured when the server runs with DEBUG_HOOKS=1
 
 /** input button bits */
 export const B = { sneak: 1, cover: 2, rampage: 4, brake: 8 } as const;
