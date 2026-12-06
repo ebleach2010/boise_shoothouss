@@ -89,3 +89,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .t-thr-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff4d5e, var(--y)); opacity: 0.7; } .t-thr-knob { position: absolute; left: 4px; right: 4px; bottom: -18px; height: 36px; border-radius: 10px; background: #fff; color: #111; font: 900 12px system-ui; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .t-brake { right: calc(100px + env(safe-area-inset-right)); bottom: 28px; width: 70px; height: 70px; background: rgba(200, 50, 50, 0.45); } .t-engine { right: calc(100px + env(safe-area-inset-right)); bottom: 112px; } .t-lights { right: calc(170px + env(safe-area-inset-right)); bottom: 112px; }
 .touch-on ~ #root .gear { top: 30%; }
+
+.rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) { .rotate { display: flex; position: fixed; inset: 0; z-index: 50; background: #0b0e14f2; color: #ffc800; font-weight: 900; font-size: 7vw; flex-direction: column; align-items: center; justify-content: center; gap: 2vw; text-align: center; } .rotate small { color: #cfd3dc; font-weight: 600; font-size: 4vw; } }

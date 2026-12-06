@@ -3,7 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "description": "Third-person multiplayer shooter set in a real-data reconstruction of downtown Boise, Idaho",
-  "workspaces": ["shared", "server", "client"],
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
   "scripts": {
     "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "dev:server": "npm run dev -w server",
@@ -14,12 +18,15 @@
     "test": "vitest run",
     "test:e2e": "node tools/e2e/two-clients.mjs",
     "map:fetch": "python3 tools/gis/fetch_overture.py",
-    "map:build": "python3 tools/world-generation/build_map.py"
+    "map:build": "python3 tools/world-generation/build_map.py",
+    "test:protocol": "node tools/e2e/protocol.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

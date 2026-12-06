@@ -17,6 +17,7 @@ export function App() {
       {h.screen === 'menu' && <Menu panel={panel} setPanel={setPanel} />}
       {h.screen === 'lobby' && <Lobby />}
       {h.screen === 'game' && <Hud openSettings={() => setPanel('settings')} />}
+      {h.screen === 'game' && <div className="rotate">TURN YOUR PHONE SIDEWAYS<small>this one's played in landscape</small></div>}
       {panel === 'settings' && <Settings close={() => setPanel('')} />}
       {panel === 'how' && <HowTo close={() => setPanel('')} />}
       {h.loading && <div className="overlay"><div className="card"><h2>{h.loading}</h2><p className="dim">4,700 real building footprints incoming.</p></div></div>}
@@ -49,7 +50,7 @@ function Menu({ panel, setPanel }: { panel: string; setPanel: (p: '' | 'settings
         {h.error && <div className="err">{h.error}</div>}
         {h.net === 'connecting' && <div className="dim">Connecting…</div>}
       </div>
-      <div className="foot">Map data © OpenStreetMap contributors, Overture Maps Foundation</div>
+      <div className="foot">Map data © OpenStreetMap contributors · building footprints © Microsoft · via Overture Maps Foundation</div>
     </div>
   );
 }

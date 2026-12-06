@@ -15,7 +15,7 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '*').split(',').map((s) => s.tri
 const ALLOW_BOTS = (process.env.ALLOW_BOTS ?? (process.env.NODE_ENV === 'production' ? '0' : '1')) === '1';
 const WIN_HEIGHT = process.env.DEBUG_WIN_HEIGHT ? Number(process.env.DEBUG_WIN_HEIGHT) : undefined; // testing only
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CLIENT_DIR = [process.env.CLIENT_DIR, path.resolve(here, '../../client/dist'), path.resolve(process.cwd(), 'client/dist'), path.resolve(process.cwd(), '../client/dist')].find((d) => d && existsSync(path.join(d, 'index.html')));
+const CLIENT_DIR = [process.env.CLIENT_DIR && path.resolve(process.env.CLIENT_DIR), path.resolve(here, '../../client/dist'), path.resolve(process.cwd(), 'client/dist'), path.resolve(process.cwd(), '../client/dist')].find((d) => d && existsSync(path.join(d, 'index.html')));
 
 const { world, raw, gz, file } = loadMap();
 const DEBUG_HOOKS = process.env.DEBUG_HOOKS === '1'; // teleport / grow commands for automated tests. Never enable in production.
@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
   }
   if (CLIENT_DIR) { // single-service deployment: this server also hands out the built client
     let f = path.normalize(path.join(CLIENT_DIR, decodeURIComponent(url.pathname)));
-    if (!f.startsWith(CLIENT_DIR)) { res.writeHead(403); return res.end(); }
+    if (f !== CLIENT_DIR && !f.startsWith(CLIENT_DIR + path.sep)) { res.writeHead(403); return res.end(); }
     if (!existsSync(f) || statSync(f).isDirectory()) f = path.join(CLIENT_DIR, 'index.html');
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream', 'Cache-Control': f.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
     return res.end(readFileSync(f));
