@@ -1,0 +1,1002 @@
+{
+ "bandage": {
+  "pre": 0.1457,
+  "rmsDb": -34.26,
+  "centroid": 3750,
+  "flatness": 0.634,
+  "bursts": 9,
+  "duration": 2.886
+ },
+ "bandageCut": {
+  "pre": 0.1457,
+  "rmsDb": -33.82,
+  "centroid": 4165,
+  "flatness": 0.644,
+  "bursts": 5,
+  "duration": 1.634
+ },
+ "barMurmur": {
+  "pre": 0.3179,
+  "rmsDb": -25.02,
+  "centroid": 848,
+  "flatness": 0.014,
+  "bursts": 31,
+  "duration": 7.96
+ },
+ "blade": {
+  "pre": 0.1858,
+  "rmsDb": -25.77,
+  "centroid": 4681,
+  "flatness": 0.467,
+  "bursts": 1,
+  "duration": 0.162
+ },
+ "bladeHit": {
+  "pre": 0.2423,
+  "rmsDb": -24.42,
+  "centroid": 3546,
+  "flatness": 0.423,
+  "bursts": 1,
+  "duration": 0.159
+ },
+ "bloodDrip": {
+  "pre": 0.0849,
+  "rmsDb": -34.03,
+  "centroid": 936,
+  "flatness": 0.012,
+  "bursts": 2,
+  "duration": 0.062
+ },
+ "bodyCarHit": {
+  "pre": 0.6761,
+  "rmsDb": -18.35,
+  "centroid": 196,
+  "flatness": 0.004,
+  "bursts": 1,
+  "duration": 0.177
+ },
+ "bodyCarHit@hard": {
+  "pre": 0.8286,
+  "rmsDb": -18.87,
+  "centroid": 205,
+  "flatness": 0.005,
+  "bursts": 1,
+  "duration": 0.269
+ },
+ "bodyCarHit@soft": {
+  "pre": 0.4862,
+  "rmsDb": -19.21,
+  "centroid": 183,
+  "flatness": 0.004,
+  "bursts": 1,
+  "duration": 0.133
+ },
+ "bodySlam": {
+  "pre": 0.5782,
+  "rmsDb": -22.39,
+  "centroid": 232,
+  "flatness": 0.011,
+  "bursts": 1,
+  "duration": 0.222
+ },
+ "bodySlam@hard": {
+  "pre": 0.7019,
+  "rmsDb": -21.48,
+  "centroid": 238,
+  "flatness": 0.011,
+  "bursts": 1,
+  "duration": 0.222
+ },
+ "bodySlam@soft": {
+  "pre": 0.4227,
+  "rmsDb": -19.8,
+  "centroid": 224,
+  "flatness": 0.009,
+  "bursts": 1,
+  "duration": 0.083
+ },
+ "bodyThud": {
+  "pre": 0.589,
+  "rmsDb": -18.12,
+  "centroid": 159,
+  "flatness": 0.009,
+  "bursts": 1,
+  "duration": 0.124
+ },
+ "bodyThud@giant": {
+  "pre": 0.6351,
+  "rmsDb": -17.06,
+  "centroid": 190,
+  "flatness": 0.032,
+  "bursts": 1,
+  "duration": 0.356
+ },
+ "bodyThud@hard": {
+  "pre": 0.813,
+  "rmsDb": -16.58,
+  "centroid": 156,
+  "flatness": 0.015,
+  "bursts": 1,
+  "duration": 0.126
+ },
+ "bodyThud@human": {
+  "pre": 0.589,
+  "rmsDb": -18.12,
+  "centroid": 159,
+  "flatness": 0.009,
+  "bursts": 1,
+  "duration": 0.124
+ },
+ "bodyThud@soft": {
+  "pre": 0.3995,
+  "rmsDb": -19.52,
+  "centroid": 185,
+  "flatness": 0.007,
+  "bursts": 1,
+  "duration": 0.083
+ },
+ "bodyThud@tiny": {
+  "pre": 0.6354,
+  "rmsDb": -18.63,
+  "centroid": 349,
+  "flatness": 0.015,
+  "bursts": 1,
+  "duration": 0.071
+ },
+ "burp": {
+  "pre": 0.2823,
+  "rmsDb": -23.9,
+  "centroid": 1038,
+  "flatness": 0.09,
+  "bursts": 1,
+  "duration": 0.391
+ },
+ "canClatter": {
+  "pre": 0.3324,
+  "rmsDb": -28.84,
+  "centroid": 2278,
+  "flatness": 0.042,
+  "bursts": 5,
+  "duration": 1.03
+ },
+ "canHit": {
+  "pre": 0.4,
+  "rmsDb": -24.66,
+  "centroid": 1798,
+  "flatness": 0.009,
+  "bursts": 1,
+  "duration": 0.137
+ },
+ "canOpen": {
+  "pre": 0.3567,
+  "rmsDb": -29.28,
+  "centroid": 7143,
+  "flatness": 0.342,
+  "bursts": 1,
+  "duration": 0.45
+ },
+ "canThrow": {
+  "pre": 0.2023,
+  "rmsDb": -25.17,
+  "centroid": 2065,
+  "flatness": 0.223,
+  "bursts": 1,
+  "duration": 0.264
+ },
+ "carBySpeed": {
+  "pre": 0.3889,
+  "rmsDb": -13.84,
+  "centroid": 467,
+  "flatness": 0.022,
+  "bursts": 1,
+  "duration": 7.959
+ },
+ "carEngine": {
+  "pre": 0.3392,
+  "rmsDb": -17.73,
+  "centroid": 375,
+  "flatness": 0.017,
+  "bursts": 15,
+  "duration": 6.959
+ },
+ "carPlusHeli": {
+  "pre": 0.4808,
+  "rmsDb": -12.48,
+  "centroid": 624,
+  "flatness": 0.046,
+  "bursts": 1,
+  "duration": 4.97
+ },
+ "cashPickup": {
+  "pre": 0.3655,
+  "rmsDb": -24.67,
+  "centroid": 4981,
+  "flatness": 0.059,
+  "bursts": 2,
+  "duration": 0.375
+ },
+ "cigDrag": {
+  "pre": 0.0868,
+  "rmsDb": -39,
+  "centroid": 4455,
+  "flatness": 0.656,
+  "bursts": 7,
+  "duration": 0.992
+ },
+ "cigExhale": {
+  "pre": 0.3104,
+  "rmsDb": -23.43,
+  "centroid": 2341,
+  "flatness": 0.099,
+  "bursts": 1,
+  "duration": 0.917
+ },
+ "clothRustle": {
+  "pre": 0.0958,
+  "rmsDb": -40.54,
+  "centroid": 3484,
+  "flatness": 0.52,
+  "bursts": 6,
+  "duration": 0.613
+ },
+ "cough": {
+  "pre": 0.5069,
+  "rmsDb": -17.92,
+  "centroid": 2441,
+  "flatness": 0.307,
+  "bursts": 1,
+  "duration": 0.178
+ },
+ "cough@100m": {
+  "pre": 0.4557,
+  "rmsDb": -18.21,
+  "centroid": 2335,
+  "flatness": 0.281,
+  "bursts": 1,
+  "duration": 0.171
+ },
+ "cough@1m": {
+  "pre": 0.5069,
+  "rmsDb": -17.92,
+  "centroid": 2441,
+  "flatness": 0.307,
+  "bursts": 1,
+  "duration": 0.178
+ },
+ "cough@375m": {
+  "pre": 0.2875,
+  "rmsDb": -21.99,
+  "centroid": 2026,
+  "flatness": 0.058,
+  "bursts": 1,
+  "duration": 0.179
+ },
+ "cough@600m": {
+  "pre": 0.1179,
+  "rmsDb": -29.66,
+  "centroid": 1663,
+  "flatness": 0.023,
+  "bursts": 1,
+  "duration": 0.179
+ },
+ "cough@700m": {
+  "pre": 0.0362,
+  "rmsDb": -39.07,
+  "centroid": 1546,
+  "flatness": 0.014,
+  "bursts": 1,
+  "duration": 0.171
+ },
+ "cough@740m": {
+  "pre": 0.0087,
+  "rmsDb": -53.2,
+  "centroid": 1473,
+  "flatness": 0.013,
+  "bursts": 1,
+  "duration": 0.17
+ },
+ "cough@giant": {
+  "pre": 0.388,
+  "rmsDb": -21.65,
+  "centroid": 625,
+  "flatness": 0.053,
+  "bursts": 1,
+  "duration": 0.544
+ },
+ "cough@human": {
+  "pre": 0.5069,
+  "rmsDb": -17.92,
+  "centroid": 2441,
+  "flatness": 0.307,
+  "bursts": 1,
+  "duration": 0.178
+ },
+ "cough@occluded": {
+  "pre": 0.1924,
+  "rmsDb": -24.77,
+  "centroid": 861,
+  "flatness": 0.001,
+  "bursts": 1,
+  "duration": 0.172
+ },
+ "cough@open": {
+  "pre": 0.4804,
+  "rmsDb": -18,
+  "centroid": 2278,
+  "flatness": 0.27,
+  "bursts": 1,
+  "duration": 0.175
+ },
+ "cough@tiny": {
+  "pre": 0.7406,
+  "rmsDb": -16.46,
+  "centroid": 4168,
+  "flatness": 0.468,
+  "bursts": 1,
+  "duration": 0.106
+ },
+ "coughFit": {
+  "pre": 0.5536,
+  "rmsDb": -23.06,
+  "centroid": 2392,
+  "flatness": 0.318,
+  "bursts": 3,
+  "duration": 1.429
+ },
+ "coughing": {
+  "pre": 0.5817,
+  "rmsDb": -27.98,
+  "centroid": 2418,
+  "flatness": 0.311,
+  "bursts": 9,
+  "duration": 13.432
+ },
+ "crashCrunch": {
+  "pre": 0.9504,
+  "rmsDb": -21.3,
+  "centroid": 679,
+  "flatness": 0.026,
+  "bursts": 1,
+  "duration": 0.612
+ },
+ "crashCrunch@hard": {
+  "pre": 1.0686,
+  "rmsDb": -20.79,
+  "centroid": 1026,
+  "flatness": 0.029,
+  "bursts": 1,
+  "duration": 0.697
+ },
+ "crashCrunch@soft": {
+  "pre": 0.8281,
+  "rmsDb": -22.14,
+  "centroid": 392,
+  "flatness": 0.02,
+  "bursts": 1,
+  "duration": 0.517
+ },
+ "crateLatch": {
+  "pre": 0.4552,
+  "rmsDb": -25.71,
+  "centroid": 2606,
+  "flatness": 0.019,
+  "bursts": 2,
+  "duration": 0.204
+ },
+ "crateOpen": {
+  "pre": 0.4937,
+  "rmsDb": -27.72,
+  "centroid": 1350,
+  "flatness": 0.018,
+  "bursts": 3,
+  "duration": 0.827
+ },
+ "death": {
+  "pre": 0.3694,
+  "rmsDb": -22.87,
+  "centroid": 387,
+  "flatness": 0.001,
+  "bursts": 1,
+  "duration": 0.475
+ },
+ "deploy": {
+  "pre": 0.5969,
+  "rmsDb": -22.23,
+  "centroid": 1023,
+  "flatness": 0.139,
+  "bursts": 5,
+  "duration": 1.287
+ },
+ "deployDenied": {
+  "pre": 0.3986,
+  "rmsDb": -22.95,
+  "centroid": 224,
+  "flatness": 0.009,
+  "bursts": 2,
+  "duration": 0.197
+ },
+ "destruction": {
+  "pre": 0.9681,
+  "rmsDb": -17.57,
+  "centroid": 136,
+  "flatness": 0.099,
+  "bursts": 1,
+  "duration": 1.882
+ },
+ "dodgeRoll": {
+  "pre": 0.2907,
+  "rmsDb": -24.04,
+  "centroid": 1888,
+  "flatness": 0.244,
+  "bursts": 2,
+  "duration": 0.435
+ },
+ "door": {
+  "pre": 0.2545,
+  "rmsDb": -21.65,
+  "centroid": 136,
+  "flatness": 0,
+  "bursts": 1,
+  "duration": 0.071
+ },
+ "drunkBed": {
+  "pre": 0.0943,
+  "rmsDb": -32.7,
+  "centroid": 117,
+  "flatness": 0,
+  "bursts": 2,
+  "duration": 4.83
+ },
+ "everyVehicle": {
+  "pre": 0.5433,
+  "rmsDb": -8.97,
+  "centroid": 1277,
+  "flatness": 0.18,
+  "bursts": 1,
+  "duration": 4.97
+ },
+ "explosion": {
+  "pre": 1.2392,
+  "rmsDb": -17.6,
+  "centroid": 262,
+  "flatness": 0.03,
+  "bursts": 1,
+  "duration": 1.038
+ },
+ "exposureSting": {
+  "pre": 0.3781,
+  "rmsDb": -22.13,
+  "centroid": 2253,
+  "flatness": 0.024,
+  "bursts": 3,
+  "duration": 0.213
+ },
+ "footstep": {
+  "pre": 0.2048,
+  "rmsDb": -23.51,
+  "centroid": 641,
+  "flatness": 0.026,
+  "bursts": 1,
+  "duration": 0.052
+ },
+ "footstep@3m": {
+  "pre": 0.1323,
+  "rmsDb": -27.6,
+  "centroid": 727,
+  "flatness": 0.029,
+  "bursts": 1,
+  "duration": 0.053
+ },
+ "footstep@giant": {
+  "pre": 0.8059,
+  "rmsDb": -19.26,
+  "centroid": 259,
+  "flatness": 0.03,
+  "bursts": 1,
+  "duration": 0.599
+ },
+ "footstep@human": {
+  "pre": 0.2048,
+  "rmsDb": -23.51,
+  "centroid": 641,
+  "flatness": 0.026,
+  "bursts": 1,
+  "duration": 0.052
+ },
+ "footstep@tiny": {
+  "pre": 0.2884,
+  "rmsDb": -23.01,
+  "centroid": 1199,
+  "flatness": 0.061,
+  "bursts": 1,
+  "duration": 0.029
+ },
+ "footstepGravel": {
+  "pre": 0.2702,
+  "rmsDb": -26.72,
+  "centroid": 1830,
+  "flatness": 0.224,
+  "bursts": 2,
+  "duration": 0.076
+ },
+ "footstepGravel@3m": {
+  "pre": 0.1802,
+  "rmsDb": -29.95,
+  "centroid": 1804,
+  "flatness": 0.224,
+  "bursts": 2,
+  "duration": 0.076
+ },
+ "footstepSneak@2m": {
+  "pre": 0.0541,
+  "rmsDb": -34.72,
+  "centroid": 690,
+  "flatness": 0.023,
+  "bursts": 1,
+  "duration": 0.051
+ },
+ "fridgeHum": {
+  "pre": 0.202,
+  "rmsDb": -18.12,
+  "centroid": 106,
+  "flatness": 0.002,
+  "bursts": 1,
+  "duration": 2.963
+ },
+ "grow": {
+  "pre": 0.3791,
+  "rmsDb": -25.2,
+  "centroid": 824,
+  "flatness": 0.102,
+  "bursts": 2,
+  "duration": 0.871
+ },
+ "growthShot": {
+  "pre": 0.2774,
+  "rmsDb": -23.09,
+  "centroid": 1650,
+  "flatness": 0.185,
+  "bursts": 2,
+  "duration": 0.674
+ },
+ "growthWearOff": {
+  "pre": 0.2821,
+  "rmsDb": -23.1,
+  "centroid": 1024,
+  "flatness": 0.114,
+  "bursts": 1,
+  "duration": 0.863
+ },
+ "gulp": {
+  "pre": 0.3743,
+  "rmsDb": -21.8,
+  "centroid": 293,
+  "flatness": 0.002,
+  "bursts": 2,
+  "duration": 0.208
+ },
+ "handbrake": {
+  "pre": 0.3294,
+  "rmsDb": -25.42,
+  "centroid": 1603,
+  "flatness": 0.026,
+  "bursts": 6,
+  "duration": 0.266
+ },
+ "heal": {
+  "pre": 0.2248,
+  "rmsDb": -22.74,
+  "centroid": 687,
+  "flatness": 0.013,
+  "bursts": 4,
+  "duration": 0.339
+ },
+ "heartbeat": {
+  "pre": 0.5512,
+  "rmsDb": -23,
+  "centroid": 101,
+  "flatness": 0.001,
+  "bursts": 2,
+  "duration": 0.341
+ },
+ "heartbeatLoop": {
+  "pre": 0.6224,
+  "rmsDb": -25.13,
+  "centroid": 107,
+  "flatness": 0.002,
+  "bursts": 22,
+  "duration": 5.975
+ },
+ "heliCrash": {
+  "pre": 1.2519,
+  "rmsDb": -20.04,
+  "centroid": 460,
+  "flatness": 0.024,
+  "bursts": 4,
+  "duration": 1.702
+ },
+ "heliLowRotor": {
+  "pre": 0.2619,
+  "rmsDb": -24.44,
+  "centroid": 1267,
+  "flatness": 0.061,
+  "bursts": 2,
+  "duration": 2.95
+ },
+ "heliRotor": {
+  "pre": 0.48,
+  "rmsDb": -20.82,
+  "centroid": 544,
+  "flatness": 0.134,
+  "bursts": 20,
+  "duration": 9.75
+ },
+ "hitmarker": {
+  "pre": 0.1065,
+  "rmsDb": -24.81,
+  "centroid": 2145,
+  "flatness": 0.026,
+  "bursts": 1,
+  "duration": 0.028
+ },
+ "horn": {
+  "pre": 0.4128,
+  "rmsDb": -20.49,
+  "centroid": 1390,
+  "flatness": 0,
+  "bursts": 1,
+  "duration": 0.419
+ },
+ "hurt": {
+  "pre": 0.3038,
+  "rmsDb": -23.14,
+  "centroid": 444,
+  "flatness": 0.04,
+  "bursts": 1,
+  "duration": 0.084
+ },
+ "ignitionOff": {
+  "pre": 0.2349,
+  "rmsDb": -26.03,
+  "centroid": 153,
+  "flatness": 0.003,
+  "bursts": 3,
+  "duration": 0.692
+ },
+ "ignitionOn": {
+  "pre": 0.1965,
+  "rmsDb": -27.24,
+  "centroid": 262,
+  "flatness": 0.047,
+  "bursts": 5,
+  "duration": 0.618
+ },
+ "impact": {
+  "pre": 0.1829,
+  "rmsDb": -33.21,
+  "centroid": 1877,
+  "flatness": 0.174,
+  "bursts": 1,
+  "duration": 0.102
+ },
+ "killcamIn": {
+  "pre": 0.5475,
+  "rmsDb": -22.44,
+  "centroid": 596,
+  "flatness": 0.109,
+  "bursts": 1,
+  "duration": 0.588
+ },
+ "killcamOut": {
+  "pre": 0.4982,
+  "rmsDb": -19.95,
+  "centroid": 1249,
+  "flatness": 0.155,
+  "bursts": 2,
+  "duration": 0.477
+ },
+ "knifeStickBody": {
+  "pre": 0.4532,
+  "rmsDb": -18.09,
+  "centroid": 286,
+  "flatness": 0.012,
+  "bursts": 1,
+  "duration": 0.047
+ },
+ "knifeStickWall": {
+  "pre": 0.6108,
+  "rmsDb": -23.22,
+  "centroid": 608,
+  "flatness": 0.006,
+  "bursts": 1,
+  "duration": 0.443
+ },
+ "knifeThrow": {
+  "pre": 0.2464,
+  "rmsDb": -26.97,
+  "centroid": 3926,
+  "flatness": 0.326,
+  "bursts": 1,
+  "duration": 0.313
+ },
+ "lampHum": {
+  "pre": 0.1634,
+  "rmsDb": -18.81,
+  "centroid": 128,
+  "flatness": 0,
+  "bursts": 1,
+  "duration": 2.971
+ },
+ "lighterFlick": {
+  "pre": 0.181,
+  "rmsDb": -32.69,
+  "centroid": 4580,
+  "flatness": 0.369,
+  "bursts": 3,
+  "duration": 0.221
+ },
+ "matchEnd": {
+  "pre": 0.7207,
+  "rmsDb": -12.71,
+  "centroid": 533,
+  "flatness": 0.013,
+  "bursts": 1,
+  "duration": 1.509
+ },
+ "motoEngine": {
+  "pre": 0.2935,
+  "rmsDb": -19.45,
+  "centroid": 1437,
+  "flatness": 0.148,
+  "bursts": 1,
+  "duration": 6.958
+ },
+ "neonBuzz": {
+  "pre": 0.2604,
+  "rmsDb": -24.34,
+  "centroid": 2221,
+  "flatness": 0.178,
+  "bursts": 1,
+  "duration": 2.967
+ },
+ "overshieldBreak": {
+  "pre": 0.503,
+  "rmsDb": -21.49,
+  "centroid": 3030,
+  "flatness": 0.029,
+  "bursts": 1,
+  "duration": 0.426
+ },
+ "overshieldGain": {
+  "pre": 0.3354,
+  "rmsDb": -21.3,
+  "centroid": 1481,
+  "flatness": 0.017,
+  "bursts": 1,
+  "duration": 0.693
+ },
+ "ownHeliCabin": {
+  "pre": 0.4795,
+  "rmsDb": -14.74,
+  "centroid": 94,
+  "flatness": 0.001,
+  "bursts": 1,
+  "duration": 3.964
+ },
+ "pickup": {
+  "pre": 0.1886,
+  "rmsDb": -24.97,
+  "centroid": 922,
+  "flatness": 0.002,
+  "bursts": 2,
+  "duration": 0.152
+ },
+ "pileup30": {
+  "pre": 4.4035,
+  "rmsDb": -12.65,
+  "centroid": 627,
+  "flatness": 0.068,
+  "bursts": 1,
+  "duration": 3.964
+ },
+ "purchaseDenied": {
+  "pre": 0.203,
+  "rmsDb": -25.1,
+  "centroid": 248,
+  "flatness": 0.006,
+  "bursts": 2,
+  "duration": 0.216
+ },
+ "purchaseOk": {
+  "pre": 0.6445,
+  "rmsDb": -21.05,
+  "centroid": 3019,
+  "flatness": 0.007,
+  "bursts": 2,
+  "duration": 0.862
+ },
+ "reload": {
+  "pre": 0.1842,
+  "rmsDb": -33.72,
+  "centroid": 1730,
+  "flatness": 0.045,
+  "bursts": 2,
+  "duration": 0.281
+ },
+ "reload@5m": {
+  "pre": 0.0547,
+  "rmsDb": -43.51,
+  "centroid": 1742,
+  "flatness": 0.038,
+  "bursts": 2,
+  "duration": 0.28
+ },
+ "shopBell": {
+  "pre": 0.5277,
+  "rmsDb": -22.59,
+  "centroid": 1891,
+  "flatness": 0.001,
+  "bursts": 1,
+  "duration": 1.395
+ },
+ "shotPistol": {
+  "pre": 0.4998,
+  "rmsDb": -24.67,
+  "centroid": 1701,
+  "flatness": 0.204,
+  "bursts": 1,
+  "duration": 0.094
+ },
+ "shotRifle": {
+  "pre": 0.6949,
+  "rmsDb": -21.98,
+  "centroid": 1265,
+  "flatness": 0.15,
+  "bursts": 1,
+  "duration": 0.183
+ },
+ "shotRocket": {
+  "pre": 0.3294,
+  "rmsDb": -26.03,
+  "centroid": 774,
+  "flatness": 0.123,
+  "bursts": 1,
+  "duration": 0.462
+ },
+ "shotSmg": {
+  "pre": 0.4013,
+  "rmsDb": -25.22,
+  "centroid": 3902,
+  "flatness": 0.386,
+  "bursts": 2,
+  "duration": 0.067
+ },
+ "shotSniper": {
+  "pre": 0.73,
+  "rmsDb": -17.48,
+  "centroid": 225,
+  "flatness": 0.022,
+  "bursts": 1,
+  "duration": 0.387
+ },
+ "sprintBoostEnd": {
+  "pre": 0.1346,
+  "rmsDb": -28,
+  "centroid": 1772,
+  "flatness": 0.233,
+  "bursts": 2,
+  "duration": 0.346
+ },
+ "sprintBoostStart": {
+  "pre": 0.2472,
+  "rmsDb": -24.32,
+  "centroid": 2888,
+  "flatness": 0.44,
+  "bursts": 1,
+  "duration": 0.397
+ },
+ "suspThump": {
+  "pre": 0.4749,
+  "rmsDb": -18.62,
+  "centroid": 153,
+  "flatness": 0.003,
+  "bursts": 1,
+  "duration": 0.156
+ },
+ "suspThump@hard": {
+  "pre": 0.6136,
+  "rmsDb": -17.13,
+  "centroid": 154,
+  "flatness": 0.003,
+  "bursts": 1,
+  "duration": 0.156
+ },
+ "suspThump@soft": {
+  "pre": 0.2988,
+  "rmsDb": -21.06,
+  "centroid": 143,
+  "flatness": 0.002,
+  "bursts": 1,
+  "duration": 0.146
+ },
+ "tripScuff": {
+  "pre": 0.1723,
+  "rmsDb": -32.64,
+  "centroid": 1475,
+  "flatness": 0.212,
+  "bursts": 3,
+  "duration": 0.446
+ },
+ "tyreRumble": {
+  "pre": 0.217,
+  "rmsDb": -29.14,
+  "centroid": 2125,
+  "flatness": 0.423,
+  "bursts": 5,
+  "duration": 3.947
+ },
+ "tyreSqueal": {
+  "pre": 0.1475,
+  "rmsDb": -28.93,
+  "centroid": 1917,
+  "flatness": 0.157,
+  "bursts": 1,
+  "duration": 3.95
+ },
+ "uiClick": {
+  "pre": 0.1573,
+  "rmsDb": -26.06,
+  "centroid": 2035,
+  "flatness": 0.103,
+  "bursts": 1,
+  "duration": 0.015
+ },
+ "uiEmpty": {
+  "pre": 0.2297,
+  "rmsDb": -28.53,
+  "centroid": 2837,
+  "flatness": 0.057,
+  "bursts": 1,
+  "duration": 0.099
+ },
+ "victory": {
+  "pre": 0.2686,
+  "rmsDb": -23.94,
+  "centroid": 874,
+  "flatness": 0.001,
+  "bursts": 7,
+  "duration": 1.102
+ },
+ "weaponClatter": {
+  "pre": 0.4216,
+  "rmsDb": -28.03,
+  "centroid": 1648,
+  "flatness": 0.011,
+  "bursts": 2,
+  "duration": 0.48
+ },
+ "weaponClatterHeavy": {
+  "pre": 0.5015,
+  "rmsDb": -25.05,
+  "centroid": 745,
+  "flatness": 0.006,
+  "bursts": 3,
+  "duration": 0.732
+ },
+ "weaponDrop": {
+  "pre": 0.2662,
+  "rmsDb": -29.12,
+  "centroid": 1681,
+  "flatness": 0.214,
+  "bursts": 2,
+  "duration": 0.21
+ },
+ "weaponPickup": {
+  "pre": 0.2182,
+  "rmsDb": -30.17,
+  "centroid": 1934,
+  "flatness": 0.086,
+  "bursts": 2,
+  "duration": 0.267
+ }
+}
