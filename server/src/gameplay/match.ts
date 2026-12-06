@@ -123,6 +123,9 @@ export class Match {
     p.queue.push(inp); if (p.queue.length > 10) p.queue.splice(0, p.queue.length - 10);
   }
 
+  /** The player's client restarted (page reload / reconnect): its input numbering starts again from 1, so forget where the old one had got to. */
+  rejoined(id: number) { const p = this.players.get(id); if (!p) return; p.lastSeq = 0; p.queue.length = 0; p.lastInput = { ...emptyInput(0), yaw: p.yaw, pitch: p.pitch }; }
+
   action(id: number, a: string, v = 0) {
     const p = this.players.get(id); if (!p || !p.alive || this.over) return;
     switch (a) {

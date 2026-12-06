@@ -54,7 +54,10 @@ jobs:
             smoke-*.json
           retention-days: 14
   mac-intel:
-    runs-on: macos-15-intel   # a real Intel machine, for the x64 build
+    # A real Intel machine for the x64 build - but GitHub's has no usable GPU, so WebGL will not start there and the
+    # launch test cannot pass. Kept for manual runs in case that changes.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15-intel
     continue-on-error: true
     timeout-minutes: 30
     steps:

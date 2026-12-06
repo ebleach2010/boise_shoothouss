@@ -45,7 +45,7 @@ export class Room {
     const m = this.members.find((x) => x.token === token && !x.bot); if (!m) return null;
     try { m.ws?.close(); } catch { /* ignore */ }
     m.ws = ws; m.connected = true; m.leftAt = 0; this.emptySince = 0;
-    const p = this.match?.players.get(m.id); if (p) p.connected = true;
+    const p = this.match?.players.get(m.id); if (p) { p.connected = true; this.match!.rejoined(m.id); }
     this.send(m, { t: 'joined', code: this.code, you: m.id, token: m.token });
     this.pushLobby();
     if (this.match && this.phase !== 'lobby') this.send(m, this.match.init(m.id, this.state().players));
