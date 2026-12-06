@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CONFIG, PLAYER_COLORS, WEAPONS, WEAPON_ORDER, PICKUP_KINDS } from '@dr/shared';
-import { hud, subscribe, getVersion, patch } from '../game/store';
+/**
+ * The screens (menu, lobby, HUD) and the shell around the systems' HUD panels. A build never edits this file: its
+ * panel registers itself (addPanel, game/system.ts) and is drawn here in the region it asked for.
+ */
+import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { CONFIG, PLAYER_COLORS, WEAPONS, WEAPON_ORDER, PICKUP_KINDS, type LobbyState } from '@dr/shared';
+import { hud, subscribe, getVersion, patch, watchSlices, slicesVersion, readSlices, type HudState } from '../game/store';
+import { hudPanels, type HudPanel, type HudSlot } from '../game/system';
 import { net } from '../network/net';
 import { settings, setSettings, Quality, IS_TOUCH } from '../config/settings';
+import { keyLabel } from '../config/controls';
 import { audio } from '../audio/Audio';
 import { game } from '../game/instance';
+import { perf } from '../game/perf';
 
 const useHud = () => { useSyncExternalStore(subscribe, getVersion); return hud; };
 const css = (c: number) => '#' + PLAYER_COLORS[c % PLAYER_COLORS.length].hex.toString(16).padStart(6, '0');
@@ -30,9 +37,9 @@ function Menu({ panel, setPanel }: { panel: string; setPanel: (p: '' | 'settings
   const h = useHud(); const [name, setName] = useState(settings.name); const [code, setCode] = useState('');
   const go = (fn: () => void) => { audio.unlock(); audio.click(); setSettings({ name }); patch({ error: '' }); net.connect(); fn(); };
   return (
-    <div className="screen menu">
+    <div className={'screen menu' + (h.gfx ? ' nogfx-screen' : '')}>
       <div className="title"><span className="t1">DOWNTOWN</span><span className="t2">RAMPAGE</span><span className="t3">Boise, Idaho · after dark · six inches tall</span></div>
-      <div className="card menu-card">
+      {h.gfx ? <NoGraphics why={h.gfx} /> : <div className="card menu-card">
         <input className="inp" placeholder="Your name" maxLength={14} value={name} onChange={(e) => setName(e.target.value)} />
         {panel !== 'join' ? (
           <>
@@ -49,8 +56,22 @@ function Menu({ panel, setPanel }: { panel: string; setPanel: (p: '' | 'settings
         )}
         {h.error && <div className="err">{h.error}</div>}
         {h.net === 'connecting' && <div className="dim">Connecting…</div>}
-      </div>
+      </div>}
       <div className="foot">Map data © OpenStreetMap contributors · building footprints © Microsoft · via Overture Maps Foundation</div>
+    </div>
+  );
+}
+
+/** The browser gave us no WebGL (Game.gfxError). Without it there is no game, so the menu says so instead of offering a lobby. */
+function NoGraphics({ why }: { why: string }) {
+  return (
+    <div className="card nogfx" data-testid="nogfx">
+      <h2>THE GRAPHICS REFUSED TO START</h2>
+      <p>Your browser would not hand over 3D graphics (WebGL), so there is nothing to draw downtown with. No lobby until that works.</p>
+      <h3>Try this, in order</h3>
+      <ol><li>Turn on <b>hardware acceleration</b> in the browser's settings, then restart the browser.</li><li>Update the browser.</li><li>Update the graphics driver.</li><li>Still nothing? Use another browser or another device.</li></ol>
+      <p className="dim">The browser said: {why}</p>
+      <button className="btn primary" onClick={() => location.reload()}>TRY AGAIN</button>
     </div>
   );
 }
@@ -58,6 +79,7 @@ function Menu({ panel, setPanel }: { panel: string; setPanel: (p: '' | 'settings
 function Lobby() {
   const h = useHud(); const l = h.lobby; const [copied, setCopied] = useState(false); if (!l) return null;
   const me = l.players.find((p) => p.id === h.you); const host = l.host === h.you;
+  const need = l.scene ? CONFIG.scenes.minPlayers : 2; // a debug scene may run with the host alone; the server has the last word
   const copy = async () => { try { await navigator.clipboard.writeText(l.code); } catch { const t = document.createElement('textarea'); t.value = l.code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } setCopied(true); setTimeout(() => setCopied(false), 1500); };
   return (
     <div className="screen lobby">
@@ -78,16 +100,30 @@ function Lobby() {
         <div className="colors">{PLAYER_COLORS.map((c, i) => { const taken = l.players.some((p) => p.color === i && p.id !== h.you); return <button key={i} className={'cbtn' + (me?.color === i ? ' sel' : '')} disabled={taken} style={{ background: css(i), opacity: taken ? 0.2 : 1 }} onClick={() => net.send({ t: 'color', c: i })} aria-label={c.name} />; })}</div>
         <div className="row">
           <button className={'btn' + (me?.ready ? ' active' : '')} onClick={() => net.send({ t: 'ready', v: !me?.ready })}>{me?.ready ? 'READY ✓' : 'READY UP'}</button>
-          {host && <button className="btn primary" disabled={l.players.length < 2} onClick={() => { audio.unlock(); net.send({ t: 'start' }); }}>START GAME</button>}
+          {host && <button className="btn primary" disabled={l.players.length < need} onClick={() => { audio.unlock(); net.send({ t: 'start' }); }}>START GAME</button>}
         </div>
-        {host && l.players.length < 2 && <div className="dim">Share the code — you need at least 2 players to start.</div>}
+        {host && !l.scene && l.players.length < 2 && <div className="dim">Share the code — you need at least 2 players to start.</div>}
         {!host && <div className="dim">Waiting for the host to start…</div>}
         {host && l.allowBots && <div className="row"><button className="btn small" disabled={l.players.length >= 4} onClick={() => net.send({ t: 'bot', add: true })}>+ TEST BOT</button><button className="btn small" disabled={!l.players.some((p) => p.bot)} onClick={() => net.send({ t: 'bot', add: false })}>− BOT</button></div>}
+        <ScenePick l={l} host={host} />
         {h.error && <div className="err">{h.error}</div>}
         <button className="btn small ghost" onClick={() => { net.leave(); patch({ screen: 'menu', lobby: null }); }}>LEAVE</button>
       </div>
     </div>
   );
+}
+
+/**
+ * Debug scenes (shared/src/scenes.ts). Only a server started with ALLOW_SCENES=1 puts `scenes` in the lobby state, so
+ * on any other server this draws nothing. The host picks; the server answers with the lobby state, and that is what
+ * is shown as picked. Everybody else just reads which scene is coming.
+ */
+function ScenePick({ l, host }: { l: LobbyState; host: boolean }) {
+  if (!l.scenes?.length) return null;
+  const name = (id: string) => id.replace(/-/g, ' ').toUpperCase();
+  if (!host) return l.scene ? <div className="dim" data-testid="scene">DEBUG SCENE: {name(l.scene)}</div> : null;
+  const pick = (id: string, label: string) => <button key={id} className={'btn small' + ((l.scene ?? '') === id ? ' active' : '')} data-scene={id} onClick={() => net.send({ t: 'scene', id })}>{label}</button>;
+  return <div className="scenepick" data-testid="scenes"><div className="dim">DEBUG SCENE</div><div className="row">{pick('', 'NORMAL MATCH')}{l.scenes.map((id) => pick(id, name(id)))}</div></div>;
 }
 
 function Settings({ close }: { close: () => void }) {
@@ -102,6 +138,7 @@ function Settings({ close }: { close: () => void }) {
       {slider('Master volume', 'master')}{slider('Effects', 'sfx')}{slider('Engines', 'engine')}{slider('Ambience', 'ambience')}{slider('Look sensitivity', 'sensitivity', 3)}
       <label className="srow"><span>Invert Y</span><input type="checkbox" checked={settings.invertY} onChange={(e) => set({ invertY: e.target.checked })} /></label>
       <label className="srow"><span>Show performance stats</span><input type="checkbox" checked={settings.showStats} onChange={(e) => set({ showStats: e.target.checked })} /></label>
+      <label className="srow"><span>Debug overlay{!IS_TOUCH && ` [${keyLabel('debug')}]`}</span><input type="checkbox" checked={hud.debug} onChange={(e) => { patch({ debug: e.target.checked }); force((n) => n + 1); }} /></label>
       <button className="btn primary" onClick={close}>DONE</button>
     </div></div>
   );
@@ -139,6 +176,73 @@ function Minimap() {
   return <canvas ref={ref} className="minimap" width={150} height={150} />;
 }
 
+/** A panel that throws while drawing is logged and left out; the rest of the HUD stays (what a system's hooks get, too). */
+class PanelGuard extends Component<{ id: string; children: ReactNode }, { dead: boolean }> {
+  state = { dead: false };
+  static getDerivedStateFromError() { return { dead: true }; }
+  componentDidCatch(e: unknown) { console.error(`[panel ${this.props.id}] threw while drawing; left out until the page is reloaded:`, e); }
+  render() { return this.state.dead ? null : this.props.children; }
+}
+/** One registered panel. It is handed the HUD fields it reads (HudPanel.reads) and drawn again only when one of them changed. */
+function PanelHost({ p }: { p: HudPanel }) {
+  const watch = useCallback((f: () => void) => watchSlices(p.reads, f), [p]);
+  const v = useSyncExternalStore(watch, () => slicesVersion(p.reads));
+  const fields = useMemo(() => readSlices(p.reads), [v, p]);
+  return <p.view hud={fields} />;
+}
+/**
+ * One region of the HUD with the panels registered for it, in CLIENT_SYSTEMS order. Where each region is and how it
+ * fills is written at HudSlot (game/system.ts) and laid out in styles.css (.region-*). It does not follow the 12 Hz
+ * HUD refresh: only a panel whose own fields changed is drawn again.
+ */
+const Region = memo(function Region({ slot }: { slot: HudSlot }) {
+  const ps = hudPanels(slot); if (!ps.length) return null;
+  return <div className={'region region-' + slot}>{ps.map((p) => <PanelGuard key={p.id} id={p.id}><PanelHost p={p} /></PanelGuard>)}</div>;
+});
+
+const statsLine = (h: HudState) => `${h.fps} FPS · p95 ${h.frameP95.toFixed(1)} ms · ${h.draws} draws · ${(h.tris / 1000).toFixed(0)}k tris · ${h.chunks} chunks${h.mem ? ` · ${h.mem} MB` : ''} · ${h.ping} ms`;
+const debugCell = (v: unknown) => { const t = typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(3)) : typeof v === 'string' ? v : JSON.stringify(v) ?? String(v); return t.length > 72 ? t.slice(0, 71) + '…' : t; };
+/**
+ * The debug overlay (the `debug` row of the controls table, or the settings panel): the newest frames as a graph, the
+ * numbers behind it, and one table row per field the systems report in their `debug` hook.
+ * Graph: one 2 px column per frame, newest on the right. The tall bar is the time since the frame before (green up to
+ * 16.7 ms, yellow up to 33.4, red above), the blue part is what the game's own frame function used. The scale is
+ * printed in the corner: it doubles from 33.4 ms until nine frames in ten fit, so one hitch is a bar cut off at the top
+ * and does not flatten the rest. The two lines are 16.7 and 33.4 ms.
+ */
+function DebugOverlay() {
+  const h = useHud(); const ref = useRef<HTMLCanvasElement>(null); const [rows, setRows] = useState<[string, string][]>([]);
+  useEffect(() => {
+    const fr = new Float32Array(150), cpu = new Float32Array(150), sorted = new Float32Array(150);
+    const tick = () => {
+      const c = ref.current; if (!c) return; const g = c.getContext('2d')!; const W = c.width, H = c.height; const n = perf.recent(fr, cpu);
+      sorted.set(fr); const p90 = n ? sorted.subarray(0, n).sort()[Math.floor(n * 0.9)] : 0; let top = 33.4; while (p90 > top) top *= 2;
+      g.clearRect(0, 0, W, H);
+      for (let i = 0; i < n; i++) {
+        const x = W - (n - i) * 2, f = Math.min(H, (fr[i] / top) * H), u = Math.min(H, (cpu[i] / top) * H);
+        g.fillStyle = fr[i] > 33.4 ? '#ff4d5e' : fr[i] > 16.7 ? '#f2b705' : '#4fe07a'; g.fillRect(x, H - f, 2, f);
+        g.fillStyle = '#3d9bff'; g.fillRect(x, H - u, 2, u);
+      }
+      g.fillStyle = 'rgba(255, 255, 255, 0.4)'; for (const ms of [16.7, 33.4]) g.fillRect(0, Math.round(H - (ms / top) * H), W, 1);
+      g.fillStyle = '#fff'; g.font = '10px ui-monospace, monospace'; g.fillText(`${top.toFixed(0)} ms`, 3, 10);
+      const sys = game.systems; const off = sys.disabled();
+      setRows([['pos', `${game.me.x.toFixed(1)}, ${game.me.z.toFixed(1)} · ${game.me.h.toFixed(3)} m tall`], ['systems', sys.ids().join(' ') || 'none'], ...(off.length ? [['switched off', off.join(' ')] as [string, string]] : []),
+        ...Object.entries(game.debugRows()).map(([k, v]): [string, string] => [k, debugCell(v)])]);
+    };
+    tick(); const id = setInterval(tick, 250); return () => clearInterval(id);
+  }, []);
+  const p = perf.stats(120);
+  return (
+    <div className="debug" data-testid="debug">
+      <canvas ref={ref} width={300} height={56} />
+      <div>{statsLine(h)}</div>
+      <div>frame ms: avg {p.frameMs.avg.toFixed(1)} · p50 {p.frameMs.p50.toFixed(1)} · p99 {p.frameMs.p99.toFixed(1)} · max {p.frameMs.max.toFixed(0)}</div>
+      <div>game ms: avg {p.cpuMs.avg.toFixed(1)} · p95 {p.cpuMs.p95.toFixed(1)} · over 16.7: {(p.over16 * 100).toFixed(0)}% · 33.4: {(p.over33 * 100).toFixed(0)}%</div>
+      <table><tbody>{rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+    </div>
+  );
+}
+
 function Hud({ openSettings }: { openSettings: () => void }) {
   const h = useHud(); const now = performance.now(); const w = WEAPONS[WEAPON_ORDER[h.weapon]];
   const pct = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100));
@@ -164,28 +268,32 @@ function Hud({ openSettings }: { openSettings: () => void }) {
         <div className="mmark win" style={{ bottom: '100%' }}><span>WIN {h.winHeight.toFixed(0)}m</span></div>
         <div className="mmark me" style={{ bottom: logPos(h.height) * 100 + '%' }}><span>YOU</span></div>
       </div>
-      <div className="feed">{h.feed.map((f) => <div key={f.id} className="fitem"><b style={{ color: f.color }}>{f.text}</b>{f.sub && <div className="fsub">{f.sub}</div>}</div>)}</div>
+      <div className="feed"><Region slot="top" /><Region slot="right" />{h.feed.map((f) => <div key={f.id} className="fitem"><b style={{ color: f.color }}>{f.text}</b>{f.sub && <div className="fsub">{f.sub}</div>}</div>)}</div>
       {h.banner && now - h.bannerAt < 3200 && <div className="banner">{h.banner}</div>}
       {!h.alive && !h.victory && <div className="respawn">RESPAWNING IN {h.respawnIn.toFixed(1)}</div>}
       {h.protectedNow && h.alive && <div className="prot">SPAWN PROTECTION</div>}
       <div className="bl">
         <div className="hpbar"><div className="hpfill" style={{ width: pct + '%', background: pct > 50 ? '#4fe07a' : pct > 25 ? '#ffb23d' : '#ff4d5e' }} /><span>{Math.ceil(h.hp)} / {h.maxHp}</span></div>
         {h.healthPacks > 0 && <div className="chip">✚ × {h.healthPacks} {!IS_TOUCH && <em>[H]</em>}</div>}
+        <Region slot="left" />
       </div>
       {!h.inVehicle ? (
         <div className="br">
           <div className="wname">{w.name}{h.flash && <span className="flash-on"> ◉ LIGHT ON · 2× DMG BOTH WAYS</span>}</div>
           <div className="ammo">{w.kind === 'melee' ? '∞' : WEAPON_ORDER[h.weapon] === 'grenade' ? h.grenades : <>{h.mag}<small> / {h.reserve}</small></>}{h.reloading && <span className="rel"> RELOADING</span>}</div>
           <div className="slots">{WEAPON_ORDER.map((id, i) => { const own = id === 'grenade' ? h.grenades > 0 : !!(h.inv & (1 << i)); return <span key={id} className={'slot' + (own ? ' own' : '') + (i === h.weapon ? ' cur' : '')}>{i + 1}<small>{WEAPONS[id].name.split(' ')[0]}</small></span>; })}</div>
+          <Region slot="bottom" />
         </div>
       ) : (
         <div className="br drive">
           <div className="speed">{h.speedMph.toFixed(h.speedMph < 10 ? 1 : 0)}<small> MPH</small></div>
           <div className="thr"><div style={{ width: Math.abs(h.throttle) * 100 + '%', background: h.throttle < 0 ? '#ff4d5e' : '#f2b705' }} /></div>
           <div className="row"><span className={'tag ' + (h.engine ? 'ok' : 'bad')}>ENGINE {h.engine ? 'ON' : 'OFF'}{!IS_TOUCH && ' [X]'}</span><span className={'tag ' + (h.lights ? 'warn' : 'wait')}>HEADLIGHTS {h.lights ? 'ON' : 'OFF'}{!IS_TOUCH && ' [L]'}</span></div>
+          <Region slot="bottom" />
         </div>
       )}
       {!h.victory && <div className="prompts">
+        <Region slot="center" />
         {h.canEnter && <div className="prompt">{IS_TOUCH ? '' : '[E] '}ENTER TAXI</div>}
         {h.tooBig && <div className="prompt bad">TOO BIG TO FIT IN THE TAXI</div>}
         {h.inVehicle && !IS_TOUCH && <div className="prompt dim">[E] EXIT</div>}
@@ -194,12 +302,14 @@ function Hud({ openSettings }: { openSettings: () => void }) {
         {h.cover && <div className="prompt">IN COVER{h.peek ? ' · PEEKING (EXPOSED)' : ' · move past the corner to peek'}</div>}
         {h.rampageOk && !h.inVehicle && <div className={'prompt ' + (h.rampage ? 'rampage' : '')}>{IS_TOUCH ? '' : '[G] '}RAMPAGE {h.rampage ? 'ON' : 'OFF'}{h.rampageHint && ' · ' + h.rampageHint}</div>}
       </div>}
+      <Region slot="full" />
       {(scores || h.victory) && (
         <div className={"scores" + (h.victory ? " top" : "")}><table><thead><tr><th>PLAYER</th><th>KILLS</th><th>DEATHS</th><th>HEIGHT</th></tr></thead><tbody>
           {[...h.scores].sort((a, b) => b.height - a.height || b.kills - a.kills).map((r) => <tr key={r.id} className={r.connected ? '' : 'off'}><td><span className="swatch" style={{ background: css(r.color) }} />{r.name}{!r.connected && ' (disconnected)'}</td><td>{r.kills}</td><td>{r.deaths}</td><td>{fmtH(r.height)}</td></tr>)}
         </tbody></table></div>
       )}
-      {settings.showStats && <div className="stats">{h.fps} FPS · p95 {h.frameP95.toFixed(1)} ms · {h.draws} draws · {(h.tris / 1000).toFixed(0)}k tris · {h.chunks} chunks{h.mem ? ` · ${h.mem} MB` : ''} · {h.ping} ms</div>}
+      {settings.showStats && <div className="stats">{statsLine(h)}</div>}
+      {h.debug && <DebugOverlay />}
       <button className="gear" onClick={openSettings}>⚙</button>
       {!IS_TOUCH && !h.pointerLocked && !h.victory && <div className="clickhint">CLICK TO CAPTURE THE MOUSE · TAB = SCORES</div>}
       {h.victory && <Victory />}

@@ -11,6 +11,12 @@ export class Perf {
   /** frameMs: time since the previous frame; cpuMs: time spent in the game's frame function including submitting the draw calls */
   frame(frameMs: number, cpuMs: number) { if (!(frameMs > 0)) return; this.frame_[this.i] = frameMs; this.cpu_[this.i] = cpuMs; this.i = (this.i + 1) % N; if (this.n < N) this.n++; }
   reset() { this.n = 0; this.i = 0; }
+  /** Copies the newest frames, oldest first, into `frame` and `cpu` (as many as fit in `frame`) and returns how many: the debug overlay's graph. */
+  recent(frame: Float32Array, cpu: Float32Array): number {
+    const n = Math.min(this.n, frame.length);
+    for (let k = 0; k < n; k++) { const j = (this.i - n + k + N * 2) % N; frame[k] = this.frame_[j]; cpu[k] = this.cpu_[j]; }
+    return n;
+  }
   /** statistics over the last `lastN` frames (default: everything recorded since reset) */
   stats(lastN = this.n): PerfStats {
     const n = Math.min(this.n, Math.max(0, lastN)); const f: number[] = [], c: number[] = [];
