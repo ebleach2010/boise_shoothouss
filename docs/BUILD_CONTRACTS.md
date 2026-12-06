@@ -25,9 +25,10 @@ shared/src/
   physics/chassis.ts   B3  ChassisState/Def, packChassis, driveInput live; chassisDef, makeChassis, stepChassis, seatPosition, wheelTelemetry stubs
   physics/heli.ts      B4  HeliState/Def, packHeli, heliInput live; heliDef, makeHeli, stepHeli, turretAim stubs
   physics/item.ts      B5  ItemBody/Def/Hit, itemDef live; stepItem, throwVelocity, itemStrike stubs
-  lighting/lights.ts   B1  StaticLight, DynLight, lightFalloff live; generateStaticLights, collectDynamicLights stubs
-  lighting/field.ts    B1  LightField class (tile, sample, bake, invalidate stubs)
-  lighting/illum.ts    B1  luminance, heightFade, seeThreshold, quantIllum, exposureTicks live; ray-casting functions stubs
+  lighting/lights.ts   B1  LIVE: StaticLight, DynLight, lightFalloff, generateStaticLights, collectDynamicLights (venue signs wait on B6's generateVenues)
+  lighting/field.ts    B1  LIVE: LightField (tile, sample, peek, bake, invalidate); cache cap is per LOD (light.field.maxTiles is an array)
+  lighting/illum.ts    B1  LIVE: luminance, heightFade, seeThreshold, quantIllum, exposureTicks, illuminationAt, actorIllumination, beamHits, canSeeTarget, canSeeMarker
+  lighting/plan.ts     B1  internal: plan segment-crossing test shared by lights.ts and field.ts (not re-exported)
   venues.ts            B6  Venue, offersAt, venueOpen live; generateVenues, venueInReach stubs
   interact.ts          B3  reachFor live; pickInteraction, deployPose stubs
   scenes.ts            I   SceneDef, SceneStep (command / held input / act / fire / expect), SCENE_IDS live; buildProvingGround, sceneDef stubs (S5)

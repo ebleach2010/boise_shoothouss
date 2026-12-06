@@ -229,17 +229,23 @@ export const CONFIG = {
       cells: [40, 20, 10],     // cells per tile side for LOD 0 / 1 / 2 (1 m, 2 m, 4 m cells); the server only uses LOD 0
       maxLum: 2,               // linear luminance that maps to byte 255
       sampleY: 0.1,            // height of the ground sample the bake rays aim at (m)
+      coarseY: 1.6,            // at LOD 1 and 2 the shadow ray of an outdoor lamp onto open ground ends at this height instead: over parked cars (1.45 m), which are smaller than a coarse cell and would otherwise smear into 4 to 8 m blotches
       serverMsPerTick: 1.0,    // PREFETCH budgets in milliseconds. The caller (outside shared/) times its own bake calls and converts to a ray count
       clientMsPerFrame: 2.0,   // for LightField.bake; a sample never waits for a budget: it bakes just the corner samples it reads (field.ts)
       rayCostUs: 7,            // first estimate of one World.lineOfSight on Boise (measured 7.07 us), used until the caller has its own measurement
       lodDist: [120, 400],     // camera distance at which the client switches to LOD 1 / LOD 2
-      maxTiles: 1500,          // LRU cap of baked tiles per LightField
+      maxTiles: [1500, 1500, 5400], // LRU cap of baked tiles per LightField and LOD. One LightField.bake request holds at most 8 fewer (field.ts); two requests of one LOD whose tiles together exceed its cap evict each other, so callers size their radii to it. LOD 2 holds the whole map (5,244 tiles)
       bounce: 0.15,            // cheap one-tap blur added as fake bounce light (0 = off)
     },
-    street: { classes: ['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street'], spacing: 34, setback: 1.2, minGap: 12,
-              height: 7.5, range: 17, power: 1.0, color: [1.0, 0.82, 0.55] as [number, number, number] },
-    door: { height: 2.6, out: 1.5, every: 4, range: 9, power: 0.7, color: [1.0, 0.9, 0.75] as [number, number, number] }, // pool outside each door, and one per `every` m of the door wall
+    street: { classes: ['motorway', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'pedestrian'], spacing: 34, setback: 1.2, minGap: 12,
+              height: 7.5, range: 20, power: 0.8, color: [1.0, 0.82, 0.55] as [number, number, number],
+              spacingMult: { primary: 0.7, secondary: 0.85, residential: 1.8, unclassified: 1.8, living_street: 1.8 } as Record<string, number>, // x spacing per road class (absent = 1): the widest roads need their lamps closer, side streets are lit more thinly than the core
+              carriageway: ['motorway', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service', 'unknown', 'track'] }, // road classes vehicles drive on: no lamp post or wall fixture stands in one
+    door: { height: 2.6, out: 1.5, every: 4, range: 9, power: 0.7, color: [1.0, 0.9, 0.75] as [number, number, number], // pool outside each door; a building lit tonight also gets one per `every` m of its door walls (the shopfront)
+            front: 0.4,        // power of a shopfront lamp as a share of the door pool's
+            frontReach: 15 },  // a door wall gets no shopfront row if, straight out from the door within this distance, a carriageway without lamps (a service lane, a car park aisle) comes before any lamp-lit road: that side is the back
     interior: { drop: 0.4, range: 12, power: 0.8, color: [1.0, 0.86, 0.66] as [number, number, number],              // lamp `drop` m under the ceiling
+                grid: 10, gridPower: 0.75, gridInset: 1,   // a lit building also gets a ceiling lamp per `grid` m of floor, at gridPower x power, at least gridInset m from its walls: a big hall is lit wall to wall, not by four pools
                 litFrac: { restaurant: 1, retail: 1, hotel: 1, garage: 0.6, civic: 0.2, office: 0.35, industrial: 0.2 } as Record<string, number> }, // share of buildings of a category lit tonight (seeded)
     venue: {                   // warm pool at the door of every staffed venue (always lit)
       bar: { range: 12, power: 0.9, color: [1.0, 0.35, 0.3] as [number, number, number] },

@@ -100,3 +100,37 @@ towards PARTIAL, MISSING and BROKEN.
 
 Engine verdict: keep the TypeScript stack in an Electron shell. The physics choice differs from the judge's and is
 explained, with the test that would reverse it, at the end of AUDIT.md.
+
+## Build 1, shared half: the light model (2026-12-06)
+
+Not in the game yet. `shared/src/lighting` now computes where the night is lit, and nothing in the server or client calls
+it. This is the model both sides will use, so that what looks lit on screen is what the server counts as lit.
+
+- **The lamps are invented.** The map has no streetlight data. `generateStaticLights` places 11,140 lights from the
+  map's roads, doors and building categories with a seeded generator: 2,553 street lamps, 1,472 door lights, 2,117
+  shopfront lamps on 340 buildings, 4,998 interior lamps in the 475 buildings that are "lit tonight". They follow real
+  streets and real building outlines; their positions are not a survey of Boise's lighting.
+- **Walls block light.** Each 40 m tile of ground is baked by ray casts against the same building outlines, interior
+  walls and parked cars the game collides with. Pictures of the baked result, straight from the data, are in
+  `docs/media/build-1/` (`npx tsx tools/lighting/render.ts`).
+- **How dark is dark** (within 800 m of the centre, one sample per square metre; "unseen" means below the level at
+  which a player standing there would count as visible by light alone):
+
+| Ground | Bright | Dim | Dark | Unseen |
+|---|---|---|---|---|
+| Main streets | 44.8 % | 47.0 % | 8.2 % | 23.4 % |
+| Residential streets | 24.0 % | 31.0 % | 45.0 % | 56.7 % |
+| Service lanes (alleys) | 3.5 % | 12.9 % | 83.6 % | 90.2 % |
+| Back lots, 10 m from any road | 2.2 % | 5.7 % | 92.1 % | 95.5 % |
+| Floors of enterable buildings | 49.5 % | 7.4 % | 43.1 % | 45.1 % |
+
+- **Cost** (`npm run bench:lighting`, dev container under load): one lighting query 1.4 to 18.6 µs depending on how many
+  moving lights are in range; one exposure pass for four armed players with flashlights 0.27 ms; baking everything
+  within 300 m of downtown takes 809,286 rays, about 5 s in one go or 195 s spread at 1 ms per server tick. A query on
+  ground that is not baked yet bakes just the four corners it needs (average 83 µs, worst seen 7 ms).
+- **Checked by:** 105 tests (same bytes whatever order tiles are baked in; no light through walls or interior
+  partitions on the real map; every street lamp's foot is bright), two adversarial reviewers who found 14 problems (all
+  fixed), and a mutation run in which 54 of 55 deliberate bugs made a test fail (the survivor only reorders a sum).
+- **Known limits:** retail floors in lit buildings are still 11 % dark (shelf shadows, thin back rooms); the cost of a
+  downtown tile went up 83 % with the reviewers' extra lamps and has not been optimised; every lighting ray allocates a
+  little garbage in `World.rayBox`.

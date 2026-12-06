@@ -1,7 +1,7 @@
 /**
- * Shared lighting and exposure model (D7). Live and tested: lightFalloff, luminance, heightFade, seeThreshold,
- * quantIllum, exposureTicks. Contract only (throw 'not implemented: <name>' until Build 1): generateStaticLights,
- * collectDynamicLights, LightField, and every function that casts rays.
+ * Shared lighting and exposure model (D7), live since Build 1: the lights (lights.ts), the baked ground light
+ * (field.ts), illumination and who sees whom (illum.ts). Server and client run this same code on the same map and
+ * world seed, so the picture and the visibility rules cannot disagree.
  */
 export * from './lights';
 export * from './field';

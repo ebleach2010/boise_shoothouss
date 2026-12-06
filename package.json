@@ -25,6 +25,7 @@
     "desktop:pack": "npm --prefix desktop run pack --",
     "desktop:smoke": "npm --prefix desktop run smoke --",
     "bench:sim": "tsx tools/bench/sim.ts",
+    "bench:lighting": "tsx tools/bench/lighting.ts",
     "bench:graphics": "node tools/bench/graphics.mjs",
     "capture": "node tools/capture/capture.mjs",
     "capture:interactions": "node tools/capture/interactions.mjs"
