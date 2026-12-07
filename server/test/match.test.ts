@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { CONFIG, WEAPONS, WEAPON_ORDER, heightForKills, winHeight, killsToWin, playerRadius, F, audibleRadiusForSpeed } from '@dr/shared';
 import { Match } from '../src/gameplay/match';
 import { arena, world, roster, aim, run, eliminate, setSize, emptyInput } from './helpers';
@@ -160,6 +160,10 @@ describe('giant vs tiny', () => {
 });
 
 describe('vehicles', () => {
+  // the v1 taxi (stepVehicle): every switch off here; the chassis has its own tests (vehicles.test.ts)
+  const features = { ...CONFIG.features };
+  beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+  afterEach(() => { Object.assign(CONFIG.features, features); });
   it('analog throttle: a crawl is slow, full throttle approaches 120 mph, engine off kills propulsion', () => {
     const m = new Match(world(), roster(2)); const p = m.players.get(0)!; const v = m.vehicles[p.vehicle];
     let seq = 1; const drive = (th: number, secs: number) => { for (let i = 0; i < secs * 30; i++) { m.queueInput(0, { ...emptyInput(seq++), throttle: th }); m.tick(); } };

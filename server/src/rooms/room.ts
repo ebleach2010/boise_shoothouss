@@ -147,6 +147,7 @@ export class Room {
         const inp: InputCmd = {
           seq: finite(msg.s) | 0, mx: clamp(finite(msg.mx), -1, 1), my: clamp(finite(msg.my), -1, 1), yaw: finite(msg.yw) % (Math.PI * 2), pitch: clamp(finite(msg.pt), -1.5, 1.5),
           sneak: !!(b & B.sneak), cover: !!(b & B.cover), rampage: !!(b & B.rampage), brake: !!(b & B.brake), throttle: clamp(finite(msg.th), -1, 1), steer: clamp(finite(msg.st), -1, 1),
+          sprint: !!(b & B.sprint), roll: !!(b & B.roll), // v2 (Build 2): only stepPlayer2 reads them; the v1 step ignores both
         };
         this.match.queueInput(m.id, inp); break;
       }

@@ -7,8 +7,8 @@
  * same commit and say in the commit message what changed and why. To print the current values:
  *   GOLDEN_PRINT=1 npx vitest run server/test/golden.test.ts
  */
-import { describe, it, expect } from 'vitest';
-import { emptyInput, LobbyPlayer } from '@dr/shared';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { CONFIG, emptyInput, LobbyPlayer } from '@dr/shared';
 import { Match } from '../src/gameplay/match';
 import { world, arena } from './helpers';
 
@@ -59,4 +59,19 @@ describe('golden traces (behaviour must not drift during refactors)', () => {
   });
 });
 
-const GOLDEN = { A: 'f2f0faff', B: 'aa8e11c5', C: 'ab3bccf5' };
+describe('golden traces with every switch off: the v1 game is still there, byte for byte', () => {
+  const features = { ...CONFIG.features };
+  beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+  afterEach(() => { Object.assign(CONFIG.features, features); });
+  it('A, B and C hash as before any build switched on (the registered systems of the builds do nothing while their switch is off)', () => {
+    check('A0', drive(arena(4).m, 1800, 1234), GOLDEN_OFF.A);
+    check('B0', drive(arena(4).m, 1800, 4321, { grow: true }), GOLDEN_OFF.B);
+    check('C0', drive(new Match(world(), roster(4, 2), { seed: 2024 }), 3000, 777), GOLDEN_OFF.C);
+  });
+});
+
+// The switches as the tree has them. move2 on (Build 2): characters accelerate (stepPlayer2) instead of v1's instant
+// speed (A e1c35271, B 1af39004, C 7184f0ef). chassis on (Build 3): taxis are rigid bodies (VSnap.y q sa, VF.grounded)
+// and a driven taxi in C crashes into another (vhit, CAUSE.crash damage).
+const GOLDEN = { A: '280efc69', B: '947996b8', C: '91564489' };
+const GOLDEN_OFF = { A: 'f2f0faff', B: 'aa8e11c5', C: 'ab3bccf5' }; // every switch off: the v1 prototype (+ rejoin fix 485495b)

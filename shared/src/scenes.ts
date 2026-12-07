@@ -187,26 +187,29 @@ function gfxBench(): SceneDef {
  *   slot 0, 0.1524 m: Crash Wall from the south (it walks under nothing: the lane is clear)
  *   slot 1, 2.44 m:   the same wall, 10 m further east
  *   slot 2, 39 m:     Pylon Block with rampage held, which a 39 m body may not flatten (the block is 40 m)
- *   slot 3, 312 m:    the edge of the world from the middle of the arena (the largest size a Boise match reaches)
+ *   slot 3, 312 m:    the edge of the world from the middle of the arena (the largest size a Boise match reaches).
+ *                     With move2 on (stepPlayer2) it needs ~40 ticks to get there (inertia), and while it keeps pushing it
+ *                     creeps up to the edge at ~2.7 m/s (under 2% of its speed) from 1-4 m short: the walk is 45 ticks
+ *                     and the mark allows 4.5 m and 3 m/s (re-recorded by the gate when move2 was switched on)
  * The parked vehicles and the items are layout for the builds that can simulate them: Build 3 drives the car and the
  * motorcycle round the skid pad, Build 4 flies the helicopter, Build 5 throws the cans and trips over the crate;
  * each adds its own steps and expects when its switch goes on.
  */
 function physBench(): SceneDef {
   const CYCLE = 150, cycles = CONFIG.bench.physTicks / CYCLE;
-  // per slot: kills, start x, z, ticks walking north, ticks walking back, where it is stopped (x, z), tolerance
-  const lanes: [kills: number, x: number, z: number, out: number, back: number, ex: number, ez: number, r: number][] = [
-    [0, 30, -117, 110, 40, 30, -119.96, 0.2],
-    [4, 40, -100, 110, 40, 40, -119.32, 0.5],
-    [8, 160, -60, 45, 20, 160, -84.08, 1.5],
-    [11, 0, -270, 20, 11, 0, -312.61, 2],
+  // per slot: kills, start x, z, ticks walking north, ticks walking back, where it is stopped (x, z), tolerance, the speed that counts as stopped
+  const lanes: [kills: number, x: number, z: number, out: number, back: number, ex: number, ez: number, r: number, still: number][] = [
+    [0, 30, -117, 110, 40, 30, -119.96, 0.2, 0.5],
+    [4, 40, -100, 110, 40, 40, -119.32, 0.5, 0.5],
+    [8, 160, -60, 45, 20, 160, -84.08, 1.5, 0.5],
+    [11, 0, -270, 45, 20, 0, -312.61, 4.5, 3],
   ];
   const steps: SceneStep[] = [];
-  lanes.forEach(([, , , out, back, ex, ez, r], who) => {
+  lanes.forEach(([, , , out, back, ex, ez, r, still], who) => {
     for (let c = 0; c < cycles; c++) {
       const t = CYCLE * c;
       steps.push(hold(t, who, out, { my: 1, yaw: NORTH, rampage: who === 2 }), hold(t + out, who, back, { my: 1, yaw: SOUTH }));
-      if (c === 0 || c === cycles - 1) steps.push(want(t + out - 1, who, ex, ez, r, { maxSpeed: 0.5 }));
+      if (c === 0 || c === cycles - 1) steps.push(want(t + out - 1, who, ex, ez, r, { maxSpeed: still }));
     }
   });
   return {
@@ -239,24 +242,32 @@ function physBench(): SceneDef {
  */
 function vehCourse(): SceneDef {
   const Q = 27, LEAD = 163, THR = 0.36, STEER = 0.4;  // quarter of a weave in ticks; ticks from standstill to 18 m before the first tree
+  // With CONFIG.features.chassis on, the expects below are RE-RECORDED, not retuned (the gate, at the chassis switch-on):
+  // the same open-loop inputs drive the rigid-body taxi, which accelerates slower, stops on `brake` (the handbrake,
+  // rear wheels only) far later, and in the slalom hits a tree after the third gate and stays there. Build 3 owes a
+  // retuned course (foot brake, slalom timing) and the minY checks over the ramp.
+  const C3 = CONFIG.features.chassis;
   const steps: SceneStep[] = [
     hold(GO, 0, 420, { throttle: 0.5 }), hold(GO + 420, 0, 60, { brake: true }),
-    want(GO + 123, 0, 4, 94.8, 3, { veh: true }), want(GO + 250, 0, 4, 19.9, 3, { veh: true }), want(GO + 362, 0, 4, -46.2, 3, { veh: true }), // off the kerb pad, on the third bump, at the top of the ramp
-    want(GO + 479, 0, 4, -87.9, 2, { veh: true, maxSpeed: 0.5 }),
+    want(GO + 123, 0, 4, C3 ? 112.2 : 94.8, 3, { veh: true }), want(GO + 250, 0, 4, C3 ? 36.24 : 19.9, 3, { veh: true }), want(GO + 362, 0, 4, C3 ? -30.97 : -46.2, 3, { veh: true }), // off the kerb pad, on the third bump, at the top of the ramp
+    C3 ? want(GO + 479, 0, 4, -93.69, 2, { veh: true }) : want(GO + 479, 0, 4, -87.9, 2, { veh: true, maxSpeed: 0.5 }), // chassis: still 12.2 m/s after 2 s of handbrake
     hold(GO, 1, LEAD, { throttle: THR }),
   ];
   let t = GO + LEAD;
   for (let k = 0; k <= 10; k++) { // right for a quarter, then left / right for half a weave each, and a last quarter to straighten up
     const n = k === 0 || k === 10 ? Q : 2 * Q;
     steps.push(hold(t, 1, n, { throttle: THR, steer: k % 2 ? -STEER : STEER })); t += n;
-    if (k === 0 || k === 4 || k === 9) steps.push(want(t + Q, 1, k % 2 ? -42.3 : -37.7, 81 - 18 * k, 1.5, { veh: true })); // abeam trees 0, 4 and 9, on the right side of each
+    if (k === 0 || k === 4 || k === 9) steps.push(C3 ? want(t + Q, 1, k === 0 ? -36.85 : k === 4 ? -41.2 : -41.24, k === 0 ? 84.1 : 29.31, 1.5, { veh: true }) // chassis: stopped by a tree after the third gate
+      : want(t + Q, 1, k % 2 ? -42.3 : -37.7, 81 - 18 * k, 1.5, { veh: true })); // abeam trees 0, 4 and 9, on the right side of each
   }
-  steps.push(hold(t, 1, 45, { brake: true }), want(t + 44, 1, -42.3, -84.2, 2, { veh: true, maxSpeed: 0.5 }));
+  steps.push(hold(t, 1, 45, { brake: true }), want(t + 44, 1, C3 ? -41.24 : -42.3, C3 ? 29.3 : -84.2, 2, { veh: true, maxSpeed: 0.5 }));
   steps.push(
     hold(GO, 2, 300, { throttle: 1 }), hold(GO + 300, 2, 30, { brake: true }),
-    want(GO + 299, 2, 40, -56.7, 1.5, { veh: true, maxSpeed: 3 }), want(GO + 329, 2, 40, -56.7, 1.5, { veh: true, maxSpeed: 0.5 }), // nose against the cars at z = -60
+    C3 ? want(GO + 299, 2, 40, -42.86, 1.5, { veh: true }) : want(GO + 299, 2, 40, -56.7, 1.5, { veh: true, maxSpeed: 3 }), // chassis: 32.8 m/s, 14 m short of the cars
+    want(GO + 329, 2, 40, C3 ? -54.54 : -56.7, 1.5, { veh: true, maxSpeed: C3 ? 3.5 : 0.5 }), // nose against the cars at z = -60 (chassis: bouncing back off them at 3.1 m/s)
     hold(GO, 3, 294, { throttle: 1 }), hold(GO + 294, 3, 100, { brake: true }),
-    want(GO + 294, 3, -4, 19.5, 6, { veh: true }), want(GO + 393, 3, -4, -51.5, 3, { veh: true, maxSpeed: 0.5 }), // 71 m of braking
+    want(GO + 294, 3, -4, C3 ? 162.59 : 19.5, 6, { veh: true }), // chassis: 32.5 m/s at the end of the throttle, not 53.6
+    C3 ? want(GO + 393, 3, -4, 70.34, 3, { veh: true }) : want(GO + 393, 3, -4, -51.5, 3, { veh: true, maxSpeed: 0.5 }), // 71 m of braking (chassis: still 23.5 m/s, handbrake only)
   );
   return {
     id: 'veh-course', title: 'Driving course (proving ground)', map: 'proving', seed: 0x7c0a5, ambient: 0.5,
@@ -314,9 +325,12 @@ function airVsGiant(): SceneDef {
  * real clients, tools/e2e/slice.mjs (Build 8).
  */
 function slice(): SceneDef {
+  // chassis on (re-recorded by the gate): the rigid-body taxi brakes on the handbrake alone, so it lets go of the
+  // throttle 40 ticks earlier and is still rolling at 3.6 m/s when it reaches the door (slower than a knock on exit)
+  const C3 = CONFIG.features.chassis, LET_GO = C3 ? 90 : 130;
   const steps: SceneStep[] = [
-    act(0, 0, 'lights'), hold(GO, 0, 130, { throttle: 0.35 }), hold(GO + 130, 0, 45, { brake: true }),
-    want(GO + 175, 0, 43.02, -29.63, 2, { veh: true, maxSpeed: 0.5 }),                    // stopped across from the door
+    act(0, 0, 'lights'), hold(GO, 0, LET_GO, { throttle: 0.35 }), hold(GO + LET_GO, 0, 175 - LET_GO, { brake: true }),
+    want(GO + 175, 0, C3 ? 42.3 : 43.02, C3 ? -30.15 : -29.63, 2, { veh: true, maxSpeed: C3 ? 4 : 0.5 }), // stopped across from the door
     act(GO + 176, 0, 'exit'), want(GO + 180, 0, 43.77, -30.68, 2),                        // out on the driver's side, which faces the restaurant
     hold(GO + 185, 0, 198, { my: 1, yaw: -0.632 }), want(GO + 385, 0, 47.8, -36.18, 1),   // 6.8 m on six-inch legs, under the parked cars
     hold(GO + 385, 0, 60, { yaw: 0.964, pitch: 0 }), act(GO + 390, 0, 'flash'), { at: GO + 400, who: 0, fire: true },

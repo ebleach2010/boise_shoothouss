@@ -4,7 +4,7 @@
  * what they promise, and that core's v1 services answer for v1 taxis. The instrument is helpers.recorder (a system
  * that logs every hook); no build's real system is involved. Byte identity with v1 is golden.test.ts's job.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { CONFIG, CAUSE, MM, WEAPON_ORDER, WEAPONS, emptyInput, rayBox, mulberry32, streamSeed, heightForKills, type GameEvent, type InputCmd, type ServerMsg } from '@dr/shared';
 import { Match, type Vehicle } from '../src/gameplay/match';
 import { rayObb } from '../src/gameplay/combat';
@@ -17,6 +17,7 @@ const newShot = (): ShotHit => ({ t: 0, x: 0, y: 0, z: 0, player: null, vehicle:
 const newBody = (): VehicleBody => ({ id: 0, x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, hx: 0, hy: 0, hz: 0, vx: 0, vy: 0, vz: 0, mass: 0 });
 const features = { ...CONFIG.features };
 afterEach(() => { Object.assign(CONFIG.features, features); });
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; }); // the hook points are pinned on the v1 core: every switch off unless a test turns one on
 
 describe('Match.tick calls the hooks at their documented points', () => {
   it('preTick, then each player in roster order (playerPre, per command onInput and move, playerPost), then tick and postTick: all in SYSTEMS order', () => {
@@ -100,9 +101,9 @@ describe('Match.tick calls the hooks at their documented points', () => {
     expect(log).toEqual(['deploy.onRejoin', 'deploy.onRemove']); expect(seat).toBe(-1); expect(m.vehicles[0].driver).toBe(-1); expect(m.players.get(0)!.gone).toBe(true);
   });
 
-  it('a plain match runs the six v1 systems and the three of the foundation, and nothing of the later builds leaks into the state', () => {
+  it('a plain match runs the six v1 systems, the three of the foundation and those of the builds switched on, and with every switch off nothing of them leaks into the state', () => {
     const { m, ps: [a, b] } = arena(2);
-    expect(m.systems.ids()).toEqual(['bots', 'channel', 'bag', 'weapons', 'seats', 'projectiles', 'pickups', 'rampage', 'scenes']); expect(HOOKS.length).toBe(28);
+    expect(m.systems.ids()).toEqual(['bots', 'channel', 'bag', 'movement', 'weapons', 'vehicles', 'seats', 'deploy', 'projectiles', 'pickups', 'rampage', 'knockdown', 'scenes']); expect(HOOKS.length).toBe(28);
     m.queueInput(a.id, { ...emptyInput(1), my: 1 }); m.fire(a.id, aim(a, b)); m.tick();
     expect(m.tickN).toBe(1); expect(b.hp).toBe(80);
     for (const k of ['owed', 'idle', 'rollOwed', 'y', 'seat', 'hMult', 'scripted']) expect(k in a).toBe(false);

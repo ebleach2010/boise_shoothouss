@@ -4,7 +4,7 @@
  * exact movement state each recipient is sent (MeSnap.mv). None of it may show in the public snapshot of a v1 match:
  * golden.test.ts hashes that.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   CONFIG, CAUSE, MM, MODE, MOVE_N, WEAPONS, heightForKills, maxHealthForKills, makeMoveState, packMove, unpackMove, playerRadius, playerSpeed,
   type GameEvent, type Snapshot,
@@ -13,6 +13,11 @@ import { Match, type Player } from '../src/gameplay/match';
 import type { HitCyl, Services, ShotHit } from '../src/gameplay/system';
 import { LobbyManager } from '../src/rooms/room';
 import { arena, world, roster, aim, run, recorder, setSize, sock, emptyInput } from './helpers';
+
+// S4 is pinned on the v1 core: every switch off unless a test turns one on (the shipped tree has switches on)
+const features = { ...CONFIG.features };
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+afterEach(() => { Object.assign(CONFIG.features, features); });
 
 const CYL: HitCyl = { x: 0, y: 0, z: 0, r: 0, h: 0 };
 const SHOT: ShotHit = { t: 0, x: 0, y: 0, z: 0, player: null, vehicle: -1 };

@@ -3,11 +3,16 @@
  * client-section rows whose cause was on the server. Each block reproduces the audit's case against the real Match /
  * Room / World and fails on the code the audit ran.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { CONFIG, DT, WEAPONS, WEAPON_ORDER, World, emptyInput, stepPlayer, type MoveState, heightForKills, maxHealthForKills, playerRadius, playerSpeed, type GameEvent, type WeaponId } from '@dr/shared';
 import { Match, type Player } from '../src/gameplay/match';
 import { LobbyManager, AWAY_MS } from '../src/rooms/room';
 import { arena, world, roster, sock, setSize, aim } from './helpers';
+
+// The audit's cases are v1 cases: every switch off unless a test turns one on (the switches are on in the shipped tree)
+const features = { ...CONFIG.features };
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+afterEach(() => { Object.assign(CONFIG.features, features); });
 
 /** Gives `p` exactly `k` kills worth of size and health (the kill ladder), the way a real streak would. */
 const setKills = (p: Player, k: number) => { p.kills = k; setSize(p, heightForKills(k)); p.maxHp = maxHealthForKills(k); p.hp = p.maxHp; };
@@ -211,6 +216,21 @@ describe('giants without rampage', () => {
     }
     expect(n).toBeGreaterThan(40);
     expect(worst).toBeLessThanOrEqual(1 + 1e-9);
+  });
+  it('with move2 on (stepPlayer2) the bound is the contract one: no tick moves a giant further than its run step plus one radius (78 m and 156 m)', () => {
+    CONFIG.features.move2 = true;
+    const w = world(); const { m, ps } = arena(2, { winHeight: 1e9 }); const [A, B] = ps; B.x = 1500; B.z = 0;
+    const roads = w.map.roads.filter((r) => !['footway', 'path', 'steps', 'cycleway', 'service', 'pedestrian'].includes(r.c));
+    let worst = 0, n = 0;
+    for (const k of [9, 10]) for (const r of roads) {
+      if (n >= 30 * (k - 8)) break; if (r.p.length < 4) continue;
+      const x = (r.p[0] + r.p[2]) / 2, z = (r.p[1] + r.p[3]) / 2; if (Math.hypot(x, z) > 450 || w.buildingAt(x, z)) continue; n++;
+      setKills(A, k); A.x = x; A.z = z; A.vx = 0; A.vz = 0; A.rampage = false; const yaw = Math.atan2(-(r.p[2] - r.p[0]), -(r.p[3] - r.p[1]));
+      const most = playerSpeed(A.h) * DT + playerRadius(A.h); let s = A.lastSeq;
+      for (let t = 0; t < 90; t++) { const px = A.x, pz = A.z; m.queueInput(A.id, { ...emptyInput(++s), my: 1, yaw }); m.tick(); worst = Math.max(worst, Math.hypot(A.x - px, A.z - pz) / most); }
+    }
+    expect(n).toBeGreaterThan(40);
+    expect(worst).toBeLessThanOrEqual(1 + 1e-9); // one measured tick: 44.8 m of the 46.2 m allowed at 156 m. A giant wider than the street still pops up to about one radius in a tick (gate note)
   });
   it('the limit never traps a body whose centre is already inside a solid building: it still walks out (review: cover slide into building 1720)', () => {
     // where cover sliding (v1, Build 2 replaces it) leaves a 4.88 m player: centre inside a solid footprint, between abutting buildings

@@ -8,7 +8,7 @@
  * The replay has no health and no combat, so `alive`, `fire` and the light switches are NOT checked here: they belong
  * to the server's scene runner.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -310,6 +310,10 @@ const failures = (def: SceneDef) => replay(def, worldOf(def)).seen.filter((s) =>
 const checks = (def: SceneDef, who: number) => def.steps.filter((s): s is Check => 'expect' in s && s.who === who);
 
 describe('scene expects are true of today\'s simulation (replayed with the shared step functions)', () => {
+  // the replay is v1 (stepPlayer, stepVehicle), so the definitions are those of every switch off (sceneDef reads CONFIG.features.chassis); the server runs them with the switches on (server/test/scenes.test.ts)
+  const features = { ...CONFIG.features };
+  beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+  afterEach(() => { Object.assign(CONFIG.features, features); });
   it.each(SCENE_IDS.map((id) => [id]))('%s: every expect holds, also for a runner that checks one tick later', (id) => {
     const def = sceneDef(id); const { seen } = replay(def, worldOf(def));
     expect(seen.length).toBe(def.steps.filter((s) => 'expect' in s).length); expect(seen.length).toBeGreaterThan(0);

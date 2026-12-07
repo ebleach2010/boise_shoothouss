@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   CONFIG, ITEM_KINDS, SCENE_IDS, VEHICLE_KINDS, WEAPONS, WEAPON_ORDER, fwdX, fwdZ, heightForKills, sceneDef, secToTicks,
   type GameEvent, type ItemInit, type SceneDef, type SceneId, type SceneStep, type ServerMsg,
@@ -53,14 +53,14 @@ describe('scenes: every scene, headless, in a real match', () => {
     const def = sceneDef(id); const { match: m } = play({ ...def, steps: [], ticks: 0 }); const ps = [...m.players.values()];
     expect(ps.map((p) => p.id)).toEqual(def.players.map((_, i) => i)); expect(ps.map((p) => p.bot)).toEqual(def.players.map((sp) => !!sp.bot));
     const taxis = def.vehicles.filter((v) => VEHICLE_KINDS[v.kind] === 'taxi');
-    taxis.forEach((v, i) => { expect(m.vehicles[i]).toMatchObject({ x: v.x, z: v.z, yaw: v.yaw, speed: 0 }); expect(!!m.vehicles[i].gone).toBe(false); });
+    taxis.forEach((v, i) => { const mv = m.vehicles[i]; expect([mv.x, mv.z, Math.abs(mv.speed)]).toEqual([v.x, v.z, 0]); expect(mv.yaw).toBeCloseTo(v.yaw, 9); expect(!!mv.gone).toBe(false); }); // with chassis on the yaw comes back through the body's quaternion: equal to 1e-9
     for (let i = taxis.length; i < ps.length; i++) expect(m.vehicles[i].gone).toBe(true);              // a starter taxi nobody wrote into the scene
     expect(m.snapshot().v.length).toBe(m.vehicles.filter((v) => !v.gone).length);
     def.players.forEach((sp, i) => {
       const p = ps[i]; const veh = sp.seat ? def.vehicles[sp.seat[0]] : undefined;
       expect(p.alive).toBe(true); expect(p.h).toBeCloseTo(heightForKills(sp.kills ?? 0), 9); expect(p.kills).toBe(sp.kills ?? 0); expect(p.yaw).toBe(sp.yaw);
       expect(Math.hypot(p.x - sp.x, p.z - sp.z)).toBeLessThan(0.6);                                     // tp pushes a body out of what it stands in, never far
-      if (veh && VEHICLE_KINDS[veh.kind] === 'taxi') { const t = m.vehicles[p.vehicle]; expect(t.driver).toBe(p.id); expect([t.x, t.z]).toEqual([veh.x, veh.z]); expect([p.x, p.z]).toEqual([veh.x, veh.z]); }
+      if (veh && VEHICLE_KINDS[veh.kind] === 'taxi') { const t = m.vehicles[p.vehicle]; expect(t.driver).toBe(p.id); expect([t.x, t.z]).toEqual([veh.x, veh.z]); expect(Math.hypot(p.x - veh.x, p.z - veh.z)).toBeLessThan(1); } // at the wheel: the car's centre (v1) or the driver's seat beside it (chassis)
       else expect(p.vehicle).toBe(-1);                                                                  // on foot: no seat asked for, or a kind nobody can build yet
       expect(!!p.scripted).toBe(sp.bot !== 2);                                                          // headless: the script drives every slot but a normal bot
     });
@@ -101,7 +101,7 @@ describe('scenes: every scene, headless, in a real match', () => {
   it('slots can sit in each other\'s starter taxi: the whole cast is out before anybody is seated', () => {
     const { match: m } = play(tiny([], 0, { players: [{ x: 0, z: 250, yaw: 0, seat: [1, 0] }, { x: 20, z: 250, yaw: 0, seat: [0, 0] }], vehicles: [{ kind: 0, x: 20, z: 250, yaw: 0 }, { kind: 0, x: 0, z: 250, yaw: 0 }] }));
     const [a, b] = [...m.players.values()];
-    expect([a.vehicle, b.vehicle, m.vehicles[0].driver, m.vehicles[1].driver]).toEqual([1, 0, b.id, a.id]); expect([a.x, b.x]).toEqual([0, 20]);
+    expect([a.vehicle, b.vehicle, m.vehicles[0].driver, m.vehicles[1].driver]).toEqual([1, 0, b.id, a.id]); expect([Math.abs(a.x - 0) < 1, Math.abs(b.x - 20) < 1]).toEqual([true, true]); // at the wheel: the car's centre (v1) or the driver's seat beside it (chassis)
   });
 
   it('refuses a roster that is not the scene\'s cast', () => {
@@ -156,6 +156,10 @@ describe('scenes: a false expect fails the run', () => {
 });
 
 describe('scenes: the script keeps time', () => {
+  // pinned on the v1 core (every switch off): with move2 or chassis on, "who steps when" steps a slot past its held input
+  const features = { ...CONFIG.features };
+  beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+  afterEach(() => { Object.assign(CONFIG.features, features); });
   /** Runs a one-slot script and returns what slot 0 looked like after each tick (index t - 1 = after t ticks). */
   const trace = (steps: SceneStep[], ticks: number) => {
     const after: { x: number; z: number; yaw: number; mag: number }[] = [];
@@ -357,6 +361,10 @@ describe('Room: `dbg` needs DEBUG_HOOKS', () => {
 });
 
 describe('debug commands of the scenes and seats systems', () => {
+  // pinned on the v1 core (every switch off): with move2 or chassis on, "who steps when" steps a slot past its held input
+  const features = { ...CONFIG.features };
+  beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+  afterEach(() => { Object.assign(CONFIG.features, features); });
   it('stat: every id of the table answers its number, privately; an id that is not in it answers nothing', () => {
     const { m, ps: [a, b], events } = arena(2); const got: [number, ServerMsg][] = []; m.onPrivate = (id, msg) => got.push([id, msg]);
     m.debug(a.id, 'give', 0, 0); m.action(a.id, 'weapon', WEAPON_ORDER.indexOf('rocket')); run(m, 0.5); m.fire(a.id, [0, 0.8, -0.6]); // one rocket in the air

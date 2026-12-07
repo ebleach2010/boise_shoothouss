@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { emptyInput } from '@dr/shared';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { CONFIG, emptyInput } from '@dr/shared';
 import { arena } from './helpers';
+
+// the v1 rejoin rules: every switch off unless a test turns one on (the shipped tree has switches on)
+const features = { ...CONFIG.features };
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+afterEach(() => { Object.assign(CONFIG.features, features); });
 
 describe('reconnect', () => {
   it('a player who rejoins with a restarted input counter can move straight away', () => {

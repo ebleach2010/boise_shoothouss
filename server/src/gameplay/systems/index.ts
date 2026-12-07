@@ -14,6 +14,10 @@ import { projectiles } from './projectiles';
 import { pickups } from './pickups';
 import { rampage } from './rampage';
 import { scenes } from './scenes';
+import { movement } from './movement';
+import { knockdown } from './knockdown';
+import { vehicles } from './vehicles';
+import { deploy } from './deploy';
 
-export const BUILTIN: Partial<Record<SystemId, () => MatchSystem>> = { bots, channel, bag, weapons, seats, projectiles, pickups, rampage, scenes };
+export const BUILTIN: Partial<Record<SystemId, () => MatchSystem>> = { bots, channel, bag, weapons, seats, projectiles, pickups, rampage, scenes, movement, knockdown, vehicles, deploy }; // movement + knockdown: Build 2's switch-on (CONFIG.features.move2); vehicles + deploy: Build 3's (CONFIG.features.chassis)
 export const BUILTIN_IDS = Object.keys(BUILTIN) as SystemId[];

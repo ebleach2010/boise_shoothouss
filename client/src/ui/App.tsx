@@ -12,6 +12,7 @@ import { keyLabel } from '../config/controls';
 import { audio } from '../audio/Audio';
 import { game } from '../game/instance';
 import { perf } from '../game/perf';
+import { V1Drive } from './v1drive';
 
 const useHud = () => { useSyncExternalStore(subscribe, getVersion); return hud; };
 const css = (c: number) => '#' + PLAYER_COLORS[c % PLAYER_COLORS.length].hex.toString(16).padStart(6, '0');
@@ -298,9 +299,7 @@ function Hud({ openSettings }: { openSettings: () => void }) {
         </div>
       ) : (
         <div className="br drive">
-          <div className="speed">{h.speedMph.toFixed(h.speedMph < 10 ? 1 : 0)}<small> MPH</small></div>
-          <div className="thr"><div style={{ width: Math.abs(h.throttle) * 100 + '%', background: h.throttle < 0 ? '#ff4d5e' : '#f2b705' }} /></div>
-          <div className="row"><span className={'tag ' + (h.engine ? 'ok' : 'bad')}>ENGINE {h.engine ? 'ON' : 'OFF'}{!IS_TOUCH && ' [X]'}</span><span className={'tag ' + (h.lights ? 'warn' : 'wait')}>HEADLIGHTS {h.lights ? 'ON' : 'OFF'}{!IS_TOUCH && ' [L]'}</span></div>
+          <V1Drive speedMph={h.speedMph} throttle={h.throttle} engine={h.engine} lights={h.lights} />
           <Region slot="bottom" />
         </div>
       )}

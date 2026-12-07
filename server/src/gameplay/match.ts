@@ -11,7 +11,7 @@
  */
 import {
   CONFIG, WEAPONS, WeaponId, World, MoveState2, VehState, InputCmd, GameEvent, ServerMsg, Snapshot, MatchInit, LobbyPlayer, MM, PickupKind,
-  stepPlayer, stepVehicle, makeMoveState, hitboxHeight, hitboxRadius, emptyInput, DT, heightForKills, maxHealthForKills, playerRadius, winHeight,
+  stepPlayer, stepPlayer2, newMoveOut, stepVehicle, makeMoveState, hitboxHeight, hitboxRadius, emptyInput, DT, heightForKills, maxHealthForKills, playerRadius, winHeight,
   mulberry32, streamSeed, clamp,
 } from '@dr/shared';
 import { SystemRegistry, inertServices, type MatchHost, type MatchSystem, type Services, type SystemId, type HitCyl, type ShotHit } from './system';
@@ -53,6 +53,7 @@ export interface MatchOpts {
 // scratch (single thread; every value is read before anything else can run)
 const CYL: HitCyl = { x: 0, y: 0, z: 0, r: 0, h: 0 };
 const QUIET = emptyInput(); // what a silent driver's taxi gets: hands off the wheel and the pedals (read only)
+const MOVE_OUT = newMoveOut(); // what stepPlayer2 reports for the command being executed; read by postMove before the next step
 /**
  * `dbg tp` never aims further from the origin than this, m. Far outside any map, so the world edge places the player
  * exactly as before; and small enough that World's grid walk ends: it counts cells one at a time, and past 2^53 a
@@ -311,10 +312,15 @@ export class Match implements MatchHost {
     if (!this.systems.first('move', this, p, inp)) {
       const veh = p.vehicle >= 0 ? this.vehicles[p.vehicle] : null;
       if (!veh) {
-        // stepPlayer2 and the postMove hook join here with Build 2: shared/test/determinism.test.ts allows no caller while the step is a stub
         hits.length = 0;
-        stepPlayer(p, inp, DT, this.world, this.destroyedSet, hits);
-        for (const b of hits) this.destroyBuilding(b, p);
+        if (CONFIG.features.move2) { // movement v2 (Build 2): the shared step, its rampage hits, then postMove reads what it reported
+          stepPlayer2(p, inp, DT, this.world, this.destroyedSet, hits, MOVE_OUT);
+          for (const b of hits) this.destroyBuilding(b, p);
+          this.systems.run('postMove', this, p, inp, MOVE_OUT);
+        } else {
+          stepPlayer(p, inp, DT, this.world, this.destroyedSet, hits);
+          for (const b of hits) this.destroyBuilding(b, p);
+        }
       } else if (veh.kind === undefined) { // the v1 taxi; a rider of any other kind is moved by its system or not at all
         stepVehicle(veh, inp, DT, this.world, this.destroyedSet);
         p.x = veh.x; p.z = veh.z; p.yaw = inp.yaw; p.cover = null; p.rampage = false; p.moving = 0;

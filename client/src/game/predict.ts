@@ -42,7 +42,8 @@ export class Prediction {
   ack(ps: PSnap, owed: number): boolean {
     const modeChanged = ps.vh !== this.myVeh; this.myVeh = ps.vh; this.me.h = ps.h;
     while (this.pending.length && this.pending[0].seq <= ps.sq) this.pending.shift();
-    if (modeChanged) this.pending.length = 0; else if (owed > 0) this.pending.splice(0, owed);
+    if (modeChanged) this.pending.length = 0;
+    void owed; // MeSnap.ow is NOT a count of pending commands to drop: a command the server discards to pay its debt advances sq (dropped above), and with steady latency the server re-runs that command in the same tick's idle step, so dropping `ow` more would throw away commands the server will simulate (Build 2 fix, applied by the gate when move2 went on)
     return modeChanged;
   }
   /** v1: rewind to the server's authoritative state and replay the inputs it has not processed yet. */

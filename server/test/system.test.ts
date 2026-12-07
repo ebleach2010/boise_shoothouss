@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
+import { CONFIG } from '@dr/shared';
 import { SYSTEMS, SystemRegistry, inertServices, type MatchSystem, type MatchHost, type DamageCtx, type KillCtx, type VehicleBody, type HookName } from '../src/gameplay/system';
 import type { Player } from '../src/gameplay/match';
 import { arena } from './helpers';
@@ -108,7 +109,9 @@ describe('Services', () => {
     const body = {} as VehicleBody; expect(s.vehicleBody({} as never, body)).toBe(false); expect(s.damageVehicle(0, 50, null, -8, 0, 60, 0)).toBe(0);
     expect(inertServices()).not.toBe(s);
   });
-  it('the fields systems add to Player and Vehicle are optional: today\'s match never sets them', () => {
+  it('the fields systems add to Player and Vehicle are optional: a match with every switch off never sets them', () => {
+    const features = { ...CONFIG.features }; onTestFinished(() => { Object.assign(CONFIG.features, features); });
+    for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false;
     const { m, ps } = arena(2);
     expect(ps[0].seat).toBeUndefined(); expect(ps[0].y).toBeUndefined(); expect(ps[0].hMult).toBeUndefined(); expect(ps[0].owed).toBeUndefined();
     expect(m.vehicles[0].kind).toBeUndefined(); expect(m.vehicles[0].seats).toBeUndefined(); expect(m.vehicles[0].gone).toBeUndefined();

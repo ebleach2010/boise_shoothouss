@@ -5,7 +5,7 @@
  * from what it is sent (the v1 seed) and which it cannot (the key of the named streams). The public
  * Match.snapshot() must stay the v1 form: golden.test.ts hashes it.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { CONFIG, F, PICKUP_KINDS, PROTOCOL_VERSION, configHash, emptyInput, streamSeed, mulberry32, type GameEvent, type PSnap, type ServerMsg, type Snapshot } from '@dr/shared';
 import { Match } from '../src/gameplay/match';
 import type { MatchSystem, SystemId } from '../src/gameplay/system';
@@ -17,6 +17,10 @@ const PRIVATE = ['mg', 'rs', 'gr', 'hk', 'inv', 'rl'] as const;
 const V1_PSNAP = ['i', 'x', 'z', 'yw', 'pt', 'h', 'hp', 'mh', 'k', 'lk', 'd', 'f', 'w', 'vh', 'sq', 'mg', 'rs', 'gr', 'hk', 'inv', 'rl'];
 const cull = CONFIG.exposure.cullHidden;
 afterEach(() => { CONFIG.exposure.cullHidden = cull; });
+// S2 is pinned on the v1 core: every switch off unless a test turns one on (with move2 or chassis on `me` also carries `ow`)
+const features = { ...CONFIG.features };
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+afterEach(() => { Object.assign(CONFIG.features, features); });
 
 /** A match where player 1 visibly carries things: the test is that nobody else is told. */
 function loaded(systems: MatchSystem[] = []) {

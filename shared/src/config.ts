@@ -203,7 +203,7 @@ export const CONFIG = {
   // ===================================================================================================================
 
   /** Build switches. All false = exactly today's game. A build flips its switch in ONE commit that also re-records server/test/golden.test.ts. */
-  features: { lighting: false, move2: false, chassis: false, heli: false, items: false, economy: false, wounds: false },
+  features: { lighting: false, move2: true, chassis: true, heli: false, items: false, economy: false, wounds: false },
 
   /** Netcode. */
   net: {
@@ -326,9 +326,12 @@ export const CONFIG = {
     exitKnockSpeed: 6,         // m/s: leaving a faster vehicle knocks the character down with the vehicle's velocity
     flipUp: 0.2,               // y of the body's up axis below which it lies on a side or its roof: the wheels stop working and the self-right timer runs (cos of 78 degrees)
     brakeSwitch: 0.5,          // m/s: throttle against a motion faster than this is the foot brake; slower, it is the engine driving the other way
+    wakeReach: 1,              // m: a resting vehicle (VF.asleep) this close to the reach of a moving one is woken before anything steps, so the pair pass meets it with its own mass instead of as a wall
     taxi: taxiTuning(), car: carTuning(), moto: motoTuning(),
   },
-  crash: { minSpeed: 6, hpPerMps: 14, occupantFracPerMps: 0.012 }, // vehicle hp and occupant damage (share of max health) per m/s of impact above minSpeed
+  crash: { minSpeed: 6, hpPerMps: 14, occupantFracPerMps: 0.012, // vehicle hp and occupant damage (share of max health) per m/s of impact above minSpeed
+           vhitMinSpeed: 2,    // m/s: the smallest impact that sends a `vhit` (sound, sparks)
+           wreckSeconds: 30 }, // a destroyed vehicle burns this long as a wreck (VF.wreck: solid, cannot be boarded), then it is removed (`veh-` c 1)
   deploy: { seconds: 1.5, distance: { car: 5, moto: 3.5, heli: 9 }, clearance: 0.25, heliVertical: 12 }, // channel time; spawn distance ahead of the player (m); footprint margin (fraction); free height above a helicopter (m). The spot is validated when the channel starts AND when it completes
 
   // ---------------------------------------------------------------------------------------------- Build 4: helicopter

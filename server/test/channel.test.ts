@@ -214,7 +214,8 @@ describe('channel: give before take', () => {
   it('done() returning false: the kit is still in the bag, the caller\'s deny went out, chanx says ok 0', () => {
     const t = setup(); const { m, a, events, S } = t; const denied: ServerMsg[] = [];
     expect(S.bagAdd(a, KIT, 1)).toBe(1); events.length = 0;
-    expect(deploy(t, denied)).toBe(true); ticks(m, 6);                                                 // no vehicles system: spawnVehicle answers -1
+    S.spawnVehicle = () => -1;                                                                          // the spot is refused (as the inert service, or the vehicles system finding it occupied)
+    expect(deploy(t, denied)).toBe(true); ticks(m, 6);
     expect(S.bagCount(a, KIT)).toBe(1); expect(m.vehicles.length).toBe(2);
     expect(denied).toEqual([{ t: 'ev', e: { k: 'deny', a: 'item', r: DENY.indexOf('occupied') } }]);
     expect(of(events, 'chanx')).toEqual([{ k: 'chanx', i: a.id, c: DEPLOY, ok: 0 }]);

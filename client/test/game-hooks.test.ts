@@ -3,9 +3,9 @@
  * throws, the match lifecycle), the material and pass hooks, the acknowledgement of commands, and Input reading the
  * controls table. The real Game needs a browser; tools/e2e and the C1 live run cover it there.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, onTestFinished } from 'vitest';
 import * as THREE from 'three';
-import type { GameEvent, InputCmd, MatchInit, PSnap, Snapshot } from '@dr/shared';
+import { CONFIG, type GameEvent, type InputCmd, type MatchInit, type PSnap, type Snapshot } from '@dr/shared';
 import { CLIENT_SYSTEMS, GameSystems, type ClientHook, type ClientSystemId, type GameCtx, type GameSystem } from '../src/game/system';
 import { MaterialHooks } from '../src/game/materials';
 import { Passes } from '../src/game/passes';
@@ -163,11 +163,11 @@ describe('GameCtx.setPass', () => {
 describe('acknowledged commands', () => {
   const ps = (sq: number, vh = -1) => ({ sq, vh, h: 0.5 }) as PSnap;
   const pending = (p: Prediction, ...seqs: number[]) => { p.pending = seqs.map((seq) => ({ seq }) as InputCmd); };
-  it('drops what the server processed, and as many more as it stepped me through without input (MeSnap.ow)', () => {
+  it('drops what the server processed and nothing more: MeSnap.ow (the debt of the server) never deletes a command the server has not seen', () => {
     const p = new Prediction(); pending(p, 3, 4, 5, 6, 7);
     expect(p.ack(ps(4), 0)).toBe(false); expect(p.pending.map((c) => c.seq)).toEqual([5, 6, 7]); expect(p.me.h).toBe(0.5);
-    expect(p.ack(ps(4), 2)).toBe(false); expect(p.pending.map((c) => c.seq)).toEqual([7]);
-    expect(p.ack(ps(4), 5)).toBe(false); expect(p.pending).toEqual([]);
+    expect(p.ack(ps(4), 2)).toBe(false); expect(p.pending.map((c) => c.seq)).toEqual([5, 6, 7]);
+    expect(p.ack(ps(6), 5)).toBe(false); expect(p.pending.map((c) => c.seq)).toEqual([7]);
   });
   it('entering or leaving a vehicle voids everything predicted so far', () => {
     const p = new Prediction(); pending(p, 8, 9); expect(p.ack(ps(7, 0), 0)).toBe(true); expect(p.pending).toEqual([]); expect(p.myVeh).toBe(0);
@@ -221,6 +221,7 @@ describe('Input reads the controls table', () => {
     log.length = 0; input.enabled = false; tap('KeyR'); expect(log).toEqual([]);                                                              // menus do not play the game
   });
   it('held keys become the fields the game reads: move, sneak, throttle, steer, handbrake', () => {
+    const was = CONFIG.features.move2; CONFIG.features.move2 = false; onTestFinished(() => { CONFIG.features.move2 = was; }); // the v1 keys (with move2 on Shift is sprint: next test)
     const { input, key } = setup(); input.enabled = true;
     key('KeyW'); key('KeyD'); key('ShiftLeft'); key('Space'); input.poll();
     expect([input.mx, input.my, input.sneak, input.throttle, input.steer, input.brake]).toEqual([1, 1, true, 0, 0, false]); // Space is nothing on foot
@@ -228,6 +229,14 @@ describe('Input reads the controls table', () => {
     expect([input.sneak, input.steer, input.brake]).toEqual([true, 1, true]); expect(input.throttle).toBeCloseTo(0.12);       // Shift crawls the taxi
     key('ShiftLeft', false); key('KeyW', false); key('KeyS'); input.poll(); expect([input.sneak, input.throttle]).toEqual([false, -1]);
     expect(input.held('brake')).toBe(true); input.mode = 'foot'; expect(input.held('brake')).toBe(false); expect(input.held('sneak')).toBe(false);
+  });
+  it('with move2 on, Shift is sprint and no longer sneak on foot; C still sneaks; Space is roll', () => {
+    const was = CONFIG.features.move2; CONFIG.features.move2 = true; onTestFinished(() => { CONFIG.features.move2 = was; });
+    const { input, key } = setup(); input.enabled = true;
+    key('KeyW'); key('ShiftLeft'); input.poll();
+    expect([input.my, input.sneak, input.held('sprint')]).toEqual([1, false, true]);
+    key('ShiftLeft', false); key('KeyC'); key('Space'); input.poll();
+    expect([input.sneak, input.held('sprint'), input.held('roll')]).toEqual([true, false, true]);
   });
   it('pressed() is true for exactly the frame after the press; held() while the key is down', () => {
     const { input, key } = setup(); input.enabled = true;

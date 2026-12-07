@@ -5,13 +5,14 @@
  * unguarded), and the fixed step: a tick is DT whoever calls it. Everything here runs the real Match with every
  * switch off unless a test says otherwise.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { CAUSE, CONFIG, DT, WEAPON_ORDER, emptyInput, type InputCmd } from '@dr/shared';
 import type { HitCyl, MatchSystem } from '../src/gameplay/system';
 import { arena, eliminate, run, recorder, world } from './helpers';
 
 const features = { ...CONFIG.features };
 afterEach(() => { Object.assign(CONFIG.features, features); });
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; }); // this file is about the v1 core: every switch off unless a test turns one on
 const BLADE = WEAPON_ORDER.indexOf('blade'), ROCKET = WEAPON_ORDER.indexOf('rocket');
 
 describe('input limits (the v1 rule: no command, no step)', () => {
@@ -120,7 +121,7 @@ describe('the v1 ram and the debug teleport', () => {
   it('a driven v1 taxi hurts who it runs over; with move2 on core leaves that to the knockdown system (one damage path, never two)', () => {
     expect(runOver().length).toBe(1);                                                                 // one hit per pass (ramUntil)
     CONFIG.features.move2 = true;
-    expect(runOver()).toEqual([]);
+    const hit = runOver(); expect(hit.length).toBe(1); expect(hit[0]).toMatchObject({ w: CAUSE.ram });   // knockdown's strike: the v1 form (no w) never comes
   });
 
   it('`dbg tp` clamps its target: a coordinate of 1e21 lands on the world edge like any other far one, and the grid walk is never asked about it', () => {

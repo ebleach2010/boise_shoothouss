@@ -4,19 +4,25 @@
  * missing neighbour means "that part is off", which these tests pin down too. That the six together still play the
  * exact v1 game is golden.test.ts's job.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { CONFIG, CAUSE, WEAPONS, WEAPON_ORDER, PICKUP_KINDS, clamp, playerRadius, heightForKills, type GameEvent, type PickupKind, type WeaponId } from '@dr/shared';
 import { Match, type Player } from '../src/gameplay/match';
 import { SYSTEMS, type SystemId } from '../src/gameplay/system';
 import { BUILTIN, BUILTIN_IDS } from '../src/gameplay/systems';
 import { arena, world, roster, aim, run, setSize, openSpot, emptyInput } from './helpers';
 
+// v1 systems studied on the v1 core: every switch off unless a test turns one on (the shipped tree has switches on)
+const features = { ...CONFIG.features };
+beforeEach(() => { for (const k of Object.keys(CONFIG.features) as (keyof typeof CONFIG.features)[]) CONFIG.features[k] = false; });
+afterEach(() => { Object.assign(CONFIG.features, features); });
+
+
 const idx = (w: WeaponId) => WEAPON_ORDER.indexOf(w);
 const EAST = Math.atan2(-1, 0); // the yaw that walks towards +x
 
 describe('the table of built-in systems', () => {
-  it('lists the six v1 systems and the three of the foundation; every match gets its own instances, registered in SYSTEMS order', () => {
-    expect(BUILTIN_IDS.slice().sort()).toEqual(['bag', 'bots', 'channel', 'pickups', 'projectiles', 'rampage', 'scenes', 'seats', 'weapons']);
+  it('lists the six v1 systems, the three of the foundation and those of the builds switched on; every match gets its own instances, registered in SYSTEMS order', () => {
+    expect(BUILTIN_IDS.slice().sort()).toEqual(['bag', 'bots', 'channel', 'deploy', 'knockdown', 'movement', 'pickups', 'projectiles', 'rampage', 'scenes', 'seats', 'vehicles', 'weapons']);
     for (const id of BUILTIN_IDS) { const a = BUILTIN[id]!(), b = BUILTIN[id]!(); expect(a.id).toBe(id); expect(a).not.toBe(b); }
     const m1 = new Match(world(), roster(2)), m2 = new Match(world(), roster(2));
     expect(m1.systems.ids()).toEqual(SYSTEMS.filter((id) => BUILTIN_IDS.includes(id)));

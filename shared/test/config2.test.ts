@@ -53,8 +53,8 @@ describe('v2 config helpers at 0.1524, 2.4, 39 and 392 m', () => {
 });
 
 describe('v2 config sections', () => {
-  it('every build switch is off: the foundation changes no behaviour', () => {
-    expect(Object.values(CONFIG.features).every((v) => v === false)).toBe(true);
+  it('only the switches of the builds that landed are on (move2: Build 2, chassis: Build 3); the others change no behaviour', () => {
+    expect(Object.entries(CONFIG.features).filter(([, v]) => v).map(([k]) => k)).toEqual(['move2', 'chassis']);
     expect(WEAPON_ORDER.length).toBe(7); expect(keys(WEAPONS)).toEqual(sorted(WEAPON_ORDER)); // the knife joins in Build 5's switch-on commit
     expect(CONFIG.net.protocol).toBe(PROTOCOL_VERSION);
   });
