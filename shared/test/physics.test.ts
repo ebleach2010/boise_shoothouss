@@ -133,18 +133,7 @@ describe('vehicleStrike: being run over is never an automatic kill', () => {
 
 describe('contract stubs', () => {
   it('throw "not implemented: <name>" until their build lands', () => {
-    expect(() => chassisDef('taxi')).toThrow('not implemented: chassisDef');
-    expect(() => heliDef()).toThrow('not implemented: heliDef');
-    expect(() => stepChassis(null as never, null as never, null as never, null as never)).toThrow('not implemented: stepChassis');
-    expect(() => stepHeli(null as never, null as never, null as never, null as never)).toThrow('not implemented: stepHeli');
-    expect(() => stepItem(null as never, null as never, null as never, [], -1, newItemHit())).toThrow('not implemented: stepItem');
-    expect(() => collideBodyWorld(newBody(), 1, 1, 1, 0, null as never, [], 0)).toThrow('not implemented: collideBodyWorld');
-    expect(() => boxClear(0, 0, 0, 1, 1, 0, 1, null as never)).toThrow('not implemented: boxClear');
-    expect(() => boxClear(0, 0, 0, 1, 1, 0, 1, null as never, true)).toThrow('not implemented: boxClear'); // indoor mode: a crate inside a venue
     const def: BodyDef = { mass: 1500, ix: 1, iy: 1, iz: 1 };
-    expect(() => resolveBodyPair(newBody(), def, 1, 1, 2, 0, newBody(), { ...def, mass: 220 }, 0.4, 0.6, 1, 0, 0.1, 0.6)).toThrow('not implemented: resolveBodyPair');
-    expect(() => wheelTelemetry(null as never, null as never, null as never, null as never, new Float32Array(4 * WHEEL_STRIDE))).toThrow('not implemented: wheelTelemetry');
-    expect(() => itemStrike(0, 1, 1, 1, 1, s0)).toThrow('not implemented: itemStrike');
   });
   const s0 = newStrike();
   it('the step environment carries what a step may collide with: sleeping vehicles and heavy characters, both with a height', () => {

@@ -49,9 +49,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
  * Tuning of one ground vehicle for the rigid-body chassis (Build 3, shared/src/physics/chassis.ts).
  * Lengths m, masses kg, forces N, speeds m/s, angles rad. Body frame: +x right, +y up, -z forward.
  * ORIGIN: every offset in this record (seats, and CONFIG.heli's seats, turret and rotorY) is measured from the centre of
- * the body BOX. The simulation's body frame has its origin at the centre of MASS (comY above the box bottom):
- * chassisDef / heliDef convert once (y - (comY - half[1])), and everything they hand out (WheelDef, seatPosition,
- * turretAim) is in the centre-of-mass frame. Nobody else adds or subtracts comY.
+ * the body BOX. The simulation's body frame has its origin at the centre of MASS (ride.comY, CONFIG.heli.comY above the
+ * box bottom): chassisDef / heliDef convert once (y - (comY - half[1])), and everything they hand out (WheelDef,
+ * seatPosition, turretAim) is in the centre-of-mass frame. Nobody else adds or subtracts comY.
  */
 export interface ChassisTuning {
   mass: number;
@@ -60,8 +60,13 @@ export interface ChassisTuning {
   wheels: 2 | 4;                    // 4: FL FR RL RR; 2: front, rear (motorcycle)
   wheelBase: number; track: number; wheelR: number;
   drive: 'rear' | 'front' | 'all';
-  susp: { rest: number; bump: number; droop: number; k: number; c: number; antiRoll: number }; // rest length; travel up / down; spring N/m; damper N s/m; anti-roll N/m
-  tyre: { muLong: number; muLat: number; handMu: number; rollRes: number; wheelInertia: number }; // grip coefficients; lateral grip of a hand-braked wheel; rolling resistance; kg m^2
+  susp: { rest: number; bump: number; droop: number; k: number; c: number; antiRoll: number; stop: number; dampV: number; stopC: number }; // rest length; travel up / down; spring N/m; damper N s/m; anti-roll N/m; bump-stop spring N/m (acts past `bump`); compression speed m/s at which the damper's force stops growing; bump-stop damper N s/m, on its rebound only
+  ride: { comY: number; rest: number; bump: number; droop: number };
+  // ^ what the Build 3 chassis uses IN PLACE OF comY and susp.rest / bump / droop. Those four, and `seats`, stay the v1 numbers because the running
+  //   client draws its vehicle models from them (client/src/vehicles/dims.ts) and must not change while CONFIG.features.chassis is off. The chassis
+  //   needs a lower centre of mass and more bump travel (the v1 static sag of 0.09 m leaves 1 cm before the bump stop, and comY 0.45 rolls a car
+  //   over in a steady 1 g turn). The chassis switch-on commit moves dims onto `ride` and then drops the duplicates
+  tyre: { muLong: number; muLat: number; handMu: number; rollRes: number; wheelInertia: number; rearGrip: number }; // grip coefficients; grip of a hand-braked wheel; rolling resistance; kg m^2; rear grip / front grip (> 1 = the nose lets go first)
   engine: { force: number; powerKw: number; engineBrake: number; governor: number; throttleLow: number; topSpeed: number; reverseSpeed: number };
   // ^ the engine is a speed governor: target = topSpeed * t * (throttleLow + (1 - throttleLow) * t) for throttle t (exact arithmetic; within 0.02 of
   //   v1's pow(t, 1.6)); drive force = governor * mass * (target - speed), capped by `force` and by powerKw * 1000 / speed
@@ -70,6 +75,7 @@ export interface ChassisTuning {
   cdA: number;                                            // drag area m^2 (air density 1.2)
   upright: { rollLimit: number; torque: number; selfRightSeconds: number }; // anti-flip assist beyond this roll; automatic recovery when stuck inverted
   lean?: { kp: number; kd: number; max: number; fall: number };            // motorcycle balance controller; `fall` = lean at which the rider is thrown
+  throwHitSpeed?: number;           // motorcycle: m/s of closing speed in a vehicle-against-vehicle hit (resolveBodyPair's result) above which the rider is thrown (chassis.ts motoThrownByHit)
   seats: number[][];                // per seat [SEAT_ROLES index, x, y, z] in the body frame; seat 0 drives
   maxOccupantHeight: number;        // characters taller than this do not fit (m)
   hp: number;                       // 0 = indestructible (the starter taxi, as today)
@@ -78,9 +84,10 @@ export interface ChassisTuning {
 /** The starter taxi. Ride about 1.6 Hz, damping ratio 0.46; about 81 kW holds 53.64 m/s against drag. A function so `car` starts from a fresh copy. */
 const taxiTuning = (): ChassisTuning => ({
   mass: 1500, half: [0.95, 0.55, 2.3], comY: 0.45, wheels: 4, wheelBase: 2.7, track: 1.6, wheelR: 0.33, drive: 'rear',
-  susp: { rest: 0.34, bump: 0.10, droop: 0.14, k: 40000, c: 3600, antiRoll: 9000 },
-  tyre: { muLong: 1.05, muLat: 1.0, handMu: 0.55, rollRes: 0.015, wheelInertia: 1.3 },
-  engine: { force: 9000, powerKw: 150, engineBrake: 1800, governor: 3, throttleLow: 0.35, topSpeed: 53.64, reverseSpeed: 9 },
+  susp: { rest: 0.34, bump: 0.10, droop: 0.14, k: 40000, c: 3600, antiRoll: 9000, stop: 320000, dampV: 1.2, stopC: 12000 },
+  ride: { comY: 0.30, rest: 0.15, bump: 0.20, droop: 0.08 },
+  tyre: { muLong: 1.05, muLat: 1.0, handMu: 0.55, rollRes: 0.015, wheelInertia: 1.3, rearGrip: 1.08 },
+  engine: { force: 7000, powerKw: 110, engineBrake: 1800, governor: 3, throttleLow: 0.35, topSpeed: 53.64, reverseSpeed: 9 },
   brakeForce: 16000, brakeBias: 0.62, steer: { max: 0.62, rate: 3.5, falloff: 14 }, cdA: 0.75,
   upright: { rollLimit: 1.2, torque: 9000, selfRightSeconds: 2.5 },
   seats: [[0, -0.38, 0.1, 0.1], [2, 0.38, 0.1, 0.1]], maxOccupantHeight: 1.4, hp: 0, armor: 0.5,
@@ -93,11 +100,13 @@ const carTuning = (): ChassisTuning => {
 /** Deployable motorcycle (rare loot): two wheels, kept upright by a lean controller, one seat, no armour. */
 const motoTuning = (): ChassisTuning => ({
   mass: 220, half: [0.3, 0.5, 1.05], comY: 0.5, wheels: 2, wheelBase: 1.45, track: 0, wheelR: 0.31, drive: 'rear',
-  susp: { rest: 0.30, bump: 0.10, droop: 0.12, k: 30000, c: 1900, antiRoll: 0 },
-  tyre: { muLong: 1.1, muLat: 1.1, handMu: 0.6, rollRes: 0.02, wheelInertia: 0.6 },
-  engine: { force: 2600, powerKw: 75, engineBrake: 500, governor: 3, throttleLow: 0.35, topSpeed: 53.64, reverseSpeed: 2 },
+  susp: { rest: 0.30, bump: 0.10, droop: 0.12, k: 30000, c: 1900, antiRoll: 0, stop: 240000, dampV: 1.2, stopC: 5000 },
+  ride: { comY: 0.14, rest: 0.21, bump: 0.16, droop: 0.08 },
+  tyre: { muLong: 1.1, muLat: 1.1, handMu: 0.6, rollRes: 0.02, wheelInertia: 0.6, rearGrip: 1.05 },
+  engine: { force: 2600, powerKw: 75, engineBrake: 500, governor: 8, throttleLow: 0.35, topSpeed: 53.64, reverseSpeed: 2 },
   brakeForce: 3200, brakeBias: 0.65, steer: { max: 0.5, rate: 3, falloff: 10 }, cdA: 0.6,
   upright: { rollLimit: 1.1, torque: 1500, selfRightSeconds: 1.5 }, lean: { kp: 40, kd: 8, max: 0.75, fall: 1.1 },
+  throwHitSpeed: 12,   // m/s: a taxi into its side at 8 m/s closes at 6.6 (saved), at 20 m/s at 19.4 (thrown), course stage 16; the lean controller holds the bike up through both, so the hit decides
   seats: [[0, 0, 0.35, 0.15]], maxOccupantHeight: 1.4, hp: 150, armor: 1,
 });
 /** Physical tuning of one kind of small server-simulated item body (Build 5, shared/src/physics/item.ts). */
@@ -215,6 +224,8 @@ export const CONFIG = {
     maxLinVel: 90,             // m/s hard clamp
     maxAngVel: 12,             // rad/s hard clamp
     restitution: 0.15, friction: 0.7,   // body against world contacts
+    contactPasses: 16, restSpeed: 0.5, correction: 0.8, // resolveContacts: passes over the contact set; closing speed (m/s) below which a contact does not bounce; share of the penetration removed per sub-step
+    pairSplit: 8,              // resolveBodyPair: most slices one tick of a fast closing pair is cut into, so that no box passes through the other between two looks
     sleepSpeed: 0.05, sleepTicks: 45,   // slower than this (m/s and rad/s) for this long: the body stops simulating (VF.asleep)
     predictBudgetUs: 150,      // bench gate: one stepChassis / stepHeli call, so a 10-tick replay stays under 1.5 ms
   },
@@ -273,18 +284,26 @@ export const CONFIG = {
 
   // ------------------------------------------------------------------------------- Build 2: movement, knockdown, strikes
   move: {
-    accelTime: 0.12,           // time for planar velocity to reach the wish velocity
+    accelTime: 0.2,            // s from standing to playerSpeed(h) at refHeight, x inertiaScale(h) (sim.ts) at other sizes: velocity moves towards the wish velocity at playerSpeed / that time per second (a turn or a reversal pays for the change of direction too)
+    brakeTime: 0.14,           // s from playerSpeed(h) to a stop once the stick is released, at refHeight, x inertiaScale(h): the same distance in body lengths at every size
     maxSubsteps: 16,           // cap of collision sub-steps per tick (v1 used 8)
+    skinFrac: 0.02,            // x height: the probe looks this far beyond the collision radius, so a grazing touch is a contact of positive depth
+    impactFrac: 0.25,          // x playerSpeed(h): closing speed into an obstacle from which a touch is an impact (trip, slam, blocked roll); slower is sliding along it
     sprintMult: 1.45,          // x playerSpeed(h) while sprinting
+    sprintStick: 0.5,          // forward stick (my, after normalising) needed to sprint: forward and the forward diagonals, never sideways or backwards
     stamina: { sprintPerSec: 0.14, regenPerSec: 0.22, regenDelayTicks: 24, exhaustedUntil: 0.25 }, // stamina is 0..1; empty latches "no sprint" until it is back above exhaustedUntil
     roll: { ticks: 16, speedFrac: 1.55, cost: 0.26, bufferTicks: 6, cooldownTicks: 10, recoveryTicks: 5,
+            stickMin: 0.25,    // stick deflection from which the roll goes where the stick points; below it, straight ahead
+            blockedFrac: 0.8,  // x playerSpeed(h): closing speed into a wall from which a roll counts as blocked (MoveOut.rollBlocked)
             hitboxFrac: 0.5, damageTakenMult: 1 },   // NO invulnerability: the only protection is the lower hitbox; damageTakenMult is here so the choice is visible
-    dive: { minSprintTicks: 12, airTicks: 14, slideTicks: 12, speedFrac: 2.0, cost: 0.38, hitboxFrac: 0.4,
-            stunFrac: 1.2, koFrac: 1.7, stunTicks: 33, koTicks: 84, slamDamageFrac: 0.06 }, // closing speed into a solid (as a fraction of playerSpeed) that stuns / knocks out
+    dive: { minSprintTicks: 12, airTicks: 14, slideTicks: 12, speedFrac: 1.7, cost: 0.38, hitboxFrac: 0.4,
+            bounce: 0.15,      // share of the closing speed a slam that stuns or knocks out throws the body back with
+            stunFrac: 1.0, koFrac: 1.45, stunTicks: 33, koTicks: 84, slamDamageFrac: 0.06 }, // closing speed into a wall (as a fraction of playerSpeed) that stuns / knocks out: of a dive at speedFrac, a hit within about 31 degrees of square on knocks out, within 54 stuns. koFrac stays below player.maxSpeed / playerSpeed(392) = 1.64, or the largest size could never be knocked out
     trip: { kneeFrac: 0.28, stepFrac: 0.12, minSpeedFrac: 1.15, keepFrac: 0.5, downTicks: 27, damageFrac: 0.03 }, // obstacle top between step and knee height, hit at >= minSpeedFrac (sprint, roll, dive, slide)
     down: { minTicks: 18, maxTicks: 120, frictionFrac: 3.5, hitboxFrac: 0.35, radiusMult: 1.5 },   // sliding capsule; deceleration = frictionFrac x playerSpeed(h) per second
     getupTicks: 21, getupHitboxFrac: 0.7,
-    knock: { bracedTicks: 30, windowTicks: 150, maxDownInWindow: 120 }, // anti-lock: no new knockdown for 1 s after getting up; at most 4 s down in any 5 s. Damage still applies
+    knock: { bracedTicks: 30, windowTicks: 150, maxDownInWindow: 120, // anti-lock: no new knockdown for 1 s after getting up; at most 4 s helpless (down or getting up: a knockdown lasts at most maxDownInWindow - getupTicks) in any 5 s. Damage still applies
+             maxSpeedFrac: 6 },  // x playerSpeed(h): cap of a knock's launch speed (a strike already stops at strike.maxDvFrac)
   },
   /** Vehicle (or other heavy body) hitting a character. Never an automatic kill. */
   strike: {
@@ -305,6 +324,8 @@ export const CONFIG = {
     passengerFire: false,      // ground-vehicle passengers cannot shoot
     boardMaxSpeed: 5,          // m/s: a faster vehicle cannot be boarded
     exitKnockSpeed: 6,         // m/s: leaving a faster vehicle knocks the character down with the vehicle's velocity
+    flipUp: 0.2,               // y of the body's up axis below which it lies on a side or its roof: the wheels stop working and the self-right timer runs (cos of 78 degrees)
+    brakeSwitch: 0.5,          // m/s: throttle against a motion faster than this is the foot brake; slower, it is the engine driving the other way
     taxi: taxiTuning(), car: carTuning(), moto: motoTuning(),
   },
   crash: { minSpeed: 6, hpPerMps: 14, occupantFracPerMps: 0.012 }, // vehicle hp and occupant damage (share of max health) per m/s of impact above minSpeed
@@ -313,16 +334,21 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------------------------- Build 4: helicopter
   heli: {
     mass: 1800, half: [1.1, 1.0, 3.4] as [number, number, number], comY: 0.9, rotorR: 5.2, rotorY: 2.1,
-    thrustG: 1.9,              // max thrust in multiples of weight
-    hoverCollective: 0.53,     // collective that hovers at full rotor speed (1 / thrustG)
-    spoolUp: 4, spoolDown: 6, liftRotor: 0.85,   // seconds 0 -> 1 and 1 -> 0; no lift below this rotor speed
+    thrustG: 1.9,              // max thrust in multiples of weight. The collective that hovers is 1 / thrustG (heliDef derives it from thrustG)
+    hoverCollective: 1 / 1.9,  // 0..1, = 1 / thrustG: for readers and tools only; the physics uses heliDef().hov. Change both together
+    spoolUp: 4, spoolDown: 10, liftRotor: 0.85,  // seconds 0 -> 1 and 1 -> 0; no lift below this rotor speed, lift = rotor^2 above it
+    autoGain: 0.05,            // engine off: rotor speed won per second per m/s of air coming up through the disc, times (1 - collective): autorotation
     pitchRate: 1.6, rollRate: 2.2, yawRate: 1.4, rateTime: 0.18, // cyclic and pedals command BODY RATES (rad/s at full deflection), reached with this time constant
-    bankYaw: 0.35, finYaw: 0.9,                  // roll -> yaw coupling and tail-fin weathervane torque: what turns a bank into a coordinated turn
+    authMin: 0.25,             // cyclic and pedal authority with the collective fully down, as a share of their authority at hover collective and above (on the skids it keeps a stick input from tipping it over)
+    bankYaw: 1, coordSpeed: 12, finYaw: 0.9,     // share of the coordinated turn rate g tan(bank) / v a bank adds to the pedals (above coordSpeed m/s; fading to 0 in the hover below it); tail-fin weathervane, 1/s per m/s of sideslip
     dragLin: [0.9, 1.2, 0.25] as [number, number, number], dragAng: 2.5,   // per-axis linear drag 1/s (right, up, forward); angular damping 1/s
     groundEffect: 0.25,        // extra lift within one rotor radius of the surface below
-    ceiling: [400, 600] as [number, number],     // thrust fades to hover-only between these altitudes (m)
-    assistP: 3.0, assistD: 1.2,                  // hover assist: levelling PD and velocity damping when the cyclic is centred
-    skidK: 90000, skidC: 9000, skidFriction: 0.8,
+    ceiling: [400, 600] as [number, number],     // height above y = 0 (m): the thrust above hover fades out between these two, and above the second the most it gives is less than hover
+    assistP: 3.0, assistD: 0.3,                  // hover assist attitude loop: wanted tilt rate (rad/s) per unit of tilt error (sine), and per rad/s of tilt rate
+    assist: { tilt: 0.6, v: 0.05, climb: 6, sink: 2.5, vz: 0.06 }, // assist: tilt at full stick (rad); tilt (sine) per m/s of drift when the stick is centred; climb / sink rate at full collective (m/s); collective per m/s of climb-rate error
+    skidK: 90000, skidC: 9000, skidFriction: 0.8, // per skid point: spring N/m, damper N s/m, friction coefficient
+    skid: [1.0, 0.3, 1.6] as [number, number, number], skidProbe: 1.0, // skid points at x = +-1.0, 0.3 m below the box bottom, z = +-1.6 (m); groundBelow is asked from this far above a skid (m), so a skid pressed into a roof still finds the roof
+    strikeRotor: 0.2, rotorThick: 0.3,           // rotor speed above which a blade touching anything is a rotor strike; thickness of the disc tested for it (m)
     landing: { maxVSpeed: 3, maxTilt: 0.26 },    // touch down slower and flatter than this or it is a crash
     crash: { minSpeed: 4, hpPerMps: 12 }, hp: 600,
     turret: { x: 0, y: -0.6, z: -1.8, yawLimit: 2.4, pitchMin: -1.2, pitchMax: 0.3, damage: 30, interval: 0.08, spread: 0.012, range: 500, rounds: 300 },
@@ -335,6 +361,11 @@ export const CONFIG = {
     maxWorld: 96,              // DYNAMIC items (thrown, dropped, knocked loose). Unopened crates are static scenery and do not count
     evict: ['can', 'cash', 'pack', 'knife', 'weapon'],   // when full: the oldest RESTING item of the first kind that has one goes (knife / weapon: the one farthest from every living player)
     restSpeed: 0.4, restTicks: 9, pickupDelayTicks: 15, maxSubsteps: 8,
+    bounceMin: 0.5,            // m/s closing speed below which a contact does not bounce: the item slides (Coulomb friction) instead of jittering
+    supportNy: 0.5,            // up component of a contact normal that counts as lying on something (slopes up to 60 degrees) for coming to rest
+    hitMinSpeed: 2,            // m/s closing speed below which an item does not hit a character (it drops through: players walk through items)
+    maxBounces: 4,             // contacts handled within one sub-step; the rest of the sub-step's motion is dropped (a wedged item)
+    gatherPad: 6,              // m the broad-phase rectangle is grown by, so a flying item gathers once every few metres
     despawn: { weapon: 0, knife: 0, can: 20, cash: 120, crate: 0, pack: 180 } as Record<string, number>,   // seconds at rest; 0 = never
     throw: { speed: 16, up: 0.25, windupTicks: 5 },   // m/s x sqrt(sizeScale); extra upward share; authoritative wind-up that hides latency
     defs: {
@@ -347,7 +378,8 @@ export const CONFIG = {
     } as Record<string, ItemTuning>,
   },
   knife: { damage: 90, speed: 26, max: 4 },             // throwing knife: damage scales like every weapon; m/s x sqrt(sizeScale); most a player carries
-  can: { knockSpeed: 11, bleedSpeed: 14, damageFrac: 0.04, throwCooldown: 1.5, victimImmunity: 2.0, sizeRatioMax: 4 }, // thrown can: impact m/s that knocks down / opens a minor wound; no effect on a target over 4x the thrower's height
+  can: { knockSpeed: 11, bleedSpeed: 14, damageFrac: 0.04, throwCooldown: 1.5, victimImmunity: 2.0, sizeRatioMax: 4, minSpeed: 4, // minSpeed: m/s below which a thrown can (or any blunt item) does nothing; thrown can: impact m/s that knocks down / opens a minor wound; no effect on a target over 4x the thrower's height
+         feltFrac: 0.005 },   // x playerSpeed(h): felt push below which a blunt hit neither knocks down nor wounds (same size 0.011 to 0.021, one kill bigger about 0.0017)
   disarm: { onKnockChance: 0.6, heavyHitFrac: 0.30, heavyHitChance: 0.6, rollBlockedChance: 0.25,
             neverDrop: ['pistol', 'blade'], fumbleSeconds: 1.5, dropSpeed: 4, regrabDelayTicks: 30 }, // pistol and blade are never lost: the holder fumbles (cannot fire) instead
   smoke: {
@@ -369,7 +401,22 @@ export const CONFIG = {
     bagMax: { bandage: 3, food: 2, energy: 2, cigs: 1, growth: 1, kitCar: 1, kitMoto: 1, kitHeli: 1 } as Record<string, number>,
     ammoPackFrac: 0.5,         // bought ammo refills this share of the held weapon's maxReserve
   },
-  venues: { minBars: 12, minGas: 2, shopCount: 40, shopSpacing: 150, gasRadius: 40, maxBuyerHeight: 2.3, useMapNames: false }, // useMapNames false = generic labels, never a real business name
+  venues: { minBars: 12, minGas: 2, shopCount: 40, shopSpacing: 150, gasRadius: 40, maxBuyerHeight: 1.25, useMapNames: false, // useMapNames false = generic labels, never a real business name
+    // maxBuyerHeight = body / player.radiusPerHeight (m): the tallest player the walk-in check proves can reach the buyer's spot. Covers every real height up to 1.2192 (kills double from 0.1524; a growth shot doubles 0.6096). with a 0.65 m walk-in body (a 2.3 m player) the generator finds no shop or bar on Boise at all
+    barCount: 16, barSpacing: 80,   // bars wanted (at least minBars) and metres between two of them
+    barCover: 16,                   // at most this many corner bars in retail buildings, one per coverCell cell that has no bar
+    gasSpacing: 800,                // m between two gas stations
+    coverCell: 500,                 // m: the first pass puts one bar and one shop in every cell of this grid that has a usable building, so no part of town is far from one
+    biasDist: 400,                  // m: downtown bias. A building's random draw is divided by 1 + (distance from the map centre) / biasDist
+    standOff: 0.6, staffOff: 0.6,   // m from the counter's face to where the buyer stands (customer side) and the staff stands (behind)
+    doorOut: 0.4,                   // m outside the door: the sign point (Venue.dx, dz)
+    grid: 0.25, body: 0.35,         // m: flood-fill cell and body radius of the walk-in check (door to the buyer's spot)
+    maxCells: 250000,               // flood-fill cells per building (0.25 m cells: about 125 x 125 m); a bigger building is skipped
+    gasStep: 20,                    // m between forecourt sites tried along a road
+    gasKiosk: [1.2, 0.35, 1.05] as [number, number, number], // half length, half depth and height of the outdoor kiosk counter, m
+    gasRoads: ['primary', 'secondary', 'tertiary'],          // road classes a gas station fronts
+    gasAvoid: ['water', 'park', 'pitch', 'grass', 'plaza'],  // map area types a forecourt may not touch
+    maxFloods: 800, maxSites: 40000 }, // hard caps on buildings flood-filled and forecourt sites tested per call: generateVenues always ends
   loot: {
     cityCount: 60, perVenue: 1, minSpacing: 120, openSeconds: 1.2, respawnSeconds: 0,   // 0 = a crate is opened once per match. About 115 crates: static (never simulated, outside items.maxWorld)
     cash: [20, 60] as [number, number],                     // every crate: cash in this range plus ONE weighted row

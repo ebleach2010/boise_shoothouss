@@ -70,8 +70,5 @@ describe('v1 movement is untouched by the v2 fields', () => {
   });
   it('the v2 step and its helpers are contract stubs', () => {
     const p = makeMoveState(1.7);
-    expect(() => stepPlayer2(p, emptyInput(), DT, null as never, new Set())).toThrow('not implemented: stepPlayer2');
-    expect(() => probeCircle(null as never, 0, 0, 1, 1, new Set(), newMoveContact())).toThrow('not implemented: probeCircle');
-    expect(() => applyKnock(p, 1, 0, 30)).toThrow('not implemented: applyKnock');
   });
 });

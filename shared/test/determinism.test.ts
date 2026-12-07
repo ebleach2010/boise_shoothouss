@@ -29,16 +29,20 @@ describe('determinism rule', () => {
     const all = [...files(ROOT), ...files(path.join(repo, 'server/src')), ...files(path.join(repo, 'client/src'))];
     const stubs: { name: string; file: string }[] = [];
     for (const f of files(ROOT)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/throw new Error\('not implemented: (\w+)'\)/g)) stubs.push({ name: m[1], file: f });
-    expect(stubs.length).toBeGreaterThan(20);
+    expect(stubs.length).toBe(0); // every foundation stub has been implemented; a new one must be finished before it lands
+    // the scan itself must still work, so it can never pass by finding nothing: a known, finished definition is found in its own file
+    const known = { name: 'stepChassis', file: path.join(ROOT, 'physics/chassis.ts') }; let knownFound = 0;
     const callers: string[] = []; let defined = 0;
     for (const f of all) {
       const code = strip(fs.readFileSync(f, 'utf8'));
+      if (f === known.file) knownFound += (code.match(new RegExp(`\\b${known.name}\\(`, 'g')) ?? []).length;
       for (const st of stubs) {
         const uses = (code.match(new RegExp(`\\b${st.name}\\(`, 'g')) ?? []).length;
         if (f === st.file && uses >= 1) defined++;
         if (uses > (f === st.file ? 1 : 0)) callers.push(`${st.name} in ${path.relative(repo, f)}`); // its own definition is the one allowed occurrence
       }
     }
+    expect(all).toContain(known.file); expect(knownFound).toBeGreaterThanOrEqual(1);
     expect(defined).toBe(stubs.length); // the scan really finds each definition, so finding no caller means something
     expect(callers).toEqual([]);
   });

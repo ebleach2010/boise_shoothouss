@@ -59,10 +59,6 @@ describe('venues, interaction and scenes', () => {
   });
   it('builders are contract stubs', () => {
     const none = new Set<number>(); const t = { kind: 'seat' as const, id: 0, sub: 0, x: 0, y: 0, z: 0, dist: 0 };
-    expect(() => generateVenues(null as never, 1)).toThrow('not implemented: generateVenues');
-    expect(() => pickInteraction(0, 0, 1, 0, [], null as never, none, t)).toThrow('not implemented: pickInteraction');
-    expect(() => venueInReach(0, 0, 1, [], null as never, none)).toThrow('not implemented: venueInReach');
-    expect(() => deployPose(1, 0, 0, 1, 0, 0, null as never, { x: 0, y: 0, z: 0, yaw: 0 })).toThrow('not implemented: deployPose');
     // a scene can hold an input and assert an outcome, so the vehicle course is a regression test and not just a set-up
     const steps: SceneStep[] = [{ at: 0, who: 0, c: 'veh', a: 1 }, { at: 30, who: 0, inp: { throttle: 1, steer: 0.2 }, ticks: 240 }, { at: 60, who: 0, act: 'lights' }, { at: 90, who: 1, fire: true }, { at: 300, who: 0, expect: { x: 120, z: 0, r: 6, veh: true, maxSpeed: 60 } }];
     expect(steps.filter((s) => 'inp' in s).length).toBe(1); expect(steps.filter((s) => 'expect' in s).length).toBe(1); expect(SCENE_IDS).toContain('slice');

@@ -5,7 +5,7 @@
  * Units: SI (m, kg, s, rad). Position = centre of mass, world frame. Orientation = unit quaternion, body -> world.
  * Linear and angular velocity are in the WORLD frame. Integration is semi-implicit Euler at a fixed sub-step chosen
  * by the caller; the gyroscopic term is deliberately dropped (stable, and irrelevant at these angular rates).
- * Functions use module-level scratch values: they are not re-entrant, which is fine on one thread.
+ * Functions use a module-level scratch array: they are not re-entrant, which is fine on one thread.
  */
 import { CONFIG } from '../config';
 import { dsin, dcos } from './dmath';
@@ -42,22 +42,23 @@ export function boxInertia(mass: number, hx: number, hy: number, hz: number, out
   out.mass = mass; out.ix = (mass / 3) * (hy * hy + hz * hz); out.iy = (mass / 3) * (hx * hx + hz * hz); out.iz = (mass / 3) * (hx * hx + hy * hy); return out;
 }
 
-// scratch
-let sx = 0, sy = 0, sz = 0;
-/** body-local -> world, result in sx/sy/sz */
+// scratch. A typed array, not three `let`s: V8 boxes every double stored into a module-level variable (16 bytes each, measured 80 bytes
+// per integrateBody with a torque), while a store into a Float64Array allocates nothing
+const S = new Float64Array(3);
+/** body-local -> world, result in S */
 function rot(b: Body, x: number, y: number, z: number) {
   const tx = 2 * (b.qy * z - b.qz * y), ty = 2 * (b.qz * x - b.qx * z), tz = 2 * (b.qx * y - b.qy * x);
-  sx = x + b.qw * tx + (b.qy * tz - b.qz * ty); sy = y + b.qw * ty + (b.qz * tx - b.qx * tz); sz = z + b.qw * tz + (b.qx * ty - b.qy * tx);
+  S[0] = x + b.qw * tx + (b.qy * tz - b.qz * ty); S[1] = y + b.qw * ty + (b.qz * tx - b.qx * tz); S[2] = z + b.qw * tz + (b.qx * ty - b.qy * tx);
 }
-/** world -> body-local, result in sx/sy/sz */
+/** world -> body-local, result in S */
 function rotInv(b: Body, x: number, y: number, z: number) {
   const tx = -2 * (b.qy * z - b.qz * y), ty = -2 * (b.qz * x - b.qx * z), tz = -2 * (b.qx * y - b.qy * x);
-  sx = x + b.qw * tx - (b.qy * tz - b.qz * ty); sy = y + b.qw * ty - (b.qz * tx - b.qx * tz); sz = z + b.qw * tz - (b.qx * ty - b.qy * tx);
+  S[0] = x + b.qw * tx - (b.qy * tz - b.qz * ty); S[1] = y + b.qw * ty - (b.qz * tx - b.qx * tz); S[2] = z + b.qw * tz - (b.qx * ty - b.qy * tx);
 }
 /** Rotates a body-local vector into the world. */
-export function bodyToWorld(b: Body, x: number, y: number, z: number, out: { x: number; y: number; z: number }) { rot(b, x, y, z); out.x = sx; out.y = sy; out.z = sz; return out; }
+export function bodyToWorld(b: Body, x: number, y: number, z: number, out: { x: number; y: number; z: number }) { rot(b, x, y, z); out.x = S[0]; out.y = S[1]; out.z = S[2]; return out; }
 /** Rotates a world vector into the body frame. */
-export function worldToBody(b: Body, x: number, y: number, z: number, out: { x: number; y: number; z: number }) { rotInv(b, x, y, z); out.x = sx; out.y = sy; out.z = sz; return out; }
+export function worldToBody(b: Body, x: number, y: number, z: number, out: { x: number; y: number; z: number }) { rotInv(b, x, y, z); out.x = S[0]; out.y = S[1]; out.z = S[2]; return out; }
 
 /** Velocity of the material point at world offset r from the centre of mass: v + w x r. */
 export function pointVel(b: Body, rx: number, ry: number, rz: number, out: { x: number; y: number; z: number }) {
@@ -65,20 +66,31 @@ export function pointVel(b: Body, rx: number, ry: number, rz: number, out: { x: 
 }
 /** Adds a world-frame angular impulse L (N m s): w += R * (I^-1 * (R^T * L)). */
 export function applyAngularImpulse(b: Body, d: BodyDef, lx: number, ly: number, lz: number): void {
-  rotInv(b, lx, ly, lz); rot(b, sx / d.ix, sy / d.iy, sz / d.iz);
-  b.wx += sx; b.wy += sy; b.wz += sz;
+  rotInv(b, lx, ly, lz); rot(b, S[0] / d.ix, S[1] / d.iy, S[2] / d.iz);
+  b.wx += S[0]; b.wy += S[1]; b.wz += S[2];
 }
 /** Applies impulse J (N s, world) at world offset r from the centre of mass. */
 export function applyImpulse(b: Body, d: BodyDef, jx: number, jy: number, jz: number, rx: number, ry: number, rz: number): void {
   const k = 1 / d.mass; b.vx += jx * k; b.vy += jy * k; b.vz += jz * k;
   applyAngularImpulse(b, d, ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx);
 }
+/** What integrateBodyF reads: force x y z (N), torque x y z (N m), all world frame, then the time step (s). */
+export const BODY_F = new Float64Array(7);
 /**
  * One semi-implicit Euler step: velocities from the accumulated world force F (N) and torque T (N m) first, then the
  * pose from the NEW velocities. Speeds are clamped to CONFIG.physics.maxLinVel / maxAngVel so no impulse can launch a
  * body through the map or spin it into a blur. Gravity is the caller's business (add mass * g to fy).
  */
 export function integrateBody(b: Body, d: BodyDef, fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, dt: number): void {
+  const F = BODY_F; F[0] = fx; F[1] = fy; F[2] = fz; F[3] = tx; F[4] = ty; F[5] = tz; F[6] = dt; integrateBodyF(b, d);
+}
+/**
+ * integrateBody with its seven numbers taken from BODY_F (force x y z, torque x y z, dt). For step functions too large
+ * for V8 to inline their callees: every double passed to a call that is not inlined is boxed (a 16-byte allocation),
+ * which the nine arguments of integrateBody did four times per tick in stepChassis. Bit-identical to integrateBody.
+ */
+export function integrateBodyF(b: Body, d: BodyDef): void {
+  const F = BODY_F, fx = F[0], fy = F[1], fz = F[2], tx = F[3], ty = F[4], tz = F[5], dt = F[6];
   const k = dt / d.mass; b.vx += fx * k; b.vy += fy * k; b.vz += fz * k;
   if (tx !== 0 || ty !== 0 || tz !== 0) applyAngularImpulse(b, d, tx * dt, ty * dt, tz * dt);
   const P = CONFIG.physics;
@@ -92,9 +104,9 @@ export function integrateBody(b: Body, d: BodyDef, fx: number, fy: number, fz: n
   b.qx = qx * n; b.qy = qy * n; b.qz = qz * n; b.qw = qw * n;
 }
 /** Signed speed along the body's forward (-z) axis: what VSnap.sp and the engine sound use. */
-export function forwardSpeed(b: Body): number { rot(b, 0, 0, -1); return b.vx * sx + b.vy * sy + b.vz * sz; }
+export function forwardSpeed(b: Body): number { rot(b, 0, 0, -1); return b.vx * S[0] + b.vy * S[1] + b.vz * S[2]; }
 /** Kinetic energy, J. For tests and the physics benchmark. */
 export function kineticEnergy(b: Body, d: BodyDef): number {
   rotInv(b, b.wx, b.wy, b.wz);
-  return 0.5 * d.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) + 0.5 * (d.ix * sx * sx + d.iy * sy * sy + d.iz * sz * sz);
+  return 0.5 * d.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) + 0.5 * (d.ix * S[0] * S[0] + d.iy * S[1] * S[1] + d.iz * S[2] * S[2]);
 }
