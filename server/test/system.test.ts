@@ -87,6 +87,13 @@ describe('SystemRegistry', () => {
     r.run('tick', host); expect(n).toBe(0); expect(r.first('onDebug', host, P, 'crate', 0, 0, 0)).toBe(false);
     r.off.delete('loot'); r.run('tick', host); expect(n).toBe(1);
   });
+  it('a system added after a hook has already run is called from then on, at its place in the order, by every runner', () => {
+    const log: string[] = []; const mk = (id: MatchSystem['id']): MatchSystem => ({ id, tick: () => { log.push(id); }, allowFire: () => { log.push(id); return true; }, onFire: () => { log.push(id); return false; } });
+    const r = new SystemRegistry().add(mk('rampage'));
+    r.run('tick', host); r.allow('allowFire', host, P); r.first('onFire', host, P, [0, 0, 1], 0); expect(log).toEqual(['rampage', 'rampage', 'rampage']);
+    r.add(mk('bots')); log.length = 0;
+    r.run('tick', host); r.allow('allowFire', host, P); r.first('onFire', host, P, [0, 0, 1], 0); expect(log).toEqual(['bots', 'rampage', 'bots', 'rampage', 'bots', 'rampage']);
+  });
 });
 
 describe('Services', () => {

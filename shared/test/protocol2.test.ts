@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CONFIG, F, FX, VF, B, CAUSE, PROTOCOL_VERSION, PICKUP_KINDS, VEHICLE_KINDS, SEAT_ROLES, ITEM_KINDS, INV_KINDS, OFFER_KINDS, LOOT_KINDS, EFFECT_KINDS, CHANNEL_KINDS,
-  KNOCK_CAUSES, DENY, VENUE_KINDS, SCENE_IDS, HELD_KINDS, type SceneStep, offersAt, venueOpen, generateVenues, reachFor, pickInteraction, deployPose, venueInReach, buildProvingGround, sceneDef,
+  KNOCK_CAUSES, DENY, VENUE_KINDS, SCENE_IDS, HELD_KINDS, type SceneStep, offersAt, venueOpen, generateVenues, reachFor, pickInteraction, deployPose, venueInReach,
   type Venue, type Snapshot, type PSnap, type VSnap, type MeSnap, type GameEvent, type ClientMsg,
 } from '@dr/shared';
 
@@ -66,6 +66,5 @@ describe('venues, interaction and scenes', () => {
     // a scene can hold an input and assert an outcome, so the vehicle course is a regression test and not just a set-up
     const steps: SceneStep[] = [{ at: 0, who: 0, c: 'veh', a: 1 }, { at: 30, who: 0, inp: { throttle: 1, steer: 0.2 }, ticks: 240 }, { at: 60, who: 0, act: 'lights' }, { at: 90, who: 1, fire: true }, { at: 300, who: 0, expect: { x: 120, z: 0, r: 6, veh: true, maxSpeed: 60 } }];
     expect(steps.filter((s) => 'inp' in s).length).toBe(1); expect(steps.filter((s) => 'expect' in s).length).toBe(1); expect(SCENE_IDS).toContain('slice');
-    expect(() => buildProvingGround()).toThrow('not implemented: buildProvingGround'); expect(() => sceneDef('gfx-bench')).toThrow('not implemented: sceneDef');
   });
 });

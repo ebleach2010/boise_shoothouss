@@ -8,7 +8,9 @@
  *  - `...ticks` are 30 Hz ticks, `tm` is server milliseconds on the Snapshot.time clock (the client shows the thing
  *    when its interpolation clock reaches tm), positions are metres rounded to 0.01, angles radians rounded to 0.001;
  *  - anything only one player may know goes in the per-recipient MeSnap or is sent to that socket alone (marked PRIVATE);
- *  - nothing derived from the match seed is ever sent (MatchInit.ws is an independent random number).
+ *  - nothing derived from the key of the server's named random streams (MatchOpts.sk) is ever sent. The match seed is
+ *    NOT such a secret: MatchInit.pickups and every `destroy.seed` come from the v1 generator it starts, and a client
+ *    can work the seed out from them. MatchInit.ws is an independent random number.
  */
 export const PROTOCOL_VERSION = 2;
 
@@ -166,7 +168,7 @@ export interface MatchInit {
   cfg?: number;           // configHash() of the server: a client with different tunables reloads instead of mispredicting
   map?: string;           // map id when not 'boise' ('proving' = the synthetic proving ground, built in code)
   scene?: string;         // debug scene being run
-  ws?: number;            // PUBLIC world seed for content both sides derive (venues, static lights). An independent random number (MatchOpts.ws); never derived from the match seed
+  ws?: number;            // PUBLIC world seed for content both sides derive (venues, static lights). An independent random number (MatchOpts.ws); never derived from the match seed or the stream key
   items?: ItemInit[];     // every live item (late join / rejoin)
   replay?: ReplayData;    // rejoining in the middle of my own kill replay
 }

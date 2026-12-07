@@ -13,7 +13,7 @@ the game plays exactly as before and the golden traces are unchanged.
 ```
 shared/src/
   config.ts            I   all tunables (D9). A build edits ONLY its own banner section (see section 5)
-  math.ts              I   + fnv1a, streamSeed (named random streams; a lossy mix, the match seed cannot be undone from it)
+  math.ts              I   + fnv1a, streamSeed (named random streams: a lossy mix of the secret stream key and the stream's name)
   protocol.ts          I   wire v2: flags, index tables, PSnap/VSnap/ItSnap/MeSnap, events, actions, dbg commands
   world.ts             I   v1 collision and rays (frozen) + gather, surfaceHeight, groundBelow, MapData.surf
   sim.ts               B2  stepPlayer/stepVehicle FROZEN; MoveV2 state, "who steps when", pack/hitbox helpers live; stepPlayer2, probeCircle, applyKnock stubs
@@ -39,7 +39,7 @@ server/src/gameplay/
                        vehicles+deploy and the v2 half of seats B3, heli B4, items+disarm+smoking+replay B5,
                        effects+economy+loot B6, wounds B7, channel+bag+scenes I, and the v1 moves at S3 by I:
                        bots, weapons, projectiles, pickups, rampage, v1 seats)
-server/src/rooms/room.ts I  secret random match seed, per-member snapshots, private events, echo RTT, scene selection (S2, S5)
+server/src/rooms/room.ts I  random match seed and SECRET stream key, per-member snapshots, private events, echo RTT, scene selection (S2, S5)
 client/src/game/
   Game.ts, Input.ts    I   gain hook call sites, the GameCtx methods and the controls table reader at C1
   system.ts            I   GameSystem, GameCtx, HudSlices, HUD panel registry, CLIENT_SYSTEMS order, GameSystems (live, tested)
@@ -104,9 +104,15 @@ rules at h = 0.1524, 2.4, 39 and 392 m.
 3. **Fixed order**: players and vehicles ascending id; world candidates from `World.gather` (ascending); systems in
    `SYSTEMS` / `CLIENT_SYSTEMS` order; never iterate a `Set`/`Map` whose insertion order depends on timing.
 4. **Integer-tick timers** (`secToTicks`, `m.tickN`). v2 code never compares against the float seconds clock.
-5. **Random streams**: a system draws from `m.stream('<its id>')` (`mulberry32(streamSeed(seed, name))`). `Match.rng`
+5. **Random streams**: a system draws from `m.stream('<its id>')` (`mulberry32(streamSeed(key, name))`). `Match.rng`
    belongs to v1 code only (also after it moves into a system at S3): one extra draw shifts every golden trace.
-   The match seed is secret and nothing derived from it is sent; `MatchInit.ws` is an independent random number.
+   **What is secret is the stream key, not the match seed.** The seed (`MatchOpts.seed`) drives `Match.rng`, whose
+   first draws make the pickup table of the start message and whose later ones travel in every `destroy` event: a
+   client can work it out from the first message of a match (measured: under a minute on one core) and then knows every
+   later draw of `Match.rng`. The streams are keyed by a second number, `MatchOpts.sk`, which `Room` draws separately
+   for every match and which nothing sent depends on (absent = the seed, so a test or a scene that fixes the seed
+   fixes its streams). Whatever a client must not predict draws from a stream; a system sends outcomes, never raw
+   draws. `MatchInit.ws` is a third, independent random number.
 6. **Budgets inside shared code are counts** (rays, items), never clocks. The millisecond budgets of `light.field` are
    turned into ray counts by the caller, outside the deterministic bake. A budget may delay prefetching; it may never
    change an answer (`LightField.sample` bakes the few corners it needs on demand).
@@ -116,7 +122,8 @@ rules at h = 0.1524, 2.4, 39 and 392 m.
    fields are rounded and are for interpolation only. Every alive player is stepped at least once per tick
    (sim.ts, "who steps when"); the client drops `MeSnap.ow` pending commands. Moving vehicle pairs and light
    characters are server only; sleeping vehicles and heavy characters are in `PhysEnv` on both sides.
-9. **Golden traces**: with every switch off, `Match.snapshot()` bytes and the event stream are those of v1. New public
+9. **Golden traces**: with every switch off, `Match.snapshot()` bytes and the event stream are those of v1 (the
+   prototype plus its rejoin fix `485495b`, which resets the input numbering on a rejoin). New public
    fields are omitted at their defaults. A build flips its switch in ONE commit that re-records
    `server/test/golden.test.ts` and says so in the message.
 
@@ -147,12 +154,18 @@ Server (each step keeps `npm run typecheck` and `npm test` green; S1-S4 leave th
 - **S0 (done)** contracts in this page.
 - **S1** `Match` implements `MatchHost` (`tickN`, `seed`, `ws`, `services`, `systems`, `emitTo`, `sendTo`, `stream`,
   `damageExact`, `hitCylinder`, `hitscan`, `fired`) and calls the hooks at the points listed at the top of `system.ts`:
-  per-player `playerPre / onInput / move / postMove / playerPost`, `onFire` before the v1 fire checks, `afterFire`,
+  per-player `playerPre / onInput / move / playerPost`, `onFire` before the v1 fire checks, `afterFire`,
   `onDestroy`, `respawnExtra`. Core installs the v1 answers of `vehicleBody` / `damageVehicle`; vehicle slots become
   tombstones instead of being removed. No system registered yet: byte-identical.
+  **`postMove` is declared but has no call site yet**: it follows `stepPlayer2` in the on-foot step, and both join
+  `Match.exec` in ONE integrator edit when Build 2 lands the step (the determinism test allows no caller of a stub).
+  Until then a `postMove` on a system never runs: Build 2 asks for that edit, it is not already made.
 - **S2** `Match.snapshotFor(id)` (private `me`, other players' inventory zeroed, `hidePlayer`); `Room` draws the match
-  seed and `ws` from `crypto.randomBytes` (scenes and tests fix both through `MatchOpts`), sends per-member snapshots
-  and private events, measures RTT with `echo`, sends `MatchInit.pv / cfg / ws`.
+  seed, the stream key and `ws` from `crypto.randomBytes` (scenes and tests fix them through `MatchOpts`), sends
+  per-member snapshots (the public part built once per send) and private events, measures RTT with `echo`, sends
+  `MatchInit.pv / cfg / ws`. Unlike everything in `Match`, these Room changes are behind no switch: a client that
+  answers `echo` is rewound by the server's measured round trip, not by its own `ping.r` claim (a v1 client, which
+  never answers, keeps the v1 rule and its v1 bound, `net.rewindMaxMs`).
 - **S3** pure moves, byte-identical: bots (`playerPre`), weapons (reload in `playerPost`), pickups, rampage (stomp in
   `playerPost`), projectiles (`tick`), and v1 enter / exit / engine / lights / eject into `seats` (seat 0 only drives).
 - **S4** players are created with `makeMoveState`; core keeps `baseH` and `h = baseH * hMult`; history entries gain
@@ -180,5 +193,8 @@ Builds then proceed behind their switches. Hard dependencies: 4 needs 3 (seats, 
 - Hiding unseen players from the wire (`exposure.cullHidden`, `F.hidden`, `hidePlayer`) stays off: public events
   (`shot.o`, `spawn`, `kd`, `ith`, `vhit`, `buy`, `it-`) still carry positions and need per-recipient filtering first.
   Until then a modified client can read positions of players it should not see.
-- The match seed is 32 bits: never sent, but a patient cheat could search it from observed spread or spawns.
-  Proposal when it matters: a wider key per stream (two 32-bit words) instead of one seed.
+- The stream key is 32 bits (the match seed is not a secret at all: determinism rule 5). Nothing sent depends on the
+  key today, because no system draws from a stream yet. Once one does, its visible outcomes let a patient cheat search
+  that stream's 2^32 seeds, and from one stream's seed the key, and with it every other stream, is a second search of
+  the same size. Proposal before the first build ships a stream whose outcomes matter (loot, wounds): a wider key
+  (two 32-bit words) and a generator with as much state, instead of `mulberry32(streamSeed(key, name))`.

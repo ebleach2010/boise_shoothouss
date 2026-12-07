@@ -1,14 +1,22 @@
 /**
- * Development bots. Deliberately simple: walk at the nearest opponent, shoot when there is a clear line,
- * wander when stuck. They exist so growth / giant-scale play can be exercised without four humans.
- * They are flagged as bots everywhere and are NOT evidence that networking works.
+ * bots: development bots (v1 code, moved at S3). Owns the brain of every roster member flagged `bot` and queues
+ * exactly one command for it at the start of its turn (playerPre: `bots` is first in SYSTEMS, so every other system
+ * sees the bot's command already queued). A bot acts through the same entry points as a client (m.action, m.fire).
+ *
+ * Deliberately simple: walk at the nearest opponent, shoot when there is a clear line, wander when stuck. They exist
+ * so growth / giant-scale play can be exercised without four humans. They are flagged as bots everywhere and are NOT
+ * evidence that networking works.
+ *
+ * Randomness: v1 code, so it draws from m.rng (wander, strafe, aim error, reaction) at the same points of the tick
+ * as before the move. Nothing new may draw from it.
  */
-import { CONFIG, WEAPONS, WeaponId, InputCmd, emptyInput, playerRadius, playerSpeed, sizeScale, DT } from '@dr/shared';
-import type { Match, Player } from './match';
+import { CONFIG, WEAPONS, WeaponId, InputCmd, emptyInput, playerRadius, playerSpeed, sizeScale } from '@dr/shared';
+import type { Player } from '../match';
+import type { MatchHost, MatchSystem } from '../system';
 
-export class BotBrain { seq = 1; wanderUntil = 0; wanderYaw = 0; checkAt = 0; lastX = 0; lastZ = 0; nextShot = 1.5; strafe = 1; nextAct = 0 }
+class BotBrain { seq = 1; wanderUntil = 0; wanderYaw = 0; checkAt = 0; lastX = 0; lastZ = 0; nextShot = 1.5; strafe = 1; nextAct = 0 }
 
-export function botThink(m: Match, p: Player, b: BotBrain): InputCmd {
+function botThink(m: MatchHost, p: Player, b: BotBrain): InputCmd {
   const inp = emptyInput(b.seq++); inp.yaw = p.yaw; inp.pitch = 0;
   if (p.vehicle >= 0) { m.action(p.id, 'exit'); return inp; }
   inp.rampage = p.h >= CONFIG.rampage.minHeight;
@@ -43,6 +51,17 @@ export function botThink(m: Match, p: Player, b: BotBrain): InputCmd {
     m.fire(p.id, [dx / d + (m.rng() - 0.5) * e, dy / d + (m.rng() - 0.5) * e, dz / d + (m.rng() - 0.5) * e]);
     b.nextShot = m.time + Math.max(w.fireInterval, CONFIG.bots.reaction + m.rng() * 0.3);
   }
-  void DT;
   return inp;
+}
+
+/** One instance per match: the brains live in it. */
+export function bots(): MatchSystem {
+  const brains = new Map<number, BotBrain>();
+  return {
+    id: 'bots',
+    init(m) { for (const p of m.players.values()) if (p.bot) brains.set(p.id, new BotBrain()); },
+    onRemove(_m, p) { brains.delete(p.id); },
+    // a bot's queue holds its own command for this tick and nothing else, as in v1. A scripted bot is the scenes system's: its brain sleeps (and draws nothing)
+    playerPre(m, p) { const b = brains.get(p.id); if (b && !p.scripted) { p.queue.length = 0; p.queue.push(botThink(m, p, b)); } },
+  };
 }

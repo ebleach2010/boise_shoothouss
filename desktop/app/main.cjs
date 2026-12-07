@@ -8,6 +8,7 @@
  * (from this app via Game > Connect to a server, or from any browser).
  *
  * Flags:  --lan  --port=2567  --server=http://host:port (skip the local server)  --debug-hooks
+ *         --scenes   the host may pick a debug scene in the lobby (the local server runs with ALLOW_SCENES=1)
  *         --smoke [--smoke-seconds=8] [--smoke-out=file.json]   automated launch test, see runSmoke()
  *         --bench [--bench-seconds=5] [--bench-out=file.json] [--bench-quality=low|medium|high]   frame times in the fixed benchmark scenes
  */
@@ -45,7 +46,7 @@ async function startServer() {
   const lan = !!settings.lan; const host = lan ? '0.0.0.0' : '127.0.0.1';
   port = await freePort(Number(opt('port', settings.port || 2567)), host);
   const env = { ...process.env, PORT: String(port), HOST: host, NODE_ENV: 'production', ALLOW_BOTS: '1',
-    CLIENT_DIR: path.join(__dirname, 'client'), MAP_FILE: path.join(__dirname, 'maps', 'boise.json'), DEBUG_HOOKS: SMOKE || flag('debug-hooks') ? '1' : '0' };
+    CLIENT_DIR: path.join(__dirname, 'client'), MAP_FILE: path.join(__dirname, 'maps', 'boise.json'), DEBUG_HOOKS: SMOKE || flag('debug-hooks') ? '1' : '0', ALLOW_SCENES: flag('scenes') ? '1' : '0' };
   const child = utilityProcess.fork(path.join(__dirname, 'server', 'server.mjs'), [], { env, stdio: 'pipe', serviceName: 'Downtown Rampage server' });
   child.stdout.on('data', (d) => log('[server] ' + d)); child.stderr.on('data', (d) => log('[server] ' + d));
   child.on('exit', (code) => { if (server === child) server = null; if (!quitting && !restarting) { log(`[shell] server exited with code ${code}`); if (SMOKE) finishSmoke({ ok: false, error: 'server exited: ' + code }); else dialog.showErrorBox('Downtown Rampage', 'The local game server stopped unexpectedly.\n\n' + logLines.slice(-12).join('\n')); } });

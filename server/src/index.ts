@@ -20,7 +20,8 @@ const CLIENT_DIR = [process.env.CLIENT_DIR && path.resolve(process.env.CLIENT_DI
 
 const { world, raw, gz, file } = loadMap();
 const DEBUG_HOOKS = process.env.DEBUG_HOOKS === '1'; // teleport / grow commands for automated tests. Never enable in production.
-const lobbies = new LobbyManager(world, ALLOW_BOTS, { winHeight: WIN_HEIGHT, debugHooks: DEBUG_HOOKS });
+const ALLOW_SCENES = process.env.ALLOW_SCENES === '1'; // the host may pick a debug scene (shared/src/scenes.ts) in the lobby. Never enable in production.
+const lobbies = new LobbyManager(world, ALLOW_BOTS, { winHeight: WIN_HEIGHT, debugHooks: DEBUG_HOOKS, allowScenes: ALLOW_SCENES });
 const originOk = (o?: string) => ORIGINS.includes('*') || !o || ORIGINS.includes(o);
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
@@ -85,5 +86,5 @@ wss.on('connection', (ws: WebSocket) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[downtown-rampage] listening on :${PORT}  map=${path.basename(file)} buildings=${world.buildings.length} tallest=${world.tallestName} ${world.tallest}m  win=${WIN_HEIGHT ?? winHeight(world.tallest)}m (${killsToWin(world.tallest)} kills)  bots=${ALLOW_BOTS ? 'on' : 'off'}${DEBUG_HOOKS ? '  DEBUG_HOOKS=ON' : ''}  client=${CLIENT_DIR ?? 'not bundled'}  tick=${CONFIG.tickRate}Hz`);
+  console.log(`[downtown-rampage] listening on :${PORT}  map=${path.basename(file)} buildings=${world.buildings.length} tallest=${world.tallestName} ${world.tallest}m  win=${WIN_HEIGHT ?? winHeight(world.tallest)}m (${killsToWin(world.tallest)} kills)  bots=${ALLOW_BOTS ? 'on' : 'off'}${DEBUG_HOOKS ? '  DEBUG_HOOKS=ON' : ''}${ALLOW_SCENES ? '  ALLOW_SCENES=ON' : ''}  client=${CLIENT_DIR ?? 'not bundled'}  tick=${CONFIG.tickRate}Hz`);
 });

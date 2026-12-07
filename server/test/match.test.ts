@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CONFIG, WEAPONS, WEAPON_ORDER, heightForKills, winHeight, killsToWin, playerRadius, F, audibleRadiusForSpeed } from '@dr/shared';
 import { Match } from '../src/gameplay/match';
-import { arena, world, roster, aim, run, eliminate, emptyInput } from './helpers';
+import { arena, world, roster, aim, run, eliminate, setSize, emptyInput } from './helpers';
 
 describe('world data', () => {
   it('loads the real Boise map and derives the win height from it', () => {
@@ -137,10 +137,10 @@ describe('growth (the core rule)', () => {
     const t = m.time; m.tick(); expect(m.time).toBe(t);
   });
   it('giants stay numerically sane (movement, hitbox, health) at the final size', () => {
-    const { m, ps: [a, b] } = arena(); a.kills = 11; a.h = heightForKills(11); a.maxHp = 100 * 2 ** 11; a.hp = a.maxHp;
+    const { m, ps: [a, b] } = arena(); a.kills = 11; setSize(a, heightForKills(11)); a.maxHp = 100 * 2 ** 11; a.hp = a.maxHp;
     b.x = a.x + 600; const x0 = a.x; m.queueInput(a.id, { ...emptyInput(1), my: 1, yaw: 0, rampage: true }); m.tick();
     expect(Number.isFinite(a.x) && Number.isFinite(a.z)).toBe(true); expect(Math.hypot(a.x - x0, 0)).toBeLessThan(CONFIG.player.maxSpeed);
-    b.x = a.x + a.h * 0.28 + 20; b.z = a.z; b.ammo.pistol.mag = 8; b.h = 2; // a human-sized shooter
+    b.x = a.x + a.h * 0.28 + 20; b.z = a.z; b.ammo.pistol.mag = 8; setSize(b, 2); // a human-sized shooter
      for (const bl of m.world.buildings) m.destroyedSet.add(bl.id); m.fire(b.id, aim(b, a)); expect(a.hp).toBeLessThan(a.maxHp); // big hitbox is hittable
   });
 });
@@ -148,7 +148,7 @@ describe('growth (the core rule)', () => {
 describe('giant vs tiny', () => {
   it('a giant walking over a much smaller player stomps them (and gets the kill)', () => {
     const { m, ps: [a, b] } = arena(); for (const bl of m.world.buildings) m.destroyedSet.add(bl.id);
-    a.h = heightForKills(6); a.kills = 6; a.maxHp = a.hp = 6400; b.x = a.x + 4; b.z = a.z;
+    setSize(a, heightForKills(6)); a.kills = 6; a.maxHp = a.hp = 6400; b.x = a.x + 4; b.z = a.z;
     const yaw = Math.atan2(-1, 0); // facing +x
     for (let i = 0; i < 60 && b.alive; i++) { m.queueInput(a.id, { ...emptyInput(i + 1), my: 1, yaw }); m.tick(); }
     expect(b.alive).toBe(false); expect(a.kills).toBe(7);
@@ -175,7 +175,7 @@ describe('vehicles', () => {
     m.action(0, 'exit'); expect(p.vehicle).toBe(-1); expect(v.driver).toBe(-1); expect(Math.hypot(p.x - v.x, p.z - v.z)).toBeLessThan(3);
     m.action(0, 'enter'); expect(p.vehicle).toBe(v.id);
     const snap = m.snapshot(); expect(snap.v.find((s) => s.i === v.id)!.dr).toBe(0); expect(snap.p.find((s) => s.i === 0)!.vh).toBe(v.id);
-    m.action(0, 'exit'); p.h = 5; m.action(0, 'enter'); expect(p.vehicle).toBe(-1);
+    m.action(0, 'exit'); setSize(p, 5); m.action(0, 'enter'); expect(p.vehicle).toBe(-1);
   });
   it('taxis collide with buildings instead of driving through them', () => {
     const w = world(); const m = new Match(w, roster(2)); const p = m.players.get(0)!; const v = m.vehicles[p.vehicle];
@@ -210,17 +210,17 @@ describe('rampage', () => {
   };
   it('a giant taller than the building walks through and destroys it, and the event carries a seed for clients', () => {
     const { m, b, walk, events, ps } = setup();
-    ps[0].h = 9.7536; walk(true);
+    setSize(ps[0], 9.7536); walk(true);
     expect(m.destroyedSet.has(b.id)).toBe(true);
     const ev = events.find((e) => e.k === 'destroy' && e.b === b.id)!; expect(ev).toBeTruthy(); expect((ev as { seed: number }).seed).toBeGreaterThan(0);
     expect(m.init(0, []).destroyed.some((d) => d[0] === b.id)).toBe(true); // late joiners / reconnects get it too
   });
   it('with rampage off the same building stays solid', () => {
-    const { m, w, b, walk, ps } = setup(); ps[0].h = 9.7536; walk(false);
+    const { m, w, b, walk, ps } = setup(); setSize(ps[0], 9.7536); walk(false);
     expect(m.destroyedSet.has(b.id)).toBe(false); expect(w.pointInBuilding(b, ps[0].x, ps[0].z)).toBe(false);
   });
   it('a taller building still blocks a rampaging player', () => {
-    const { m, w, b, walk, ps } = setup(); ps[0].h = 4.8768; walk(true);
+    const { m, w, b, walk, ps } = setup(); setSize(ps[0], 4.8768); walk(true);
     expect(m.destroyedSet.has(b.id)).toBe(false); expect(w.pointInBuilding(b, ps[0].x, ps[0].z)).toBe(false);
   });
 });

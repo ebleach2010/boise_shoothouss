@@ -25,10 +25,11 @@ export function fnv1a(s: string): number {
   return h >>> 0;
 }
 /**
- * Seed of a named random stream: mulberry32(streamSeed(seed, 'loot')). The mix is the first output of mulberry32 over
- * seed + fnv1a(name): lossy (mulberry32's output is not a permutation of its state), so one stream's seed does not
- * hand back the seed, or another stream's, by arithmetic. A 32-bit seed can still be searched: the rule that actually
- * protects server-only streams is that neither the match seed nor a seed derived from it is ever sent (the public
- * world seed MatchInit.ws is an independent random number; docs/BUILD_CONTRACTS.md, determinism rule 5).
+ * Seed of a named random stream: mulberry32(streamSeed(key, 'loot')). The mix is the first output of mulberry32 over
+ * key + fnv1a(name): lossy (mulberry32's output is not a permutation of its state), so one stream's seed does not
+ * hand back the key, or another stream's seed, by arithmetic. A 32-bit number can still be searched: the rule that
+ * actually protects server-only streams is that neither their key nor anything derived from it is ever sent. The
+ * server's key is MatchOpts.sk, drawn apart from the match seed (which the start message gives away); the public
+ * world seed MatchInit.ws is a third, independent random number (docs/BUILD_CONTRACTS.md, determinism rule 5).
  */
 export const streamSeed = (seed: number, stream: string): number => Math.floor(mulberry32(((seed >>> 0) + fnv1a(stream)) >>> 0)() * 4294967296) >>> 0;
