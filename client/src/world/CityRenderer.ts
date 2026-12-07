@@ -15,6 +15,8 @@ import { GeoBuf, hash01 } from './geo';
 import { QUALITY, Quality } from '../config/settings';
 
 const CHUNK = 160;
+/** Chunk meshes built per frame: at least BUILD_MIN, then more while the frame has spent less than BUILD_MS on them. */
+const BUILD_MIN = 2, BUILD_MS = 6;
 const ckey = (ix: number, iz: number) => ix * 1000 + iz;
 interface Chunk { ix: number; iz: number; cx: number; cz: number; b: number[]; cars: number[]; trees: number[]; group: THREE.Group | null; ranges: Map<number, [number, number]>; mesh: THREE.Mesh | null; decor: THREE.Group | null }
 interface InteriorView { id: number; group: THREE.Group; d: number }
@@ -308,30 +310,32 @@ export class CityRenderer {
   }
 
   // ------------------------------------------------------------------ per-frame streaming
-  private buildBudget = 0;
+  private toBuild: { c: Chunk; d: number }[] = [];
   update(cam: THREE.Camera, far: number, viewRange: number, px: number, pz: number, playerH: number) {
-    const cx = cam.position.x, cz = cam.position.z; this.buildBudget = 2; let active = 0;
-    const diag = CHUNK * 0.75;
+    const cx = cam.position.x, cz = cam.position.z; let active = 0;
+    const diag = CHUNK * 0.75; const todo = this.toBuild; todo.length = 0;
     for (const c of this.chunks.values()) {
       const d = Math.hypot(c.cx - cx, c.cz - cz) - diag;
       if (c.decor) c.decor.visible = d < viewRange;
-      if (d < viewRange) { if (!c.group && this.buildBudget > 0) { this.buildChunk(c); this.buildBudget--; } if (c.group) { c.group.visible = true; active++; } }
+      if (d < viewRange) { if (!c.group) todo.push({ c, d }); else { c.group.visible = true; active++; } }
       else if (c.group) {
         c.group.visible = false;
         if (d > viewRange * 2 + 400) { this.root.remove(c.group); disposeGroup(c.group); c.group = null; c.mesh = null; } // free GPU memory far behind us
       }
     }
+    // missing chunks in view: the nearest first, at least BUILD_MIN a frame and more while this frame's BUILD_MS last
+    // (after a growth spurt or a teleport about a hundred appear at once; two a frame took seconds to fill the skyline)
+    if (todo.length) {
+      todo.sort((a, b) => a.d - b.d); const t0 = performance.now();
+      for (let i = 0; i < todo.length; i++) {
+        if (i >= BUILD_MIN && performance.now() - t0 > BUILD_MS) break;
+        const c = todo[i].c; this.buildChunk(c); if (c.group) { c.group.visible = true; active++; }
+      }
+      todo.length = 0;
+    }
     this.activeChunks = active;
     // interiors: only the few nearest enterable buildings exist as meshes, and only while we are small enough to care
-    const want: { b: Building; d: number }[] = [];
-    if (playerH < 12) {
-      const R = 55;
-      for (let ix = Math.floor((px - R) / CHUNK); ix <= Math.floor((px + R) / CHUNK); ix++) for (let iz = Math.floor((pz - R) / CHUNK); iz <= Math.floor((pz + R) / CHUNK); iz++) {
-        const c = this.chunks.get(ckey(ix, iz)); if (!c) continue;
-        for (const id of c.b) { const b = this.world.buildings[id]; if (!b.doorEdges || this.destroyed.has(id)) continue; const d = Math.max(0, Math.hypot(b.cx - px, b.cz - pz) - Math.sqrt(b.area) * 0.6); if (d < R) want.push({ b, d }); }
-      }
-      want.sort((a, b) => a.d - b.d); want.length = Math.min(want.length, this.q.interiors);
-    }
+    const want = interiorsWanted(this.world, this.destroyed, (ix, iz) => this.chunks.get(ckey(ix, iz))?.b, px, pz, playerH, this.q.interiors);
     const keep = new Set(want.map((w) => w.b.id));
     for (const [id, iv] of this.interiors) if (!keep.has(id)) { this.root.remove(iv.group); disposeGroup(iv.group); this.interiors.delete(id); }
     for (const w of want) if (!this.interiors.has(w.b.id)) { const group = this.buildInterior(w.b); this.root.add(group); this.interiors.set(w.b.id, { id: w.b.id, group, d: w.d }); }
@@ -348,6 +352,29 @@ export class CityRenderer {
     this.decor.clear(); this.matHook = null;
     this.scene.remove(this.root, this.sky); disposeGroup(this.root); disposeGroup(this.sky); for (const l of this.interiorLights) this.scene.remove(l);
   }
+}
+
+/**
+ * Which enterable buildings get an interior mesh: the `max` nearest within 55 m (distance to the centre minus a share
+ * of the size), only while the player is under 12 m. The building the player stands in always comes first, however
+ * large or long it is and however many others crowd round it: it used to be left out (an empty dark box with
+ * invisible furniture that still collided). `chunk` lists the buildings of a map chunk (CHUNK metres square).
+ */
+export function interiorsWanted(world: World, destroyed: Set<number>, chunk: (ix: number, iz: number) => readonly number[] | undefined, px: number, pz: number, playerH: number, max: number): { b: Building; d: number }[] {
+  const want: { b: Building; d: number }[] = []; if (playerH >= 12 || max <= 0) return want;
+  const inside = world.buildingAt(px, pz, destroyed); const own = inside && inside.doorEdges ? inside : null;
+  const R = 55;
+  for (let ix = Math.floor((px - R) / CHUNK); ix <= Math.floor((px + R) / CHUNK); ix++) for (let iz = Math.floor((pz - R) / CHUNK); iz <= Math.floor((pz + R) / CHUNK); iz++) {
+    const c = chunk(ix, iz); if (!c) continue;
+    for (const id of c) { const b = world.buildings[id]; if (!b.doorEdges || destroyed.has(id) || b === own) continue; const d = Math.max(0, Math.hypot(b.cx - px, b.cz - pz) - Math.sqrt(b.area) * 0.6); if (d < R) want.push({ b, d }); }
+  }
+  want.sort((a, b) => a.d - b.d); if (own) want.unshift({ b: own, d: 0 }); want.length = Math.min(want.length, max);
+  return want;
+}
+/** CityRenderer's chunk index of the buildings, for interiorsWanted outside the class (tests). */
+export function buildingChunks(world: World): (ix: number, iz: number) => readonly number[] | undefined {
+  const m = new Map<number, number[]>(); for (const b of world.buildings) { const k = ckey(Math.floor(b.cx / CHUNK), Math.floor(b.cz / CHUNK)); let l = m.get(k); if (!l) m.set(k, l = []); l.push(b.id); }
+  return (ix, iz) => m.get(ckey(ix, iz));
 }
 
 function disposeGroup(g: THREE.Object3D) {

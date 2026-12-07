@@ -59,4 +59,4 @@ describe('golden traces (behaviour must not drift during refactors)', () => {
   });
 });
 
-const GOLDEN = { A: '9f69c38c', B: '2d842e84', C: 'b0635659' };
+const GOLDEN = { A: 'f2f0faff', B: 'aa8e11c5', C: 'ab3bccf5' };

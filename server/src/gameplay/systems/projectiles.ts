@@ -12,14 +12,23 @@ import type { HitCyl, MatchHost, MatchSystem } from '../system';
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const CYL: HitCyl = { x: 0, y: 0, z: 0, r: 0, h: 0 }; // scratch (single thread): read before m.damage can run anything else
 
-function explode(m: MatchHost, x: number, y: number, z: number, owner: Player | null, base: number, radius: number, mult: number, dmgScale: number) {
+/**
+ * A rocket that stops ON a surface (a wall, a parked car) must not have that very surface block its own blast: a
+ * sight line starting exactly on it re-hits it a hair further on whenever the rounding lands that way (more than half
+ * of all wall hits). The sight lines start this far back along the rocket's flight, on the side it came from, m.
+ */
+const LOS_BACK = 0.01;
+
+function explode(m: MatchHost, x: number, y: number, z: number, owner: Player | null, pr: Projectile, base: number, radius: number) {
   m.emit({ k: 'boom', x: r2(x), y: r2(y), z: r2(z), r: r2(radius), by: owner ? owner.id : -1 });
+  let lx = x, ly = y, lz = z;
+  if (pr.kind === 'rocket') { const sp = Math.hypot(pr.vx, pr.vy, pr.vz); if (sp > 1e-6) { lx -= (pr.vx / sp) * LOS_BACK; ly -= (pr.vy / sp) * LOS_BACK; lz -= (pr.vz / sp) * LOS_BACK; } }
   for (const q of [...m.players.values()]) {
     if (!m.hitCylinder(q, 0, CYL)) continue;
     const cy = clamp(y, CYL.y, CYL.y + CYL.h); const d = Math.max(0, Math.hypot(CYL.x - x, cy - y, CYL.z - z) - CYL.r); // from the blast to the nearest point of the body
     if (d >= radius) continue;
-    if (!m.world.lineOfSight(x, Math.max(0.03, y), z, CYL.x, Math.max(CYL.y + CYL.h * 0.6, 0.03), CYL.z, m.destroyedSet)) continue;
-    m.damage(q, owner, base * (1 - d / radius), owner ? WEAPON_ORDER.indexOf('grenade') : -1, mult, dmgScale, x, z);
+    if (!m.world.lineOfSight(lx, Math.max(0.03, ly), lz, CYL.x, Math.max(CYL.y + CYL.h * 0.6, 0.03), CYL.z, m.destroyedSet)) continue;
+    m.damage(q, owner, base * (1 - d / radius), owner ? WEAPON_ORDER.indexOf(pr.kind) : -1, pr.mult, pr.dmgScale, x, z, pr.from);
   }
 }
 
@@ -58,7 +67,7 @@ export function projectiles(): MatchSystem {
         const pr = m.projectiles[i]; const owner = m.players.get(pr.owner) ?? null; const def = WEAPONS[pr.kind];
         if (!step(m, pr)) continue;
         m.projectiles.splice(i, 1);
-        explode(m, pr.x, pr.y, pr.z, owner, def.damage, def.blastRadius! * pr.scale, pr.mult, pr.dmgScale);
+        explode(m, pr.x, pr.y, pr.z, owner, pr, def.damage, def.blastRadius! * pr.scale);
       }
     },
   };

@@ -105,6 +105,7 @@
  */
 import type { GameEvent, InputCmd, ItemInit, MatchInit, MeSnap, MoveOut, ObstacleBox, PSnap, ServerMsg, Snapshot, VSnap, WeaponId, World } from '@dr/shared';
 import type { Pickup, Player, Projectile, Vehicle } from './match';
+import type { AsFired } from './combat';
 
 /** Canonical hook order. Append new systems where they must run; never reorder casually. */
 export const SYSTEMS = [
@@ -145,6 +146,7 @@ export interface DamageCtx {
   lethal: boolean;                      // filled in before onDamage
   exact: boolean;                       // came through damageExact: a share of max health, not a weapon hit (attack multipliers of systems do not apply)
   sx?: number; sz?: number;             // where it came from (blast centre, strike contact, shooter); absent when there is no place (bleed)
+  from?: AsFired;                       // a delayed attack: the attacker as it was at launch (Match.damage)
 }
 /** A kill being scored. Systems may raise `credits` (smoking), set `money` (economy) and delay the respawn (replay). */
 export interface KillCtx {
@@ -275,8 +277,12 @@ export interface MatchHost {
   sendTo(playerId: number, msg: ServerMsg): void;
   /** A system's own repeatable random stream: mulberry32(streamSeed(key, name)), created once per name. The key is the match's secret (MatchOpts.sk; the seed when a test or a scene fixes only that). */
   stream(name: string): () => number;
-  /** A WEAPON hit (runs the v1 multipliers, then modifyDamage / onDamage / onKill). Returns the hit points removed. */
-  damage(target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, attackScale?: number, sx?: number, sz?: number): number;
+  /**
+   * A WEAPON hit (runs the v1 multipliers, then modifyDamage / onDamage / onKill). Returns the hit points removed.
+   * `from`: the attacker as it was when a delayed attack (grenade, rocket) left it; the underdog bonus reads that height
+   * and the kill goes to that life only (credited but no growth when the attacker has died since).
+   */
+  damage(target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, attackScale?: number, sx?: number, sz?: number, from?: AsFired): number;
   /**
    * Exactly `hp` hit points for a CAUSE (negative code): no flashlight, attack-scale or underdog multiplier. Still
    * honours spawn protection, still runs modifyDamage (overshield) / onDamage / onKill with `attacker` credited, and

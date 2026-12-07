@@ -9,6 +9,7 @@ import { Taxi } from '../vehicles/Taxi';
 import { onVehicleMaterial, type VehicleView } from '../vehicles/view';
 import { audio } from '../audio/Audio';
 import { Beam } from './Effects';
+import { disposeTree } from './dispose';
 import { type Core, type Sample, sample } from './core';
 import type { VehiclePose } from './system';
 
@@ -41,6 +42,7 @@ export class Vehicles {
   }
   private remove(v: VV) {
     const g = this.g; this.map.delete(v.id); v.taxi.setDriver(null); g.scene.remove(v.taxi.group, v.beam.mesh, v.beam.glow);
+    disposeTree(v.taxi.group, false); v.beam.dispose(); // mid-match: geometries and the beam's own materials; the taxi's shared materials stay
     if (v.view) { g.scene.remove(v.view.group); v.view.dispose(); }
     audio.engine(v.id, v.x, 0.8, v.z, 0, false, 0, false); // lets its engine loop fade out
   }
@@ -50,7 +52,7 @@ export class Vehicles {
     const g = this.g; const pred = g.pred;
     for (const v of this.map.values()) {
       const vs = v.s!; let speed = vs.sp;
-      if (v.id === pred.myVeh && alive) { v.x = pred.veh.x + pred.errX; v.z = pred.veh.z + pred.errZ; v.yaw = pred.veh.yaw; speed = pred.veh.speed; v.steer = lerp(v.steer, g.input.steer, Math.min(1, dt * 10)); }
+      if (v.id === pred.myVeh && alive) { v.x = pred.vx; v.z = pred.vz; v.yaw = pred.vyaw; speed = pred.veh.speed; v.steer = lerp(v.steer, g.input.steer, Math.min(1, dt * 10)); }
       else if (sample(v.buf, rt, this.tmp)) { v.x = this.tmp.x; v.z = this.tmp.z; v.yaw = this.tmp.yaw; v.steer = 0; }
       const engine = !!(vs.f & VF.engine), lights = !!(vs.f & VF.lights);
       if (!v.held) {
@@ -93,5 +95,5 @@ export class Vehicles {
     out.qx = x / l; out.qy = y / l; out.qz = z / l; out.qw = w / l;
   }
   /** The match is over: release what systems installed, forget the rest, and stop listening for vehicle materials. */
-  clear() { for (const v of this.map.values()) if (v.view) v.view.dispose(); this.map.clear(); onVehicleMaterial(null); }
+  clear() { for (const v of this.map.values()) { if (v.view) v.view.dispose(); if (!v.taxi.group.parent) disposeTree(v.taxi.group); } this.map.clear(); onVehicleMaterial(null); } // a taxi a view replaced is not in the scene: Game's sweep of the scene does not reach it
 }

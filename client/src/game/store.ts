@@ -55,19 +55,32 @@ function copy<T>(v: T): T {
   if (Array.isArray(v)) return v.map(copy) as T;
   const o: Record<string, unknown> = {}; for (const k of Object.keys(v)) o[k] = copy((v as Record<string, unknown>)[k]); return o as T;
 }
-/** Compare every field of `slices` with what was shown last and tell the subscribers of those that differ. Returns the changed fields. */
+const badField = new Set<string>(); // fields that could not be compared or copied, reported once each
+/**
+ * Compare every field of `slices` with what was shown last and tell the subscribers of those that differ. Returns the
+ * changed fields. Never throws: a field that cannot be compared or copied (a cycle, a getter that throws) is dropped
+ * from the store and reported once, the other fields are published as usual, and a subscriber that throws is
+ * reported without stopping the others.
+ */
 export function publishSlices(): string[] {
   const now = slices as Record<string, unknown>; const changed: string[] = [];
   for (const k of new Set([...Object.keys(shown), ...Object.keys(now)])) {
-    if (now[k] === undefined) { if (!(k in shown)) continue; delete shown[k]; } // a field set to undefined is a field that is not there
-    else if (k in shown && same(shown[k], now[k])) continue;
-    else shown[k] = copy(now[k]);
+    try {
+      if (now[k] === undefined) { if (!(k in shown)) continue; delete shown[k]; } // a field set to undefined is a field that is not there
+      else if (k in shown && same(shown[k], now[k])) continue;
+      else shown[k] = copy(now[k]);
+    } catch (e) {
+      if (!badField.has(k)) { badField.add(k); console.error(`[hud] slice "${k}" holds something that is not plain data; it is left out:`, e); }
+      try { delete now[k]; } catch { /* a frozen slices object: nothing more to do */ }
+      if (!(k in shown)) continue; delete shown[k];
+    }
     sliceVer[k] = (sliceVer[k] ?? 0) + 1; changed.push(k);
   }
   if (!changed.length) return changed;
   anyVer++; const told = new Set<() => void>(); // a subscriber of two changed fields hears once
   for (const k of changed) sliceSubs.get(k)?.forEach((f) => told.add(f));
-  anySubs.forEach((f) => told.add(f)); told.forEach((f) => f());
+  anySubs.forEach((f) => told.add(f));
+  told.forEach((f) => { try { f(); } catch (e) { console.error('[hud] a slice subscriber threw:', e); } });
   return changed;
 }
 /** The match is over: every field goes, and whoever showed one is told. */

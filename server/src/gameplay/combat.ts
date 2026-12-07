@@ -6,7 +6,7 @@
  * here; the order of the hook calls in every function is the CALL SITES list of system.ts.
  */
 import {
-  CONFIG, WEAPONS, WEAPON_ORDER, GameEvent, heightForKills, maxHealthForKills, playerRadius, sizeScale, isFirearm, hitboxHeight, hitboxRadius,
+  CONFIG, DT, WEAPONS, WEAPON_ORDER, GameEvent, heightForKills, maxHealthForKills, playerRadius, sizeScale, isFirearm, hitboxHeight, hitboxRadius,
   rayCylinder, rayBox, ObstacleBox, qrotInv, quat, v3, vset,
 } from '@dr/shared';
 import type { HistEntry, Match, Player } from './match';
@@ -15,6 +15,13 @@ import { startReload } from './systems/weapons';
 import { vehBox } from './taxi';
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/**
+ * How early a shot may arrive and still count, s. `fire` runs between ticks but m.time only moves in whole ticks, so a
+ * shot sent exactly one interval after the last can read up to one tick less on this clock; plus 12 ms of network jitter.
+ */
+const FIRE_EARLY = DT + 0.012;
+/** A rocket launched against a surface starts this far in front of it, m. */
+const ROCKET_GAP = 0.01;
 // scratch for the hit tests (single thread; every value is read before anything else can run)
 const CYL: HitCyl = { x: 0, y: 0, z: 0, r: 0, h: 0 };
 const SHOT: ShotHit = { t: 0, x: 0, y: 0, z: 0, player: null, vehicle: -1 };
@@ -23,6 +30,10 @@ const Q = quat(), RO = v3(), RD = v3();
 
 /** The tactical flashlight counts (x2 dealt, x2 taken, F.flash) only on a drawn firearm, on foot and alive. */
 export const flashOn = (p: Player) => p.flash && isFirearm(p.weapon) && p.vehicle < 0 && p.alive;
+/** An attacker as it was when a delayed attack left it: its permanent height then, and which life it was (its Player.deaths then). */
+export interface AsFired { h: number; life: number }
+export const asFired = (p: Player): AsFired => ({ h: p.baseH, life: p.deaths });
+
 /** How much a player's attacks are multiplied by their PERMANENT size (see CONFIG.growth.attackerDamageExponent); a temporary size changes nothing here. */
 const attackScale = (p: Player) => Math.pow(p.baseH / CONFIG.growth.startHeight, CONFIG.growth.attackerDamageExponent);
 
@@ -39,11 +50,13 @@ export function fire(m: Match, id: number, d: number[], rewind: number) {
   dx /= len; dy /= len; dz /= len;
   if (!m.systems.allow('allowFire', m, p)) return;
   if (m.systems.first('onFire', m, p, [dx, dy, dz], rewind)) return;
-  if (p.vehicle >= 0 || m.time < p.nextFireAt || p.reloadUntil > 0) return;
+  if (p.vehicle >= 0 || m.time + FIRE_EARLY < p.nextFireAt || p.reloadUntil > 0) return;
   const w = WEAPONS[p.weapon]; const wi = WEAPON_ORDER.indexOf(p.weapon);
   const shot: ShotCtx = { weapon: p.weapon, spread: w.spread, pellets: 1 };
   m.systems.run('modifyShot', m, p, shot);
-  p.nextFireAt = m.time + w.fireInterval - 0.012; // small tolerance for network jitter
+  // the next shot is due one interval after this one was DUE, not after it arrived: an early shot (within FIRE_EARLY) pushes the
+  // schedule, so the average rate never beats the weapon's, while a shot on time is never refused because the clock is in ticks
+  p.nextFireAt = Math.max(p.nextFireAt, m.time) + w.fireInterval;
   p.protectedUntil = 0; // shooting ends spawn protection
   const mult = flashOn(p) ? CONFIG.flashlight.damageDealtMult : 1;
   const scale = sizeScale(p.h); const oy = p.h * CONFIG.player.muzzleHeight;
@@ -67,7 +80,7 @@ export function fire(m: Match, id: number, d: number[], rewind: number) {
     if (p.grenades <= 0) return;
     p.grenades--; const sp = w.projectileSpeed! * Math.sqrt(scale);
     m.projectiles.push({ id: m.nextProj++, kind: 'grenade', owner: p.id, x: p.x + dx * playerRadius(p.h), y: oy, z: p.z + dz * playerRadius(p.h),
-      vx: dx * sp, vy: dy * sp + sp * 0.28, vz: dz * sp, life: w.fuse!, mult: 1, scale, dmgScale: attackScale(p) });
+      vx: dx * sp, vy: dy * sp + sp * 0.28, vz: dz * sp, life: w.fuse!, mult: 1, scale, dmgScale: attackScale(p), from: asFired(p) });
     m.emit({ k: 'snd', s: 'throw', i: p.id });
     if (p.grenades <= 0) p.weapon = 'pistol';
     m.fired(p, wi, p.x, oy, p.z);
@@ -84,9 +97,13 @@ export function fire(m: Match, id: number, d: number[], rewind: number) {
       const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
     }
     if (w.kind === 'rocket') {
-      const sp = w.projectileSpeed! * Math.sqrt(scale); const off = playerRadius(p.h) * 1.2;
+      const sp = w.projectileSpeed! * Math.sqrt(scale); let off = playerRadius(p.h) * 1.2;
+      // the launch point is outside the body; when a wall (car, tree, ground) is nearer than that, the rocket starts just
+      // in front of it and meets it on its first step, instead of starting behind it and flying through the building
+      const wall = m.world.raycast(p.x, oy, p.z, dx, dy, dz, off, m.destroyedSet);
+      if (wall.kind !== 'none') off = Math.max(0, wall.t - ROCKET_GAP);
       m.projectiles.push({ id: m.nextProj++, kind: 'rocket', owner: p.id, x: p.x + dx * off, y: oy + dy * off, z: p.z + dz * off,
-        vx: dx * sp, vy: dy * sp, vz: dz * sp, life: (w.range * scale) / sp, mult, scale, dmgScale: attackScale(p) });
+        vx: dx * sp, vy: dy * sp, vz: dz * sp, life: (w.range * scale) / sp, mult, scale, dmgScale: attackScale(p), from: asFired(p) });
       m.emit({ k: 'shot', i: p.id, w: wi, o: [p.x, oy, p.z], e: [p.x + dx * off * 2, oy + dy * off * 2, p.z + dz * off * 2], hit: -1 });
       continue;
     }
@@ -139,15 +156,18 @@ export function hitscan(m: Match, shooter: Player, ox: number, oy: number, oz: n
 }
 
 /** A weapon hit: the v1 multipliers, then the shared path. `flashMult` is the attacker's flashlight bonus at the time of firing. */
-export function damage(m: Match, target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, scale?: number, sx?: number, sz?: number) {
+export function damage(m: Match, target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, scale?: number, sx?: number, sz?: number, from?: AsFired) {
   if (!target.alive || m.over || m.time < target.protectedUntil) return 0;
   let dmg = base * flashMult;
   if (attacker) {
     dmg *= scale ?? attackScale(attacker);
-    if (attacker !== target && target.baseH > attacker.baseH) dmg *= Math.pow(target.baseH / attacker.baseH, CONFIG.growth.underdogDamageExponent);
+    const ah = from ? from.h : attacker.baseH; // a grenade or rocket hits with the size its thrower had, not the one it has now
+    if (attacker !== target && target.baseH > ah) dmg *= Math.pow(target.baseH / ah, CONFIG.growth.underdogDamageExponent);
   }
   if (flashOn(target)) dmg *= CONFIG.flashlight.damageTakenMult;
-  return hurt(m, { target, attacker, weapon, amount: dmg, absorbed: 0, frac: 0, lethal: false, exact: false, sx, sz });
+  const d: DamageCtx = { target, attacker, weapon, amount: dmg, absorbed: 0, frac: 0, lethal: false, exact: false, sx, sz };
+  if (from) d.from = from;
+  return hurt(m, d);
 }
 
 export function damageExact(m: Match, target: Player, attacker: Player | null, hp: number, cause: number, sx?: number, sz?: number) {
@@ -166,16 +186,23 @@ function hurt(m: Match, d: DamageCtx): number {
   if (d.exact) ev.w = d.weapon;
   m.emit(ev);
   m.systems.run('onDamage', m, d);
-  if (target.hp <= 0) kill(m, target, d.attacker, d.weapon);
+  if (target.hp <= 0) kill(m, target, d.attacker, d.weapon, d.from);
   return d.amount;
 }
 
-function kill(m: Match, victim: Player, killer: Player | null, weapon: number) {
+/**
+ * `from` (a grenade or rocket): the kill belongs to the life that launched it. While that life goes on it is a normal
+ * kill; once it has ended (dead, or respawned as a new six-inch life) the elimination still counts for the thrower on
+ * the scoreboard and in the feed (`late`), but nobody grows and no system scores it.
+ */
+function kill(m: Match, victim: Player, killer: Player | null, weapon: number, from?: AsFired) {
   if (!victim.alive) return; // never count an already-eliminated player twice
   victim.alive = false; victim.hp = 0; victim.deaths++; victim.respawnAt = m.time + CONFIG.respawn.delay;
   victim.cover = null; victim.rampage = false; victim.queue.length = 0;
   m.services.unseat(victim);
-  const valid = killer && killer !== victim && killer.alive; // suicides and environment never grow anyone
+  const sameLife = !!killer && killer.alive && (!from || from.life === killer.deaths);
+  const credited = !!killer && killer !== victim && (sameLife || !!from); // suicides and environment never count
+  const valid = credited && sameLife; // ...and only the life that did it grows
   const k: KillCtx = { victim, killer: valid ? killer : null, weapon, credits: 1, money: 0, respawnExtra: 0 };
   m.systems.run('onKill', m, k);
   victim.respawnAt += k.respawnExtra;
@@ -187,8 +214,10 @@ function kill(m: Match, victim: Player, killer: Player | null, weapon: number) {
     killer!.hp = killer!.maxHp * pct; // keep the same health percentage
     m.refit(killer!);
   }
+  else if (credited) killer!.lifetimeKills++; // a late kill: on the scoreboard only
   // the event and the win check carry the permanent height, never one a growth shot inflated
-  const ev: GameEvent = { k: 'kill', v: victim.id, by: valid ? killer!.id : -1, w: weapon, h: valid ? killer!.baseH : 0, streak: valid ? killer!.kills : 0 };
+  const ev: GameEvent = { k: 'kill', v: victim.id, by: credited ? killer!.id : -1, w: weapon, h: credited ? killer!.baseH : 0, streak: credited ? killer!.kills : 0 };
+  if (credited && !valid) ev.late = 1;
   if (valid && k.credits !== 1) ev.c = k.credits;
   if (valid && k.money) ev.$ = k.money;
   m.emit(ev);

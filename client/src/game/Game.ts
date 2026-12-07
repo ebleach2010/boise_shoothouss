@@ -32,6 +32,7 @@ import { SpotPool } from './spots';
 import { ChaseCamera } from './chase';
 import { HudWriter } from './hudwrite';
 import { drawMap, mapScale } from './mapimage';
+import { disposeTree } from './dispose';
 
 export class Game implements GameCtx, Core {
   world: World | null = null;
@@ -69,6 +70,7 @@ export class Game implements GameCtx, Core {
       if (settings.quality !== quality) { quality = settings.quality; if (this.running) this.systems.run('quality', this, quality); }
     });
     this.systems.onOff = (id) => { this.passes.set(id, null); this.mats.set(id, null); this.releaseHolds(); this.input.clearOffers(); };
+    net.onStatus((st) => { if (st !== 'online' && this.running) this.pred.pause(); }); // nothing is built or sent until the server restarts the match (predict.ts, `paused`)
     net.on((m) => { if (m.t === 'snap') this.onSnapshot(m); else if (m.t === 'ev') this.onEvent(m.e); else if (m.t !== 'start' && this.running) this.systems.run('message', this, m); });
     audio.occluded = (x, y, z) => !!this.world && !this.world.lineOfSight(this.camera.position.x, this.camera.position.y, this.camera.position.z, x, Math.max(y, 0.05), z, this.destroyed);
     requestAnimationFrame((t) => this.frame(t));
@@ -107,7 +109,10 @@ export class Game implements GameCtx, Core {
     this.systems.end(this); // `dispose`, while the scene the systems built into still exists
     this.passes.clear(); this.mats.clear(); clearSlices();
     this.running = false; this.input.enabled = false; this.input.clearOffers(); audio.stopAll();
-    this.city?.dispose(); this.city = null; this.vehicles.clear();
+    // every geometry, material and texture still in the scene goes with it (city, taxis, pickups, beams, effects, lights): a
+    // PLAY AGAIN used to leave about a thousand geometries behind each time. Systems already released theirs in `dispose`.
+    disposeTree(this.scene);
+    this.city?.dispose(); this.city = null; this.vehicles.clear(); this.fx?.dispose();
     for (let i = this.scene.children.length - 1; i >= 0; i--) this.scene.remove(this.scene.children[i]);
     this.players.clear(); this.pickups.clear(); this.combat.clear(); this.spots.clear();
   }
@@ -121,9 +126,9 @@ export class Game implements GameCtx, Core {
     this.gotSnap = true; this.snap = s;
     this.vehicles.snapshot(s); const mine = this.players.snapshot(s); this.combat.snapshot(s);
     if (mine) { // rewind to the server's authoritative state and replay the inputs it has not processed yet
-      const p = this.pred; const oldX = p.me.x, oldZ = p.me.z; const modeChanged = p.ack(mine, s.me?.ow ?? 0);
+      const p = this.pred; const oldX = p.me.x, oldZ = p.me.z, oldYaw = p.veh.yaw; const modeChanged = p.ack(mine, s.me?.ow ?? 0);
       if (!this.systems.first('reconcile', this, s, p.pending)) p.replay(mine, s, this.world!, this.destroyed);
-      p.settle(oldX, oldZ, modeChanged); this.input.mode = this.mode(mine);
+      p.settle(oldX, oldZ, modeChanged, oldYaw); this.input.mode = this.mode(mine);
     }
     this.systems.run('snapshot', this, s);
   }
@@ -170,9 +175,10 @@ export class Game implements GameCtx, Core {
   // ------------------------------------------------------------------ frame
   private frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
-    const cpu0 = performance.now(); const rawMs = this.last ? now - this.last : 0;
-    const dt = Math.min(0.1, (now - this.last) / 1000 || 0.016); this.last = now;
-    this.hudw.count(dt);
+    const cpu0 = performance.now(); const rawMs = this.last ? now - this.last : 0; this.last = now;
+    // the real time since the last frame drives the fixed steps and the FPS readout; animation and effects get it capped at 0.1 s
+    const realDt = rawMs > 0 ? rawMs / 1000 : 0.016; const dt = Math.min(0.1, realDt);
+    this.hudw.count(realDt);
     if (!this.running || !this.world || !this.city) { return; }
     const w = this.world; const pred = this.pred; const s = this.mySnap(); const alive = !!s && !!(s.f & F.alive); const driving = pred.myVeh >= 0;
     const input = this.input; input.driving = driving; input.mode = this.mode(s); input.poll();
@@ -180,10 +186,9 @@ export class Game implements GameCtx, Core {
     [this.lookX, this.lookY] = input.consumeLook(); this.yaw0 = this.camYaw; this.pitch0 = this.camPitch;
     const deferLook = this.lookTaken; this.lookTaken = this.lookApplied = false; if (!deferLook) this.applyLook();
 
-    // ---- fixed-rate input + prediction
-    pred.acc += dt; let guard = 0;
-    while (pred.acc >= DT && guard++ < 5) {
-      pred.acc -= DT; if (!this.gotSnap || this.victory) continue;
+    // ---- fixed-rate input + prediction: one command per 1/30 s of real time (predict.ts, `due`)
+    for (let n = pred.due(realDt); n > 0; n--) {
+      pred.mark(); if (!this.gotSnap || this.victory || pred.paused) continue;
       const inp: InputCmd = { seq: ++pred.seq, mx: input.mx, my: input.my, yaw: this.camYaw, pitch: this.camPitch, sneak: input.sneak, cover: pred.wantCover, rampage: pred.wantRampage, throttle: input.throttle, steer: input.steer, brake: input.brake };
       this.systems.run('input', this, inp);
       net.send({ t: 'in', s: inp.seq, mx: +inp.mx.toFixed(3), my: +inp.my.toFixed(3), yw: +inp.yaw.toFixed(4), pt: +inp.pitch.toFixed(4), b: (inp.sneak ? B.sneak : 0) | (inp.cover ? B.cover : 0) | (inp.rampage ? B.rampage : 0) | (inp.brake ? B.brake : 0) | (inp.sprint ? B.sprint : 0) | (inp.roll ? B.roll : 0), th: +inp.throttle.toFixed(3), st: +inp.steer.toFixed(3) });
@@ -195,8 +200,8 @@ export class Game implements GameCtx, Core {
         pred.pending.push(inp); if (pred.pending.length > 60) pred.pending.shift();
       }
     }
-    if (pred.acc > DT * 5) pred.acc = 0;
     const blend = Math.exp(-dt * 12); pred.errX *= blend; pred.errZ *= blend;
+    pred.view(pred.acc / DT); // where the figure, the taxi and the camera are drawn this frame
     if (alive && !this.victory) this.combat.tryFire(now);
 
     // ---- the world at render time: vehicles, players, projectiles, pickups, then the systems

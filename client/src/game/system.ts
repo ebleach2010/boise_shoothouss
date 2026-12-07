@@ -244,7 +244,7 @@ export interface GameSystem {
 }
 export type ClientHook = Exclude<keyof GameSystem, 'id'>;
 type HookArgs<K extends ClientHook> = Parameters<NonNullable<GameSystem[K]>>;
-type AnyHook = (...a: unknown[]) => unknown;
+type AnyHook = (this: GameSystem, a?: unknown, b?: unknown, c?: unknown, d?: unknown) => unknown;
 
 /** Holds the client systems and runs their hooks in CLIENT_SYSTEMS order. A hook that throws switches its system off (see `fail`). */
 export class GameSystems {
@@ -279,11 +279,15 @@ export class GameSystems {
     console.error(`[system ${id}] ${where} threw${first ? '; switched off until the next match' : ''}:`, e);
     if (first) this.onOff?.(id);
   }
-  /** One guarded hook call. A system that is off only gets its `dispose`. */
-  private call(s: GameSystem, hook: ClientHook, args: unknown[]): unknown {
+  /**
+   * One guarded hook call. A system that is off only gets its `dispose`. Hooks take at most four arguments after none
+   * (render: g, renderer, scene, camera); they are passed one by one so a call allocates nothing (no rest array, no
+   * apply array): run / first / any happen many times every frame.
+   */
+  private call(s: GameSystem, hook: ClientHook, a: unknown, b: unknown, c: unknown, d: unknown): unknown {
     if (this.off.has(s.id) && hook !== 'dispose') return undefined;
     const f = s[hook] as AnyHook | undefined; if (!f) return undefined;
-    try { return f.apply(s, args); } catch (e) { this.fail(s.id, hook, e); return undefined; }
+    try { return f.call(s, a, b, c, d); } catch (e) { this.fail(s.id, hook, e); return undefined; }
   }
 
   /** The match starts: a running one is ended first, switched-off systems get a new chance, then `start` runs. */
@@ -292,24 +296,27 @@ export class GameSystems {
   end(g: GameCtx): void { if (!this.live) return; this.live = false; this.run('dispose', g); }
 
   /** Calls `hook` on every system that has it, in order. */
-  run<K extends ClientHook>(hook: K, ...args: HookArgs<K>): void {
-    for (const s of this.ordered) this.call(s, hook, args);
+  run<K extends ClientHook>(hook: K, ...args: HookArgs<K>): void;
+  run(hook: ClientHook, a?: unknown, b?: unknown, c?: unknown, d?: unknown): void {
+    const o = this.ordered; for (let i = 0; i < o.length; i++) this.call(o[i], hook, a, b, c, d);
   }
   /** Calls `hook` in order until one returns true (reconcile, predict, camera, use, render): exclusive ownership. Returns whether any did. */
-  first<K extends ClientHook>(hook: K, ...args: HookArgs<K>): boolean {
-    for (const s of this.ordered) if (this.call(s, hook, args) === true) return true;
+  first<K extends ClientHook>(hook: K, ...args: HookArgs<K>): boolean;
+  first(hook: ClientHook, a?: unknown, b?: unknown, c?: unknown, d?: unknown): boolean {
+    const o = this.ordered; for (let i = 0; i < o.length; i++) if (this.call(o[i], hook, a, b, c, d) === true) return true;
     return false;
   }
   /** Calls `hook` on EVERY system, in order, and returns whether any returned true (event): nobody can hide it from a later system. */
-  any<K extends ClientHook>(hook: K, ...args: HookArgs<K>): boolean {
-    let hit = false;
-    for (const s of this.ordered) if (this.call(s, hook, args) === true) hit = true;
+  any<K extends ClientHook>(hook: K, ...args: HookArgs<K>): boolean;
+  any(hook: ClientHook, a?: unknown, b?: unknown, c?: unknown, d?: unknown): boolean {
+    let hit = false; const o = this.ordered;
+    for (let i = 0; i < o.length; i++) if (this.call(o[i], hook, a, b, c, d) === true) hit = true;
     return hit;
   }
   /** Collects the non-null results of `usePrompt` in order. */
   prompts(g: GameCtx): UsePrompt[] {
     const out: UsePrompt[] = [];
-    for (const s of this.ordered) { const p = this.call(s, 'usePrompt', [g]) as UsePrompt | null | undefined; if (p) out.push(p); }
+    for (const s of this.ordered) { const p = this.call(s, 'usePrompt', g, undefined, undefined, undefined) as UsePrompt | null | undefined; if (p) out.push(p); }
     return out;
   }
 }

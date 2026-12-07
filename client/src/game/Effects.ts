@@ -1,6 +1,7 @@
 /** Pooled visual effects: tracers, flashes, explosions, confetti, dust and falling rubble. Nothing here is networked. */
 import * as THREE from 'three';
 import { Building, World, mulberry32 } from '@dr/shared';
+import { disposeTree } from './dispose';
 
 interface Chunk { x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; sx: number; sy: number; sz: number; life: number; max: number; g: number; bounce: number }
 interface Puff { s: THREE.Sprite; vx: number; vy: number; vz: number; life: number; max: number; size0: number; size1: number; op: number }
@@ -82,6 +83,13 @@ export class Effects {
     }
     for (let i = 0; i < 12; i++) { const a = rng() * 6.28, d = rng() * size * 0.5; this.puff(b.cx + Math.cos(a) * d, Math.min(b.h, 4) * rng() + 1, b.cz + Math.sin(a) * d, Math.cos(a) * size * 0.35, 1 + b.h * 0.08 * rng(), Math.sin(a) * size * 0.35, 3 + rng() * 2, size * 0.5, size * 1.5 + b.h * 0.3, 0x7a746a, 0.55); }
   }
+  /** The match is over: everything this made, the pooled sprites that are not in the scene right now included. */
+  dispose() {
+    for (const s of this.freeSprites) s.material.dispose();
+    for (const p of this.puffs) this.scene.remove(p.s);
+    for (const o of [this.inst, ...this.tracers.map((t) => t.m), ...this.flashes.map((f) => f.l), ...this.puffs.map((p) => p.s)]) { this.scene.remove(o); disposeTree(o); }
+    this.tracerGeo.dispose(); this.tex.dispose(); this.freeSprites = []; this.puffs = []; this.tracers = []; this.chunks = [];
+  }
   update(dt: number) {
     const cs = this.chunks; let n = cs.length;
     for (let i = 0; i < n; i++) {
@@ -116,6 +124,8 @@ export class Beam {
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: Beam.tex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     this.mesh.visible = this.glow.visible = false; scene.add(this.mesh, this.glow);
   }
+  /** Its own two materials (the cone geometry and the glow texture are shared by every beam). */
+  dispose() { (this.mesh.material as THREE.Material).dispose(); this.glow.material.dispose(); }
   set(on: boolean, origin: THREE.Vector3, target: THREE.Vector3, length: number, radius: number, glowSize: number) {
     this.mesh.visible = this.glow.visible = on; if (!on) return;
     this.mesh.position.copy(origin); this.mesh.lookAt(target); this.mesh.scale.set(radius, radius, length);

@@ -56,7 +56,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .fitem { background: var(--panel); border-radius: 8px; padding: 4px 8px; text-align: right; } .fsub { font-size: 0.85em; color: var(--y); }
 .banner { position: absolute; left: 50%; top: 20%; transform: translateX(-50%) rotate(-2deg); font-size: clamp(16px, 4.6vh, 34px); font-weight: 900; font-style: italic; color: var(--y); text-shadow: 2px 3px 0 #000; text-align: center; white-space: nowrap; animation: pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
 @keyframes pop { from { transform: translateX(-50%) scale(0.3); opacity: 0; } }
-.respawn, .prot { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); font-size: clamp(14px, 4vh, 24px); font-weight: 900; } .prot { top: 12%; font-size: 12px; color: #9fe0ff; letter-spacing: 0.12em; }
+.respawn, .prot { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); font-size: clamp(14px, 4vh, 24px); font-weight: 900; } .prot { top: 40%; font-size: 12px; color: #9fe0ff; letter-spacing: 0.12em; } /* under the banner, above the crosshair: clear of the height panel at any width */
 .bl { position: absolute; left: 34px; bottom: 10px; display: flex; gap: 8px; align-items: center; }
 .hpbar { position: relative; width: clamp(140px, 26vw, 260px); height: 22px; background: rgba(0, 0, 0, 0.55); border: 2px solid var(--line); border-radius: 8px; overflow: hidden; } .hpfill { height: 100%; transition: width 0.15s; } .hpbar span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 18px; }
 .chip { background: var(--panel); border-radius: 8px; padding: 3px 8px; font-size: 12px; color: #4fe07a; } .chip em { opacity: 0.6; font-style: normal; color: #fff; }
@@ -71,7 +71,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .prompt { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: clamp(10px, 2.3vh, 13px); white-space: nowrap; } .prompt.bad { color: #ff6b78; } .prompt.rampage { background: #8a2430; border-color: #ff4d5e; animation: pulse 0.6s infinite alternate; }
 @keyframes pulse { to { filter: brightness(1.5); } }
 .scores { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border-radius: 12px; padding: 10px 16px; } .scores th, .scores td { padding: 4px 12px; text-align: left; font-size: 13px; } .scores tr.off { opacity: 0.4; }
-.stats { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font: 11px ui-monospace, monospace; background: rgba(0, 0, 0, 0.5); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.stats { font: 10px/1.35 ui-monospace, monospace; opacity: 0.85; white-space: normal; } /* a line of the height panel: it can never run over it */
 .gear { position: absolute; right: 8px; top: 38%; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: #fff; font-size: 18px; opacity: 0.6; }
 .clickhint { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 10px; font-size: 13px; }
 .victory { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding-bottom: 6vh; background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.75)); }
@@ -103,10 +103,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .t-reload { right: calc(116px + env(safe-area-inset-right)); bottom: 30px; } .t-swap { right: calc(112px + env(safe-area-inset-right)); bottom: 100px; } .t-flash { right: calc(40px + env(safe-area-inset-right)); bottom: 152px; }
 .t-use { right: calc(182px + env(safe-area-inset-right)); bottom: 60px; width: 66px; height: 66px; border-color: var(--y); } .t-cover { right: calc(116px + env(safe-area-inset-right)); bottom: 170px; } .t-rampage { right: calc(190px + env(safe-area-inset-right)); bottom: 140px; width: 70px; height: 70px; border-color: #ff4d5e; font-size: 10px; } .t-heal { left: 44vw; bottom: 46px; border-color: #4fe07a; }
 .t-thr { position: absolute; right: calc(22px + env(safe-area-inset-right)); bottom: 28px; width: 62px; height: min(52vh, 210px); border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(20, 26, 40, 0.55); overflow: hidden; touch-action: none; }
-.t-thr-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff4d5e, var(--y)); opacity: 0.7; } .t-thr-knob { position: absolute; left: 4px; right: 4px; bottom: -18px; height: 36px; border-radius: 10px; background: #fff; color: #111; font: 900 12px system-ui; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.t-thr-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff4d5e, var(--y)); opacity: 0.7; } .t-thr-knob { position: absolute; left: 4px; right: 4px; bottom: 0; height: 36px; border-radius: 10px; background: #fff; color: #111; font: 900 12px system-ui; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .t-brake { right: calc(100px + env(safe-area-inset-right)); bottom: 28px; width: 70px; height: 70px; background: rgba(200, 50, 50, 0.45); } .t-engine { right: calc(100px + env(safe-area-inset-right)); bottom: 112px; } .t-lights { right: calc(170px + env(safe-area-inset-right)); bottom: 112px; }
 .t-bagUse { right: calc(48px + env(safe-area-inset-right)); bottom: 222px; border-color: var(--y); font-size: 10px; } .t-driving .t-bagUse { right: calc(100px + env(safe-area-inset-right)); bottom: 178px; } /* on foot above LIGHT, in a vehicle above ENGINE */
 .touch-on ~ #root .gear { top: 30%; }
 
 .rotate { display: none; }
 @media (orientation: portrait) and (pointer: coarse) { .rotate { display: flex; position: fixed; inset: 0; z-index: 50; background: #0b0e14f2; color: #ffc800; font-weight: 900; font-size: 7vw; flex-direction: column; align-items: center; justify-content: center; gap: 2vw; text-align: center; } .rotate small { color: #cfd3dc; font-weight: 600; font-size: 4vw; } }
+
+/* ---- the match is over: only the score table and the victory block (the HUD panels and touch controls would show through) */
+.hud.ended .tl, .hud.ended .bl, .hud.ended .br, .hud.ended .meter, .hud.ended .prot, .hud.ended .respawn, .hud.ended .banner { display: none; }
+body:has(.hud.ended) #touch, body:has(#root .overlay) #touch { display: none !important; }
+@media (max-height: 520px) { /* a phone on its side: the table at the top edge, the victory block below it, nothing crossing */
+  .scores.top { top: 6px; transform: translateX(-50%); padding: 4px 10px; } .scores.top th, .scores.top td { padding: 2px 10px; font-size: 12px; }
+  .victory { gap: 4px; padding-bottom: 8px; } .vtitle { font-size: clamp(26px, 9vh, 60px); } .vstats { gap: 14px; } .vstats b { font-size: clamp(16px, 4.5vh, 26px); } .victory .btn { min-height: 38px; padding: 8px 14px; }
+}
+/* ---- touch, driving: EXIT TAXI below LAMPS, not on top of it */
+.t-driving .t-use { bottom: 28px; right: calc(186px + env(safe-area-inset-right)); }
+/* ---- cards on short screens: compact, and the closing button always on screen */
+@media (max-height: 520px) {
+  .card { padding: 10px 14px; gap: 6px; max-height: 96vh; } .card h2 { font-size: 18px; } .card p { margin: 0; font-size: 12.5px; line-height: 1.35; }
+  .card.how ul { margin: 2px 0; padding-left: 18px; font-size: 12px; } .card .srow { font-size: 13px; } .card .btn { min-height: 40px; padding: 8px 14px; }
+}
+.overlay .card > .btn.primary:last-child, .overlay .card > .row:last-child { position: sticky; bottom: 0; box-shadow: 0 -6px 12px 4px #0d111c; } .overlay .card > .row:last-child { background: #0d111c; }

@@ -16,6 +16,17 @@ export const serverWsUrl = () => serverHttpBase().replace(/^http/, 'ws') + '/ws'
 export type NetStatus = 'offline' | 'connecting' | 'online' | 'reconnecting';
 type Handler = (m: ServerMsg) => void;
 
+/**
+ * Lobby-level messages wait for the socket; everything that belongs to a running match (inputs, shots, actions, debug
+ * commands, pings, echoes) is dropped while it is down. Replaying a queued `act` after a reconnect would throw the player
+ * out of the taxi or flip the lamps long after the key was pressed.
+ */
+const QUEUED: ReadonlySet<ClientMsg['t']> = new Set<ClientMsg['t']>(['create', 'join', 'rejoin', 'ready', 'color', 'start', 'bot', 'leave', 'again', 'lobby', 'scene']);
+/** A queued message older than this is dropped instead of sent: a click from long ago must not move the player somewhere by surprise. */
+export const QUEUE_TTL_MS = 8000;
+/** These replace an earlier one of the same kind still waiting (three clicks on CREATE LOBBY make one lobby). */
+const ONE_OF: ReadonlySet<ClientMsg['t']> = new Set<ClientMsg['t']>(['create', 'join', 'rejoin', 'ready', 'again', 'lobby']);
+
 export class Net {
   status: NetStatus = 'offline';
   ping = 0;
@@ -23,7 +34,9 @@ export class Net {
   private ws: WebSocket | null = null;
   private handlers = new Set<Handler>();
   private statusSubs = new Set<(s: NetStatus) => void>();
-  private retry = 0; private wantOpen = false; private pingTimer = 0; private queue: ClientMsg[] = [];
+  private retry = 0; private wantOpen = false; private pingTimer = 0; private queue: { m: ClientMsg; at: number }[] = [];
+  /** Told when queued messages were dropped because the server could not be reached in time (QUEUE_TTL_MS). */
+  onExpired: ((dropped: ClientMsg[]) => void) | null = null;
 
   constructor() { try { const s = sessionStorage.getItem('dr.session'); if (s) this.session = JSON.parse(s); } catch { /* ignore */ } }
   on(h: Handler) { this.handlers.add(h); return () => this.handlers.delete(h); }
@@ -37,8 +50,8 @@ export class Net {
     const ws = new WebSocket(serverWsUrl()); this.ws = ws;
     ws.onopen = () => {
       const wasRetry = this.retry > 0; this.retry = 0; this.setStatus('online');
-      if (wasRetry && this.session) this.raw({ t: 'rejoin', code: this.session.code, token: this.session.token });
-      for (const m of this.queue.splice(0)) this.raw(m);
+      if (wasRetry && this.session) { this.queue = this.queue.filter((q) => q.m.t !== 'rejoin'); this.raw({ t: 'rejoin', code: this.session.code, token: this.session.token }); }
+      this.flush();
       clearInterval(this.pingTimer);
       this.pingTimer = window.setInterval(() => this.raw({ t: 'ping', c: performance.now(), r: this.ping } as ClientMsg), 1000);
     };
@@ -59,11 +72,24 @@ export class Net {
     ws.onerror = () => { /* onclose follows */ };
   }
   private raw(m: ClientMsg) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
-  /** Lobby-level messages are queued until the socket is open; high-rate game messages are just dropped while offline. */
+  /** Lobby-level messages are queued until the socket is open (for QUEUE_TTL_MS at most); match messages are dropped while offline (QUEUED). */
   send(m: ClientMsg) {
     if (this.ws && this.ws.readyState === 1) return this.raw(m);
-    if (m.t !== 'in' && m.t !== 'fire' && m.t !== 'ping') { this.queue.push(m); this.connect(); }
+    if (!QUEUED.has(m.t)) return;
+    if (ONE_OF.has(m.t)) this.queue = this.queue.filter((q) => q.m.t !== m.t);
+    this.queue.push({ m, at: performance.now() }); this.connect();
+    setTimeout(() => this.expire(), QUEUE_TTL_MS + 50);
   }
+  /** What is waiting for the socket (tests and the audit tools read it). */
+  pending(): ClientMsg[] { return this.queue.map((q) => q.m); }
+  private flush() {
+    const now = performance.now(); const fresh: ClientMsg[] = [], stale: ClientMsg[] = [];
+    for (const q of this.queue.splice(0)) (now - q.at <= QUEUE_TTL_MS ? fresh : stale).push(q.m);
+    if (stale.length) this.onExpired?.(stale);
+    for (const m of fresh) this.raw(m);
+  }
+  /** Gives up on what is waiting (the menu said it could not reach the server). */
+  expire() { const now = performance.now(); const stale = this.queue.filter((q) => now - q.at > QUEUE_TTL_MS); if (!stale.length) return; this.queue = this.queue.filter((q) => now - q.at <= QUEUE_TTL_MS); this.onExpired?.(stale.map((q) => q.m)); }
   clearSession() { this.session = null; try { sessionStorage.removeItem('dr.session'); } catch { /* ignore */ } }
   leave() { this.send({ t: 'leave' }); this.clearSession(); }
   /** test hook: simulate a dropped connection */

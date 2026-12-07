@@ -18,6 +18,7 @@ import { SystemRegistry, inertServices, type MatchHost, type MatchSystem, type S
 import { BUILTIN, BUILTIN_IDS } from './systems';
 import { generatePickups } from './systems/pickups';
 import * as combat from './combat';
+import type { AsFired } from './combat';
 import * as wire from './wire';
 import { taxiPhase, taxiServices } from './taxi';
 
@@ -34,10 +35,14 @@ export interface Player extends MoveState2 {
   ramUntil: number; hist: HistEntry[];
   idle?: number;                        // consecutive ticks stepped without a command of its own (sim.ts, "who steps when"); only counted while that rule is in force
   rollOwed?: boolean;                   // a discarded command carried the one-shot roll bit: the next executed command gets it
+  quiet?: number;                       // v1 rule only: consecutive ticks a CONNECTED player ran no command (a hidden tab); past net.holdTicks its taxi coasts and it stops `moving` (Match.quiet)
 }
 export interface Vehicle extends VehState { id: number; lights: boolean; driver: number }
 export interface Pickup { id: number; kind: PickupKind; x: number; z: number; avail: boolean; respawnAt: number }
-export interface Projectile { id: number; kind: 'grenade' | 'rocket'; owner: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; mult: number; scale: number; dmgScale: number }
+export interface Projectile {
+  id: number; kind: 'grenade' | 'rocket'; owner: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; mult: number; scale: number; dmgScale: number;
+  from: AsFired;                        // the owner as it was at launch: the blast hits with that size and credits that life, never a later one
+}
 export interface MatchOpts {
   seed?: number; winHeight?: number;
   sk?: number;                          // SECRET key of the named random streams (Match.stream). Room draws it at random for every match; absent = `seed`, so a test or a scene that fixes the seed fixes its streams too
@@ -47,12 +52,15 @@ export interface MatchOpts {
 
 // scratch (single thread; every value is read before anything else can run)
 const CYL: HitCyl = { x: 0, y: 0, z: 0, r: 0, h: 0 };
+const QUIET = emptyInput(); // what a silent driver's taxi gets: hands off the wheel and the pedals (read only)
 /**
  * `dbg tp` never aims further from the origin than this, m. Far outside any map, so the world edge places the player
  * exactly as before; and small enough that World's grid walk ends: it counts cells one at a time, and past 2^53 a
  * count no longer changes (one `tp` to 1e21 used to freeze the whole server).
  */
 const TP_MAX = 1e6;
+/** Match.settle: rings `ring` body radii apart (at least 0.5 m), out to `reach` metres or `reachR` radii, whichever is more. */
+const SETTLE = { ring: 0.5, reach: 60, reachR: 3 };
 
 export class Match implements MatchHost {
   time = 0;
@@ -156,10 +164,46 @@ export class Match implements MatchHost {
     p.h = h;
   }
 
-  /** After a size change: too tall for the wall it hides behind, or for the seat it is in (thrown out, with the `eject` event). */
+  /**
+   * After a size change: too tall for the wall it hides behind, or for the seat it is in (thrown out, with the `eject`
+   * event); and on foot, standing inside a building it no longer fits in (an interior too low for it): moved out to
+   * the nearest open spot (settle).
+   */
   refit(p: Player) {
     if (p.cover && p.h > this.world.buildings[p.cover.b].h) p.cover = null;
     if (p.vehicle >= 0 && p.h > CONFIG.vehicle.maxDriverHeight) { this.services.eject(p, true); this.emit({ k: 'eject', i: p.id }); }
+    if (p.vehicle < 0 && p.alive) this.settle(p);
+  }
+
+  /** True when (x, z) is inside a building a body of height `h` cannot be in: not destroyed, not an interior at its size, not one its rampage flattens. */
+  private inSolid(x: number, z: number, h: number, rampage: boolean): boolean {
+    const b = this.world.buildingAt(x, z, this.destroyedSet);
+    return !!b && !this.world.isEnterable(b, h) && !(rampage && h > b.h);
+  }
+
+  /**
+   * A body whose centre ended up inside a building it cannot be in (it grew in an interior that no longer admits it)
+   * goes to the nearest spot outside, searched ring by ring outwards (rings SETTLE.ring radii apart, at least 0.5 m,
+   * out to SETTLE.reach metres or SETTLE.reachR radii, whichever is more) in a fixed order: the first spot where it
+   * touches nothing, else the nearest where at least its centre is outside. A body that only overlaps a wall stays:
+   * collision moves it, no faster than it runs (sim.ts).
+   */
+  private settle(p: Player) {
+    const r = playerRadius(p.h), h = p.h, rampage = p.rampage;
+    if (!this.inSolid(p.x, p.z, h, rampage)) return;
+    const step = Math.max(0.5, r * SETTLE.ring), reach = Math.max(SETTLE.reach, r * SETTLE.reachR), pos = { x: 0, z: 0 };
+    let lx = NaN, lz = NaN;
+    for (let d = step; d <= reach; d += step) {
+      const n = Math.min(64, Math.max(8, Math.ceil((2 * Math.PI * d) / step)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI, x = p.x + Math.sin(a) * d, z = p.z - Math.cos(a) * d;
+        if (Math.hypot(x, z) > this.world.radius - r || this.inSolid(x, z, h, rampage)) continue;
+        pos.x = x; pos.z = z;
+        if (!this.world.collideCircle(pos, r, h, { destroyed: this.destroyedSet, rampage })) { p.x = x; p.z = z; p.cover = null; return; }
+        if (Number.isNaN(lx)) { lx = x; lz = z; }
+      }
+    }
+    if (!Number.isNaN(lx)) { p.x = lx; p.z = lz; p.cover = null; }
   }
 
   private respawn(p: Player) {
@@ -191,7 +235,7 @@ export class Match implements MatchHost {
   /** The player's client restarted (page reload / reconnect): its input numbering starts again from 1, so forget where the old one had got to. */
   rejoined(id: number) {
     const p = this.players.get(id); if (!p) return;
-    p.lastSeq = 0; p.queue.length = 0; p.lastInput = { ...emptyInput(0), yaw: p.yaw, pitch: p.pitch };
+    p.lastSeq = 0; p.queue.length = 0; p.lastInput = { ...emptyInput(0), yaw: p.yaw, pitch: p.pitch }; if (p.quiet) p.quiet = 0;
     if (p.owed) p.owed = 0; if (p.idle) p.idle = 0; if (p.rollOwed) p.rollOwed = false; // the new client has no pending commands to discard
     this.systems.run('onRejoin', this, p);
   }
@@ -219,10 +263,13 @@ export class Match implements MatchHost {
       if (p.vehicle >= 0) this.services.eject(p, false);
       const pos = { x: clamp(a, -TP_MAX, TP_MAX), z: clamp(b, -TP_MAX, TP_MAX) }; this.world.collideCircle(pos, playerRadius(p.h), p.h, { destroyed: this.destroyedSet }); p.x = pos.x; p.z = pos.z; p.cover = null; p.protectedUntil = 0;
     }
-    else if (cmd === 'grow') { const k = clamp(a | 0, 0, 20); const pct = p.hp / p.maxHp; p.kills = k; this.setHeight(p, heightForKills(k)); p.maxHp = maxHealthForKills(k); p.hp = p.maxHp * pct; if (p.vehicle >= 0 && p.h > CONFIG.vehicle.maxDriverHeight) this.services.eject(p, true); }
+    else if (cmd === 'grow') { const k = clamp(a | 0, 0, this.maxGrowKills()); const pct = p.hp / p.maxHp; p.kills = k; this.setHeight(p, heightForKills(k)); p.maxHp = maxHealthForKills(k); p.hp = p.maxHp * pct; if (p.vehicle >= 0 && p.h > CONFIG.vehicle.maxDriverHeight) this.services.eject(p, true); if (p.vehicle < 0) this.settle(p); }
     else if (cmd === 'give') { for (const w of ['smg', 'rifle', 'sniper', 'rocket'] as WeaponId[]) { p.owned.add(w); p.ammo[w] = { mag: WEAPONS[w].magazine, reserve: WEAPONS[w].maxReserve }; } p.grenades = 4; p.healthPacks = 2; p.ammo.pistol.reserve = 32; }
     else if (cmd === 'hp') { p.hp = clamp(a, 1, p.maxHp); }
   }
+
+  /** `dbg grow` goes no further than the kills that reach the winning height (12 on Boise): beyond that no real match ever goes, and the map cannot hold the body. */
+  private maxGrowKills(): number { let k = 0; while (k < 20 && heightForKills(k) < this.winH) k++; return k; }
 
   // ------------------------------------------------------------------ simulation tick
   /** One 30 Hz step, always of DT: nothing in a match is stepped by a measured time. The order of everything in here is the CALL SITES list of system.ts. */
@@ -248,6 +295,7 @@ export class Match implements MatchHost {
         this.exec(p, inp, hits);
       }
       if (stepAlways && n === 0 && p.alive) this.idleStep(p, hits);
+      else if (!stepAlways && !p.bot) this.quiet(p, n);
       this.systems.run('playerPost', this, p); // reload completes, auto-pickup, stomp
       p.hist.push({ t: this.time, x: p.x, y: p.y ?? 0, z: p.z, hh: hitboxHeight(p), hr: hitboxRadius(p) }); if (p.hist.length > 14) p.hist.shift();
     }
@@ -302,6 +350,22 @@ export class Match implements MatchHost {
     this.exec(p, inp, hits);
   }
 
+  /**
+   * v1's "no command, no step" for a player who is connected but silent (a hidden browser tab keeps the socket open):
+   * after net.holdTicks ticks without a command it is still not stepped and banks its credit as v1 does, but what it
+   * left in motion stops pretending: its taxi coasts like a driverless one (no frozen car at full speed that rams
+   * people while parked, no instant stop from 120 mph) and its `moving` drops to 0 (a giant standing still stomps
+   * nobody). The first command it sends carries on from there.
+   */
+  private quiet(p: Player, ran: number) {
+    if (ran > 0 || !p.connected || !p.alive) { if (p.quiet) p.quiet = 0; return; }
+    const q = (p.quiet ?? 0) + 1; p.quiet = q;
+    if (q <= CONFIG.net.holdTicks) return;
+    p.moving = 0;
+    const veh = p.vehicle >= 0 ? this.vehicles[p.vehicle] : undefined;
+    if (veh && veh.kind === undefined && veh.driver === p.id && Math.abs(veh.speed) > 0.01) { stepVehicle(veh, QUIET, DT, this.world, this.destroyedSet); p.x = veh.x; p.z = veh.z; }
+  }
+
   /** A rampaging giant walked into a shorter building: it is gone for the rest of the match, and whoever was inside is crushed. */
   private destroyBuilding(id: number, by: Player) {
     if (this.destroyedSet.has(id)) return;
@@ -324,8 +388,8 @@ export class Match implements MatchHost {
     return combat.hitscan(this, shooter, ox, oy, oz, dx, dy, dz, range, rewind, out);
   }
   fired(p: Player, weapon: number, ox: number, oy: number, oz: number) { this.systems.run('afterFire', this, p, weapon, ox, oy, oz); }
-  damage(target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, attackScale?: number, sx?: number, sz?: number) {
-    return combat.damage(this, target, attacker, base, weapon, flashMult, attackScale, sx, sz);
+  damage(target: Player, attacker: Player | null, base: number, weapon: number, flashMult: number, attackScale?: number, sx?: number, sz?: number, from?: AsFired) {
+    return combat.damage(this, target, attacker, base, weapon, flashMult, attackScale, sx, sz, from);
   }
   damageExact(target: Player, attacker: Player | null, hp: number, cause: number, sx?: number, sz?: number) { return combat.damageExact(this, target, attacker, hp, cause, sx, sz); }
   /** The PUBLIC, untailored snapshot (tests, benchmarks, the golden hash). Sockets get snapshotFor. */

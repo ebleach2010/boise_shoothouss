@@ -17,8 +17,14 @@ import.meta.glob('./ui/panels/*.tsx', { eager: true });
 (window as unknown as { __dr: unknown }).__dr = { game, net, hud, perf, bench }; // handy in the console and used by the automated browser test
 
 net.onStatus((s) => patch({ net: s }));
+net.onExpired = () => { if (hud.screen === 'menu') patch({ error: 'Cannot reach the server. Try again.' }); };
 net.on(async (m) => {
   if (m.t === 'joined') patch({ you: m.you, error: '' });
+  else if (m.t === 'err' && m.code === 'rejoin_failed') {
+    // the seat is gone (server restarted, or the reconnect window ran out): nothing to wait for, back to the menu and say why
+    if (hud.screen !== 'menu') game.stop();
+    patch({ screen: 'menu', lobby: null, victory: null, loading: '', error: 'Could not get back into the match: it is gone.' });
+  }
   else if (m.t === 'err') patch({ error: m.msg, loading: '' });
   else if (m.t === 'lobby') {
     const wasGame = hud.screen === 'game';

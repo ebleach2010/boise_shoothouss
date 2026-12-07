@@ -15,6 +15,8 @@ import { audio } from '../audio/Audio';
 export interface TouchContext { driving: boolean; use: string; cover: boolean; inCover: boolean; rampage: boolean; rampageOn: boolean; heal: boolean; flash: boolean; engine: boolean; lights: boolean }
 const IDS = Object.keys(CONTROLS) as ControlId[];
 const row = (id: ControlId): ControlDef => CONTROLS[id];
+/** Keys whose browser default (focus walk, page scroll) is suppressed while a match runs. */
+const GAME_KEYS: ReadonlySet<string> = new Set(['Tab', 'Space', 'ArrowUp', 'ArrowDown']);
 
 export class Input {
   mx = 0; my = 0; lookX = 0; lookY = 0; fire = false; firePressed = false; sneak = false;
@@ -52,7 +54,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.fire = false; this.buttons.clear(); } this.onAction('lock'); });
     window.addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; this.look(e.movementX * 0.0022, e.movementY * 0.0022); });
     window.addEventListener('wheel', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || e.target !== canvas) return; // a wheel over the settings card scrolls the card, never the weapons
       if (this.driving) this.throttleLimit = Math.max(0.04, Math.min(1, this.throttleLimit * (e.deltaY < 0 ? 1.25 : 0.8)));
       else this.onAction(e.deltaY > 0 ? 'weaponNext' : 'weaponPrev');
     }, { passive: true });
@@ -61,11 +63,13 @@ export class Input {
   private look(dx: number, dy: number) { this.lookX += dx * settings.sensitivity; this.lookY += dy * settings.sensitivity * (settings.invertY ? -1 : 1); this.lastLookAt = performance.now(); }
 
   private key(e: KeyboardEvent, down: boolean) {
+    const k = e.code;
+    // a release always counts, wherever it happens (a settings slider, the lobby): a key let go there must not stay held into the next match
+    if (!down) { this.keys.delete(k); const ids = this.downBy.get(k); this.downBy.delete(k); if (ids) for (const id of ids) this.onRelease(id); if (this.enabled && GAME_KEYS.has(k)) e.preventDefault(); return; }
     if (!this.enabled || (e.target as HTMLElement)?.tagName === 'INPUT') return;
-    const k = e.code; if (down && this.keys.has(k)) return;
-    if (down) this.keys.add(k); else this.keys.delete(k);
-    if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
-    if (!down) { const ids = this.downBy.get(k); this.downBy.delete(k); if (ids) for (const id of ids) this.onRelease(id); return; }
+    if (GAME_KEYS.has(k)) e.preventDefault(); // auto-repeats too: a held Tab must not walk the focus to the gear button
+    if (this.keys.has(k)) return;
+    this.keys.add(k);
     audio.unlock();
     const digit = /^Digit([1-7])$/.exec(k); if (digit) return this.onAction('weapon', Number(digit[1]) - 1);
     const ids = resolveKey(k, this.mode, CONFIG.features); if (!ids.length) return;
@@ -155,7 +159,8 @@ export class Input {
     };
     r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
   }
-  private paintThr() { (this.thr.querySelector('.t-thr-fill') as HTMLElement).style.height = this.touchThrottle * 100 + '%'; this.thrKnob.style.bottom = `calc(${this.touchThrottle * 100}% - 18px)`; }
+  /** The GAS knob stays inside the slider at both ends (at rest it was half cut off). */
+  private paintThr() { (this.thr.querySelector('.t-thr-fill') as HTMLElement).style.height = this.touchThrottle * 100 + '%'; this.thrKnob.style.bottom = `calc(${this.touchThrottle * 100}% - ${this.touchThrottle * 36}px)`; }
 
   /** Show only the buttons that make sense right now (contextual controls). */
   setContext(c: TouchContext) {

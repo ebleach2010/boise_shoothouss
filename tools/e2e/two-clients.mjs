@@ -38,7 +38,9 @@ await shot(a, '03-taxi-start-desktop'); await shot(b, '04-taxi-start-phone');
 await a.evaluate(() => { window.__dr.game.input.enabled = true; });
 await a.keyboard.down('KeyW'); await a.waitForTimeout(2500); const mid = await st(a); await a.keyboard.up('KeyW');
 check('taxi accelerates under throttle', mid.speed > 3, `speed=${mid.speed.toFixed(1)} m/s`);
-await a.waitForTimeout(400); sb = await st(b); const aOnB = sb.players.find((p) => p.id === sa.you);
+// wait for the state, not for a fixed time: under software rendering a snapshot can take over a second to show up on B
+await wait(b, ([id, x, z]) => { const q = window.__dr.game.debugState().players.find((p) => p.id === id); return !!q && Math.hypot(q.x - x, q.z - z) > 2; }, [sa.you, sa.x, sa.z], 8000).catch(() => {});
+sb = await st(b); const aOnB = sb.players.find((p) => p.id === sa.you);
 check('taxi movement is synchronised to the other client', Math.hypot(aOnB.x - sa.x, aOnB.z - sa.z) > 2);
 await a.keyboard.press('KeyL'); await a.keyboard.press('KeyX');
 // the server flips both flags within one tick; the HUD shows it after the next snapshot AND the next HUD refresh, which under software rendering can take over a second
@@ -47,7 +49,9 @@ check('engine and headlights toggle independently', sa.hud.lights === true && sa
 await shot(a, '05-headlights-on-engine-off');
 await a.keyboard.press('KeyX'); await a.keyboard.press('KeyE'); await wait(a, () => window.__dr.game.debugState().vh < 0);
 check('exit vehicle', true); await a.waitForTimeout(600); await shot(a, '06-on-foot-six-inches');
-await a.keyboard.press('KeyF'); await a.waitForTimeout(500); sa = await st(a); check('flashlight toggles and is synchronised', !!(sa.snap.f & 2) && !!((await st(b)).players.find((p) => p.id === sa.you).s.f & 2));
+await a.keyboard.press('KeyF');
+await wait(a, () => !!(window.__dr.game.debugState().snap.f & 2), null, 8000).catch(() => {});
+await wait(b, (id) => !!((window.__dr.game.debugState().players.find((p) => p.id === id)?.s?.f ?? 0) & 2), sa.you, 8000).catch(() => {}); sa = await st(a); check('flashlight toggles and is synchronised', !!(sa.snap.f & 2) && !!((await st(b)).players.find((p) => p.id === sa.you).s.f & 2));
 await shot(a, '07-flashlight'); await a.keyboard.press('KeyF');
 await a.keyboard.down('KeyW'); await a.waitForTimeout(1200); await a.keyboard.up('KeyW'); const walked = await st(a);
 check('character walks (prediction + server agree)', Math.hypot(walked.x - sa.x, walked.z - sa.z) > 0.3 && Math.hypot(walked.snap.x - walked.x, walked.snap.z - walked.z) < 0.5);

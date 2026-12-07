@@ -208,7 +208,7 @@ describe('Input reads the controls table', () => {
     const send = (name: string, e: Ev = {}) => { for (const f of ls.get(name) ?? []) f({ preventDefault() {}, target: {}, ...e }); };
     const key = (code: string, down = true) => send(`window:key${down ? 'down' : 'up'}`, { code }); const tap = (code: string) => { key(code); key(code, false); };
     const lock = () => { doc.pointerLockElement = canvas; send('document:pointerlockchange'); };
-    return { input, log, send, key, tap, lock };
+    return { input, log, send, key, tap, lock, canvas };
   }
   it('on foot and in the taxi, every v1 key announces exactly its v1 action', () => {
     const { input, log, key, tap } = setup(); input.enabled = true;
@@ -237,13 +237,13 @@ describe('Input reads the controls table', () => {
     key('KeyE', false); expect(input.held('use')).toBe(false);
   });
   it('mouse: left fires, right takes cover on foot only, double click takes cover, the wheel picks weapons or limits the throttle', () => {
-    const { input, log, send, lock } = setup(); input.enabled = true;
+    const { input, log, send, lock, canvas } = setup(); input.enabled = true;
     send('canvas:mousedown', { button: 0 }); expect(input.fire).toBe(false);                                               // first click only grabs the pointer
     lock(); log.length = 0; send('canvas:mousedown', { button: 0 }); expect([input.fire, input.firePressed, input.held('fire')]).toEqual([true, true, true]); expect(log).toEqual(['press:fire']);
     send('window:mouseup', { button: 0 }); expect([input.fire, input.held('fire')]).toEqual([false, false]); expect(input.consumeFirePressed()).toBe(true); expect(input.consumeFirePressed()).toBe(false);
     log.length = 0; send('canvas:mousedown', { button: 2 }); send('canvas:dblclick'); expect(log).toEqual(['press:cover', 'press:cover']);
-    log.length = 0; send('window:wheel', { deltaY: 100 }); send('window:wheel', { deltaY: -100 }); expect(log).toEqual(['weaponNext', 'weaponPrev']);
-    input.mode = 'drive'; input.driving = true; log.length = 0; send('canvas:mousedown', { button: 2 }); send('canvas:dblclick'); send('window:wheel', { deltaY: 100 });
+    log.length = 0; send('window:wheel', { deltaY: 100, target: canvas }); send('window:wheel', { deltaY: -100, target: canvas }); expect(log).toEqual(['weaponNext', 'weaponPrev']);
+    input.mode = 'drive'; input.driving = true; log.length = 0; send('canvas:mousedown', { button: 2 }); send('canvas:dblclick'); send('window:wheel', { deltaY: 100, target: canvas });
     expect(log).toEqual([]); expect(input.throttleLimit).toBeCloseTo(0.8);
   });
   it('a window that loses focus releases what was held', () => {

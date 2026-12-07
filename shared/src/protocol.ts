@@ -183,7 +183,8 @@ export type GameEvent =
       w?: number }        // v2: CAUSE code of damage applied through Match.damageExact (bleed tick, strike, slam, item, crash); absent on every v1 path
   | { k: 'kill'; v: number; by: number; w: number; h: number; streak: number;
       c?: number;         // v2: kill credits when not 1 (smoking bonus)
-      $?: number }        // v2: credits paid to the killer
+      $?: number;         // v2: credits paid to the killer
+      late?: 1 }          // the killer's grenade or rocket landed after that life ended: the kill counts for `by`, but nobody grew (`h` and `streak` are by's current ones)
   | { k: 'spawn'; i: number; x: number; z: number }
   | { k: 'boom'; x: number; y: number; z: number; r: number; by: number }
   | { k: 'destroy'; b: number; seed: number; by: number }

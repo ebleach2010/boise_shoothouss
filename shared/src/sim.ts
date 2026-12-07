@@ -110,13 +110,34 @@ export function stepPlayer(p: MoveState, inp: InputCmd, dt: number, world: World
   // ---- free movement (sub-stepped so nobody tunnels through thin walls at giant speeds)
   const dist = speed * dt * Math.min(1, Math.hypot(mx, my));
   const steps = Math.max(1, Math.min(8, Math.ceil(dist / Math.max(0.03, r * 0.9))));
+  // Collision may stop or deflect a sub-step, never carry the body further than a run step: a circle wider than the
+  // street is pushed out of one building into the next, and the full push-out threw giants tens to hundreds of metres
+  // in a tick. Bounded, they slide out of the squeeze at running speed instead. The map edge still holds absolutely.
+  const most = (playerSpeed(p.h) * dt) / steps, edge = world.radius - r;
   pos.x = p.x; pos.z = p.z;
   for (let i = 0; i < steps; i++) {
+    const sx = pos.x, sz = pos.z;
     pos.x += (wx * speed * dt) / steps; pos.z += (wz * speed * dt) / steps;
     world.collideCircle(pos, r, p.h, { destroyed, rampage: p.rampage, hits: rampageHits });
+    const ddx = pos.x - sx, ddz = pos.z - sz, dd = Math.hypot(ddx, ddz);
+    // (an unobstructed full step is `most` give or take the last bit: leave it exactly as it was). A sub-step that starts
+    // with the centre inside a solid building is pushed out in full, as v1 did: capped, the pushes between two abutting
+    // buildings cancel and the body can never walk out (cover sliding still leaves centres there)
+    if (dd > most * (1 + 1e-9) && !solidAt(world, sx, sz, p.h, p.rampage, destroyed)) {
+      pos.x = sx + (ddx / dd) * most; pos.z = sz + (ddz / dd) * most;
+      const dc = Math.hypot(pos.x, pos.z); if (dc > edge) { pos.x *= edge / dc; pos.z *= edge / dc; }
+      // ...and never deeper into a building: a deflection that lands the centre inside a solid one is a block
+      if (solidAt(world, pos.x, pos.z, p.h, p.rampage, destroyed) && !solidAt(world, sx, sz, p.h, p.rampage, destroyed)) { pos.x = sx; pos.z = sz; break; }
+    }
   }
   p.moving = Math.hypot(pos.x - p.x, pos.z - p.z) / dt / Math.max(0.001, playerSpeed(p.h));
   p.x = pos.x; p.z = pos.z;
+}
+
+/** A building this body cannot be inside: not destroyed, not one it can walk into (an interior at its size), not one its rampage flattens. */
+function solidAt(world: World, x: number, z: number, h: number, rampage: boolean, destroyed: Set<number>): boolean {
+  const b = world.buildingAt(x, z, destroyed);
+  return !!b && !world.isEnterable(b, h) && !(rampage && h > b.h);
 }
 
 const BUMPERS = [-1.45, 0, 1.45];

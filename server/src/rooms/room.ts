@@ -23,6 +23,12 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I confusion
 export const makeCode = () => Array.from(randomBytes(CONFIG.lobbyCodeLength), (b) => ALPHABET[b % ALPHABET.length]).join('');
 export const cleanName = (n: unknown) => (typeof n === 'string' ? n : '').replace(/[^\w \-.!?]/g, '').trim().slice(0, 14) || 'Player';
 const random32 = () => randomBytes(4).readUInt32LE(0);
+/**
+ * How long a member may be away before the room acts on it, ms: longer than a page reload. Past it, a host who is away
+ * hands the host role to a connected player, and a member who was away when the room returned to the lobby loses the
+ * seat (a lobby holds none). A shorter drop (reload, Wi-Fi blip) changes nothing.
+ */
+export const AWAY_MS = 10_000;
 
 /**
  * `seed` and `ws` fix the match seed (and with it the stream key) and the public world seed (tests); a normal room
@@ -130,7 +136,11 @@ export class Room {
         if (m.id !== this.host || this.phase === 'lobby') break;
         this.stop(); this.phase = 'lobby'; this.members = this.members.filter((x) => !x.cast);
         for (const x of this.members) x.ready = x.bot;
-        this.pushLobby(); break;
+        this.pushLobby();
+        // a member still away has AWAY_MS to come back (rejoin works in the lobby too); then sweep frees the seat. No loop runs in the lobby
+        { const away = this.members.filter((y) => !y.bot && !y.connected && y.leftAt);
+          if (away.length) setTimeout(() => this.sweep(), Math.max(...away.map((y) => y.leftAt)) + AWAY_MS + 1 - Date.now()).unref?.(); }
+        break;
       case 'in': {
         if (!this.match || this.phase !== 'match') break;
         const b = finite(msg.b) | 0;
@@ -214,8 +224,21 @@ export class Room {
     while (this.acc >= DT) { match.tick(); this.acc -= DT; ticked = true; }
     if (ticked && this.snapAcc >= 1 / CONFIG.snapshotRate) { this.snapAcc %= 1 / CONFIG.snapshotRate; this.sendSnapshots(); }
     if (now - this.lastEcho >= CONFIG.net.echoEveryMs) { this.lastEcho = now; this.probe(now); }
-    // drop players whose reconnect window ran out
-    for (const m of [...this.members]) if (!m.bot && !m.connected && m.leftAt && Date.now() - m.leftAt > CONFIG.reconnectGraceMs) this.remove(m);
+    this.sweep();
+  }
+
+  /**
+   * The rules for members who are away, by the wall clock. In a match: the seat is held for CONFIG.reconnectGraceMs,
+   * and a host away longer than AWAY_MS passes the host role to a connected player (so someone present can restart or
+   * end the match; it does not come back). In the lobby: the seat goes after AWAY_MS.
+   */
+  sweep(now = Date.now()) {
+    for (const m of [...this.members]) {
+      if (m.bot || m.connected || !m.leftAt) continue;
+      const gone = now - m.leftAt;
+      if (gone > CONFIG.reconnectGraceMs || (this.phase === 'lobby' && gone > AWAY_MS)) this.remove(m);
+      else if (gone > AWAY_MS && this.host === m.id) { const next = this.humans.find((h) => h.connected); if (next) { this.host = next.id; this.pushLobby(); } }
+    }
   }
 
   /** Every connected member gets its own tailored snapshot: its private block, nobody else's inventory. The public part is built once for all of them. */

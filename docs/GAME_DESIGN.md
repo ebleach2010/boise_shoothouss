@@ -41,7 +41,7 @@ Everyone spawns with a pistol (8 in the magazine, 16 spare) and a blade. Everyth
 | Grenade | 150 at centre | – | Thrown, 2.2 s fuse, 6 m blast, hurts you too |
 | Rocket launcher | 200 at centre | 1 | 8 m blast, hurts you too |
 
-About 170 pickups are scattered across the map (weapons, ammo, health packs). The server places them at the start of each match from a seed taken from the clock and the lobby code, so they are in different places every match. Each comes back 40 seconds after someone takes it. A health pack restores 30% of your max health; you can carry two.
+About 170 pickups are scattered across the map (weapons, ammo, health packs). The server places them at the start of each match from a random seed the operating system draws for each match, so they are in different places every match. Each comes back 40 seconds after someone takes it. A health pack restores 30% of your max health; you can carry two.
 
 All of these numbers live in one file, `shared/src/config.ts`.
 

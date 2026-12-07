@@ -56,6 +56,7 @@ function Menu({ panel, setPanel }: { panel: string; setPanel: (p: '' | 'settings
         )}
         {h.error && <div className="err">{h.error}</div>}
         {h.net === 'connecting' && <div className="dim">Connecting…</div>}
+        {h.net === 'reconnecting' && <div className="dim">Cannot reach the server. Still trying…</div>}
       </div>}
       <div className="foot">Map data © OpenStreetMap contributors · building footprints © Microsoft · via Overture Maps Foundation</div>
     </div>
@@ -134,15 +135,17 @@ function Settings({ close }: { close: () => void }) {
     <div className="overlay" onClick={close}><div className="card" onClick={(e) => e.stopPropagation()}>
       <h2>SETTINGS</h2>
       <div className="srow"><span>Graphics</span><div className="seg">{(['low', 'medium', 'high'] as Quality[]).map((q) => <button key={q} className={'btn small' + (settings.quality === q ? ' active' : '')} onClick={() => set({ quality: q })}>{q.toUpperCase()}</button>)}</div></div>
-      <div className="dim">Light count and draw distance apply from the next match.</div>
+      <div className="dim">Light count and draw distance apply from the next match. Antialiasing (HIGH) applies after a page reload.</div>
       {slider('Master volume', 'master')}{slider('Effects', 'sfx')}{slider('Engines', 'engine')}{slider('Ambience', 'ambience')}{slider('Look sensitivity', 'sensitivity', 3)}
       <label className="srow"><span>Invert Y</span><input type="checkbox" checked={settings.invertY} onChange={(e) => set({ invertY: e.target.checked })} /></label>
       <label className="srow"><span>Show performance stats</span><input type="checkbox" checked={settings.showStats} onChange={(e) => set({ showStats: e.target.checked })} /></label>
       <label className="srow"><span>Debug overlay{!IS_TOUCH && ` [${keyLabel('debug')}]`}</span><input type="checkbox" checked={hud.debug} onChange={(e) => { patch({ debug: e.target.checked }); force((n) => n + 1); }} /></label>
-      <button className="btn primary" onClick={close}>DONE</button>
+      <div className="row"><button className="btn primary" onClick={close}>DONE</button>{hud.screen === 'game' && <button className="btn small ghost" onClick={() => { close(); leaveMatch(); }}>LEAVE MATCH</button>}</div>
     </div></div>
   );
 }
+/** Out of the match and back to the menu: the seat is given up (the server drops it at once). */
+function leaveMatch() { net.leave(); game.stop(); patch({ screen: 'menu', lobby: null, victory: null }); }
 
 function HowTo({ close }: { close: () => void }) {
   return (
@@ -151,7 +154,7 @@ function HowTo({ close }: { close: () => void }) {
       <p>You are <b>six inches tall</b> in a dark, real-scale downtown Boise. Every player you eliminate <b>doubles your height and your max health</b>. Die and you're back to six inches. First to reach <b>4× the tallest building</b> wins.</p>
       <p><b>Flashlight:</b> double damage dealt, double damage taken, and everyone can see your beam. <b>Taxi:</b> engine and headlights are separate switches; a fast taxi is heard across town, a crawl only a few metres. <b>Rampage:</b> once you're taller than a building, switch it on and walk straight through.</p>
       <div className="cols">
-        <div><h3>Desktop</h3><ul><li>WASD move · mouse look · click fire</li><li>Shift sneak (quiet) · R reload · 1–7 / wheel weapons</li><li>F flashlight · E enter/exit/pick up · H health pack</li><li>Q or double-click: cover (move past the corner to peek)</li><li>G rampage · Tab scores</li><li>Taxi: W/S gas & brake, A/D steer, wheel = throttle limit, Shift crawl, X engine, L lights, Space handbrake</li></ul></div>
+        <div><h3>Desktop</h3><ul><li>WASD move · mouse look · click fire</li><li>Shift sneak (quiet) · R reload · 1–7 / wheel weapons</li><li>F flashlight · E enter/exit/pick up · H health pack</li><li>Q or double-click: cover (move past the corner to peek)</li><li>G rampage · Tab scores</li><li>Taxi: W/S gas & brake, A/D steer, wheel = throttle limit, Shift crawl, X engine, L lights, Space brake</li></ul></div>
         <div><h3>Touch</h3><ul><li>Left thumb: move / steer</li><li>Right thumb: drag to look, FIRE (drag it to aim)</li><li>Double-tap the right side near a wall: cover</li><li>GAS slider is analog — hold it low to creep silently</li><li>Buttons appear when they apply: USE, COVER, RAMPAGE, HEAL</li></ul></div>
       </div>
       <button className="btn primary" onClick={close}>GOT IT</button>
@@ -193,10 +196,17 @@ function PanelHost({ p }: { p: HudPanel }) {
 /**
  * One region of the HUD with the panels registered for it, in CLIENT_SYSTEMS order. Where each region is and how it
  * fills is written at HudSlot (game/system.ts) and laid out in styles.css (.region-*). It does not follow the 12 Hz
- * HUD refresh: only a panel whose own fields changed is drawn again.
+ * HUD refresh: only a panel whose own fields changed is drawn again. While none of the fields its panels read holds
+ * data (no bag, no system running) the region's container is not in the page at all.
  */
 const Region = memo(function Region({ slot }: { slot: HudSlot }) {
-  const ps = hudPanels(slot); if (!ps.length) return null;
+  const ps = hudPanels(slot);
+  // the fields its panels read (undefined: a panel that reads every field); the container exists only while one of them holds data
+  const reads = useMemo(() => (ps.some((p) => !p.reads) ? undefined : [...new Set(ps.flatMap((p) => p.reads!))]), [slot, ps.length]);
+  const watch = useCallback((f: () => void) => watchSlices(reads, f), [reads]);
+  const v = useSyncExternalStore(watch, () => slicesVersion(reads));
+  const any = useMemo(() => Object.keys(readSlices(reads)).length > 0, [v, reads]);
+  if (!ps.length || !any) return null;
   return <div className={'region region-' + slot}>{ps.map((p) => <PanelGuard key={p.id} id={p.id}><PanelHost p={p} /></PanelGuard>)}</div>;
 });
 
@@ -249,8 +259,9 @@ function Hud({ openSettings }: { openSettings: () => void }) {
   const logPos = (v: number) => Math.max(0, Math.min(1, Math.log(v / CONFIG.growth.startHeight) / Math.log(h.winHeight / CONFIG.growth.startHeight)));
   const left = Math.max(0, h.killsNeeded - h.streak);
   const scores = game.showingScores();
+  const ended = !!h.victory || h.lobby?.phase === 'ended'; // after a reload at the victory screen the server says the match is over, but the win itself is not sent again
   return (
-    <div className="hud">
+    <div className={'hud' + (ended ? ' ended' : '')}>
       {!h.victory && !h.inVehicle && h.alive && <div className={'cross' + (now - h.hitAt < 160 ? ' hit' : '')}><i /><i /><i /><i /></div>}
       {now - h.hurtAt < 350 && <div className="hurt" />}
       <div className="tl">
@@ -260,6 +271,7 @@ function Hud({ openSettings }: { openSettings: () => void }) {
           <div className="hline">GROWTH: {h.mult}x · KILLS: {h.kills}</div>
           <div className="hline dim">VICTORY HEIGHT: {h.winHeight.toFixed(0)} M = 4x {h.tallestName || 'TALLEST BUILDING'} ({h.tallest.toFixed(0)} M)</div>
           <div className="hline dim">{left} MORE {left === 1 ? 'KILL' : 'KILLS'} WITHOUT DYING TO WIN</div>
+          {settings.showStats && <div className="hline stats">{statsLine(h)}</div>}
         </div>
       </div>
       <div className="meter" title="your height vs the tallest building (log scale)">
@@ -303,29 +315,33 @@ function Hud({ openSettings }: { openSettings: () => void }) {
         {h.rampageOk && !h.inVehicle && <div className={'prompt ' + (h.rampage ? 'rampage' : '')}>{IS_TOUCH ? '' : '[G] '}RAMPAGE {h.rampage ? 'ON' : 'OFF'}{h.rampageHint && ' · ' + h.rampageHint}</div>}
       </div>}
       <Region slot="full" />
-      {(scores || h.victory) && (
-        <div className={"scores" + (h.victory ? " top" : "")}><table><thead><tr><th>PLAYER</th><th>KILLS</th><th>DEATHS</th><th>HEIGHT</th></tr></thead><tbody>
+      {(scores || ended) && (
+        <div className={"scores" + (ended ? " top" : "")}><table><thead><tr><th>PLAYER</th><th>KILLS</th><th>DEATHS</th><th>HEIGHT</th></tr></thead><tbody>
           {[...h.scores].sort((a, b) => b.height - a.height || b.kills - a.kills).map((r) => <tr key={r.id} className={r.connected ? '' : 'off'}><td><span className="swatch" style={{ background: css(r.color) }} />{r.name}{!r.connected && ' (disconnected)'}</td><td>{r.kills}</td><td>{r.deaths}</td><td>{fmtH(r.height)}</td></tr>)}
         </tbody></table></div>
       )}
-      {settings.showStats && <div className="stats">{statsLine(h)}</div>}
       {h.debug && <DebugOverlay />}
       <button className="gear" onClick={openSettings}>⚙</button>
       {!IS_TOUCH && !h.pointerLocked && !h.victory && <div className="clickhint">CLICK TO CAPTURE THE MOUSE · TAB = SCORES</div>}
-      {h.victory && <Victory />}
+      {(h.victory || ended) && <Victory />}
     </div>
   );
 }
 
+/** The victory screen. Without the win itself (rejoined after the match ended) it still says the match is over and keeps the buttons. */
 function Victory() {
-  const h = useHud(); const v = h.victory!; const host = h.lobby?.host === h.you; const m = Math.floor(v.dur / 60), s = Math.floor(v.dur % 60);
+  const h = useHud(); const v = h.victory; const host = h.lobby?.host === h.you;
+  const alone = (h.lobby?.players.length ?? 0) < 2; // the server refuses PLAY AGAIN with fewer than two players (bots count)
   return (
     <div className="victory">
-      <div className="vtitle" style={{ color: css(v.color) }}>{v.you ? 'YOU WIN!' : `${v.name} WINS!`}</div>
-      <div className="vsub">{v.name} now towers over downtown Boise</div>
-      <div className="vstats"><div><b>{v.height.toFixed(0)} m</b><span>FINAL HEIGHT</span></div><div><b>{v.mult.toLocaleString()}x</b><span>GROWTH</span></div><div><b>{v.kills}</b><span>TOTAL KILLS</span></div><div><b>{m}:{String(s).padStart(2, '0')}</b><span>MATCH TIME</span></div></div>
-      {host ? <div className="row"><button className="btn primary" onClick={() => net.send({ t: 'again' })}>PLAY AGAIN</button><button className="btn" onClick={() => net.send({ t: 'lobby' })}>RETURN TO LOBBY</button></div>
-        : <div className="row"><span className="dim">Waiting for the host…</span><button className="btn small" onClick={() => { net.leave(); game.stop(); patch({ screen: 'menu', lobby: null, victory: null }); }}>LEAVE</button></div>}
+      {v ? <>
+        <div className="vtitle" style={{ color: css(v.color) }}>{v.you ? 'YOU WIN!' : `${v.name} WINS!`}</div>
+        <div className="vsub">{v.name} now towers over downtown Boise</div>
+        <div className="vstats"><div><b>{v.height.toFixed(0)} m</b><span>FINAL HEIGHT</span></div><div><b>{v.mult.toLocaleString()}x</b><span>GROWTH</span></div><div><b>{v.kills}</b><span>TOTAL KILLS</span></div><div><b>{Math.floor(v.dur / 60)}:{String(Math.floor(v.dur % 60)).padStart(2, '0')}</b><span>MATCH TIME</span></div></div>
+      </> : <div className="vtitle">MATCH OVER</div>}
+      {host ? <div className="row"><button className="btn primary" disabled={alone} onClick={() => net.send({ t: 'again' })}>PLAY AGAIN</button><button className="btn" onClick={() => net.send({ t: 'lobby' })}>RETURN TO LOBBY</button></div>
+        : <div className="row"><span className="dim">Waiting for the host…</span><button className="btn small" onClick={leaveMatch}>LEAVE</button></div>}
+      {host && alone && <div className="dim">Everyone else left. PLAY AGAIN needs 2 players.</div>}
     </div>
   );
 }

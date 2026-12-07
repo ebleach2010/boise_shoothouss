@@ -14,6 +14,12 @@ import { type Core, aimDir } from './core';
 const css = (c: number) => '#' + PLAYER_COLORS[c % PLAYER_COLORS.length].hex.toString(16).padStart(6, '0');
 const fmtH = (h: number) => (h < 1 ? `${(h * 100).toFixed(1)} cm` : h < 100 ? `${h.toFixed(2)} m` : `${h.toFixed(0)} m`);
 const v3 = new THREE.Vector3();
+/** One geometry and one material per projectile kind, shared by every grenade / rocket in flight (each used to bring its own and never free it). */
+let projLook: { geo: THREE.BufferGeometry; mat: THREE.Material }[] | null = null;
+const projLooks = () => (projLook ??= [
+  { geo: new THREE.SphereGeometry(0.09, 8, 6), mat: new THREE.MeshBasicMaterial({ color: 0x9bb04a }) },
+  { geo: new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8).rotateX(Math.PI / 2), mat: new THREE.MeshBasicMaterial({ color: 0xffb060 }) },
+]);
 
 export class Combat {
   private projs = new Map<number, { m: THREE.Mesh; tx: number; ty: number; tz: number; seen: number }>();
@@ -26,7 +32,7 @@ export class Combat {
     const g = this.g; this.snapSeq++;
     for (const [id, kind, x, y, z] of s.pr) {
       let p = this.projs.get(id);
-      if (!p) { const m = new THREE.Mesh(kind === 0 ? new THREE.SphereGeometry(0.09, 8, 6) : new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: kind === 0 ? 0x9bb04a : 0xffb060 })); m.position.set(x, y, z); g.scene.add(m); p = { m, tx: x, ty: y, tz: z, seen: 0 }; this.projs.set(id, p); }
+      if (!p) { const look = projLooks()[kind === 0 ? 0 : 1]; const m = new THREE.Mesh(look.geo, look.mat); m.position.set(x, y, z); g.scene.add(m); p = { m, tx: x, ty: y, tz: z, seen: 0 }; this.projs.set(id, p); }
       p.tx = x; p.ty = y; p.tz = z; p.seen = this.snapSeq;
     }
     for (const [id, p] of this.projs) if (p.seen !== this.snapSeq) { g.scene.remove(p.m); this.projs.delete(id); }
@@ -87,11 +93,14 @@ export class Combat {
       case 'kill': {
         const v = g.players.get(e.v); const vh = v?.s?.h ?? 0.15;
         if (v) g.fx.confetti(v3.set(v.x, 0, v.z), Math.max(0.3, vh), PLAYER_COLORS[v.info.color % 8].hex);
+        // `late`: the killer's grenade or rocket landed after that life ended. It counts for them, but nobody grew.
+        const late = !!e.late;
         const item: KillFeedItem = { id: Math.random(), at: performance.now(), color: css(colorOf(e.by >= 0 ? e.by : e.v)), text: e.by >= 0 ? `${name(e.by)} eliminated ${name(e.v)}` : `${name(e.v)} eliminated themselves`,
-          sub: e.by >= 0 ? `${name(e.by)} HAS GROWN TO ${fmtH(e.h).toUpperCase()}` : undefined };
+          sub: e.by < 0 ? undefined : late ? 'FROM THE GRAVE · NO GROWTH' : `${name(e.by)} HAS GROWN TO ${fmtH(e.h).toUpperCase()}` };
         hud.feed = [...hud.feed.slice(-4), item];
-        if (e.by >= 0) { const k = g.players.get(e.by); if (k) g.fx.growBurst(v3.set(k.x, 0, k.z), e.h, PLAYER_COLORS[k.info.color % 8].hex); }
-        if (e.by === g.you) { audio.grow(); hud.banner = `YOU GREW TO ${fmtH(e.h).toUpperCase()}  (${Math.pow(2, e.streak)}x)`; hud.bannerAt = performance.now(); }
+        if (e.by >= 0 && !late) { const k = g.players.get(e.by); if (k) g.fx.growBurst(v3.set(k.x, 0, k.z), e.h, PLAYER_COLORS[k.info.color % 8].hex); }
+        if (e.by === g.you && !late) { audio.grow(); hud.banner = `YOU GREW TO ${fmtH(e.h).toUpperCase()}  (${Math.pow(2, e.streak)}x)`; hud.bannerAt = performance.now(); }
+        else if (e.by === g.you) { hud.banner = `KILL FROM THE GRAVE: ${name(e.v).toUpperCase()}`; hud.bannerAt = performance.now(); }
         if (e.v === g.you) { audio.death(); hud.banner = e.by >= 0 ? `ELIMINATED BY ${name(e.by)}` : 'OOPS.'; hud.bannerAt = performance.now(); }
         emit(); break;
       }

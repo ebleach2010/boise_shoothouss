@@ -44,7 +44,7 @@ export class Players {
     for (const p of this.map.values()) {
       const ps = p.s; if (!ps) { p.char.group.visible = false; p.beam.set(false, v3, v3, 1, 1, 1); continue; }
       const isMe = p.id === g.you; const pAlive = !!(ps.f & F.alive);
-      if (isMe && pAlive) { p.x = me.x + g.pred.errX; p.z = me.z + g.pred.errZ; p.yaw = g.camYaw; p.pitch = g.camPitch; }
+      if (isMe && pAlive) { p.x = g.pred.vx; p.z = g.pred.vz; p.yaw = g.camYaw; p.pitch = g.camPitch; } // drawn between the last two fixed steps (predict.ts, view)
       else if (sample(p.buf, rt, this.tmp)) { p.x = this.tmp.x; p.z = this.tmp.z; p.yaw = this.tmp.yaw; p.pitch = this.tmp.pitch; }
       const moved = Math.hypot(p.x - p.px, p.z - p.pz) / Math.max(dt, 1e-3); p.px = p.x; p.pz = p.z;
       p.speed01 = lerp(p.speed01, ps.vh >= 0 ? 0 : clamp(moved / playerSpeed(ps.h), 0, 1.2), Math.min(1, dt * 10));
