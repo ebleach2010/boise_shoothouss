@@ -1,0 +1,10 @@
+node_modules/
+dist/
+tools/gis/cache/
+.env
+.env.local
+*.log
+test-results/
+.DS_Store
+desktop/build/
+desktop/out/

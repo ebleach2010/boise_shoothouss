@@ -1,0 +1,15 @@
+=== A. shooter-side latency: server origin = its own (older) position, direction = the client's
+  h=0.1524 m (speed 1.03 m/s, target radius 0.043), client 0 ticks (0 ms) ahead server/client origin gap 0.000 m -> hit=1
+  h=0.1524 m (speed 1.03 m/s, target radius 0.043), client 1 ticks (33 ms) ahead server/client origin gap 0.034 m -> hit=1
+  h=0.1524 m (speed 1.03 m/s, target radius 0.043), client 2 ticks (67 ms) ahead server/client origin gap 0.069 m -> hit=-1
+  h=0.1524 m (speed 1.03 m/s, target radius 0.043), client 3 ticks (100 ms) ahead server/client origin gap 0.103 m -> hit=-1
+  h=0.1524 m (speed 1.03 m/s, target radius 0.043), client 5 ticks (167 ms) ahead server/client origin gap 0.172 m -> hit=-1
+  h=1.2192 m (speed 3.74 m/s, target radius 0.341), client 0 ticks (0 ms) ahead server/client origin gap 0.000 m -> hit=1
+  h=1.2192 m (speed 3.74 m/s, target radius 0.341), client 1 ticks (33 ms) ahead server/client origin gap 0.125 m -> hit=1
+  h=1.2192 m (speed 3.74 m/s, target radius 0.341), client 2 ticks (67 ms) ahead server/client origin gap 0.250 m -> hit=1
+  h=1.2192 m (speed 3.74 m/s, target radius 0.341), client 3 ticks (100 ms) ahead server/client origin gap 0.374 m -> hit=1
+  h=1.2192 m (speed 3.74 m/s, target radius 0.341), client 5 ticks (167 ms) ahead server/client origin gap 0.624 m -> hit=-1
+
+=== B. grenade / rocket vs static street furniture and vs a moving-capable taxi
+  grenade thrown at an empty taxi 6 m away (taxi half-width 0.95 m): ended beyond it? true
+  static parked cars in map data (these ARE in World.raycast)          5652 e.g. {"x":-727.12,"z":1373.68}

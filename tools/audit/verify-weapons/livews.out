@@ -1,0 +1,17 @@
+  match up; A,B positions (on foot, 1.5 m apart)                                       [[148,-279,-1,0.1524],[149.5,-279,-1,0.1524]]
+
+=== T1. flashlight: on -> fire -> off sent back-to-back over the socket
+  B hp before / damage events B received (pistol base 20)                              [100,[40,40]]
+  snapshots B received during those 0.9 s: 18; with A's flashlight bit set             0
+  B fires back at A: damage A takes (40 = A paid for the light)                        [20]
+
+=== T2. fire-rate gate on the live server: client rule "send when fireInterval has elapsed", evaluated once per frame
+  blade held (interval 450 ms) at 60 fps: sent 40 over 17.9 s, swings the server performed 32 (20% dropped); gaps between swings ms: 467,466,467,450,467,467,917,449,467,900,467,917,466,467
+  blade held (interval 450 ms) at 144 fps: sent 40 over 17.6 s, swings the server performed 23 (43% dropped); gaps between swings ms: 903,903,903,451,905,908,451,909,904,903,902,903,452,902
+  blade held (interval 450 ms) at 30 fps: sent 40 over 18.2 s, swings the server performed 40 (0% dropped); gaps between swings ms: 462,467,466,467,467,466,467,467,466,467,467,467,467,467
+  SMG held (interval 85 ms) at 144 fps: sent 20, shots the server fired                14 (30% dropped)
+  SMG held (interval 85 ms) at 60 fps: sent 20, shots the server fired                 17 (15% dropped)
+  pistol clicked as fast as the client allows (280 ms) at 60 fps, 4 bursts of 7: sent 28, shots fired 19 (32% dropped)
+
+=== T3. rocket vs a wall on the live server (blast origin on the surface)
+  skipped                                                                              unit-level only

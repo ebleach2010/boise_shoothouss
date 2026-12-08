@@ -1,0 +1,3 @@
+N4 B goes silent with the socket open; waiting 60 s ...
+N4 after 60 s of silence from B: still in snapshot, connected flag, lobby connected, alive: [true,true,true,true]
+done

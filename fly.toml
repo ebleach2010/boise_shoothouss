@@ -1,0 +1,28 @@
+# Example Fly.io config. NOT deployed anywhere - pick your own app name, then `fly launch --copy-config`.
+app = "downtown-rampage-CHANGE-ME"
+primary_region = "sea"   # Seattle is the closest Fly region to Boise
+
+[build]
+
+[env]
+  PORT = "8080"
+  ALLOW_BOTS = "0"
+  # ALLOWED_ORIGINS = "https://your-frontend.example"   # set this if the client is hosted somewhere else
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0   # matches live in memory: with 0 an idle server sleeps and open lobbies are lost
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "3s"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

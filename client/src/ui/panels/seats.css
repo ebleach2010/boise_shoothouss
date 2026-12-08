@@ -1,0 +1,8 @@
+/* Seats HUD (seats.tsx), in the HUD's `center` region under the crosshair: the seat prompt, a refusal, the seat strip while riding. */
+.st-prompt.dim { opacity: 0.75; color: #ff9aa4; }
+.st-deny { color: #ff6b78; }
+.st-list { display: flex; gap: 4px; align-items: center; font-size: 11px; }
+.st-seat { background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; opacity: 0.55; }
+.st-seat.you { border-color: var(--y); color: var(--y); opacity: 1; }
+.st-seat.free { opacity: 0.9; pointer-events: auto; cursor: pointer; }
+.st-key { opacity: 0.8; }

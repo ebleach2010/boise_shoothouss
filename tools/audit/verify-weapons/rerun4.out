@@ -1,0 +1,2 @@
+test walls found                                                 40
+rocket impacts on the OUTER face of a wall: 400                  only outside bystander hurt (correct): 189 | only the player INSIDE behind the wall hurt: 197 | both: 0 | neither: 14

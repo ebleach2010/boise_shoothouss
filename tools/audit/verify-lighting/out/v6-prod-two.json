@@ -1,0 +1,111 @@
+{
+ "url": "http://localhost:2625",
+ "consoleErrors": [],
+ "bundle": {
+  "scripts": [
+   "index-DQpDg7QF.js"
+  ],
+  "hasDebugHandle": true,
+  "viteDevClient": false
+ },
+ "inventory": {
+  "A": {
+   "quality": "high",
+   "lightsByType": {
+    "PointLight": 4,
+    "HemisphereLight": 1,
+    "DirectionalLight": 1,
+    "SpotLight": 8
+   },
+   "castShadow": 0,
+   "shadowMapEnabled": false,
+   "toneMapping": 0,
+   "environment": false,
+   "antialias": true,
+   "pixelRatio": 1,
+   "spotPool": 8,
+   "stats": "10 FPS · 86 draws · 70k tris · 19 chunks · 40 MB · 172 ms"
+  },
+  "B": {
+   "quality": "medium",
+   "lightsByType": {
+    "PointLight": 4,
+    "HemisphereLight": 1,
+    "DirectionalLight": 1,
+    "SpotLight": 4
+   },
+   "castShadow": 0,
+   "shadowMapEnabled": false,
+   "toneMapping": 0,
+   "environment": false,
+   "antialias": false,
+   "pixelRatio": 1,
+   "spotPool": 4,
+   "stats": "10 FPS · 76 draws · 57k tris · 12 chunks · 51 MB · 460 ms"
+  }
+ },
+ "before": {
+  "A": [],
+  "B": []
+ },
+ "headlights": {
+  "litOnA": [
+   {
+    "pos": [
+     -262.98,
+     0.9,
+     -290.97
+    ],
+    "intensity": 4312,
+    "distance": 70
+   }
+  ],
+  "litOnB": [
+   {
+    "pos": [
+     -262.98,
+     0.9,
+     -290.97
+    ],
+    "intensity": 4312,
+    "distance": 70
+   }
+  ],
+  "aTaxi": [
+   -264.23,
+   -289.16
+  ]
+ },
+ "flashlight": {
+  "litOnA": [
+   {
+    "pos": [
+     -265.22,
+     0.09,
+     -289.92
+    ],
+    "intensity": 431,
+    "distance": 28
+   }
+  ],
+  "litOnB": [
+   {
+    "pos": [
+     -265.22,
+     0.09,
+     -289.92
+    ],
+    "intensity": 431,
+    "distance": 28
+   }
+  ],
+  "aPos": [
+   -265.293,
+   -289.896
+  ]
+ },
+ "stats": {
+  "A": "10 FPS · 51 draws · 62k tris · 7 chunks · 40 MB · 221 ms",
+  "B": "10 FPS · 91 draws · 63k tris · 7 chunks · 51 MB · 206 ms"
+ }
+}

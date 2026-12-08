@@ -1,0 +1,33 @@
+start: A vh=0 h=0.1524 fps=11 ping=300 | B vh=1 fps=11; vehicles in snapshot=2
+
+=== L2. mouse wheel / trackpad throttle limiter (Input.ts:32-36) ===
+initial limit 1
+after ONE mouse-wheel notch down (deltaY=100): 0.8
+after one notch up: 1
+after a trackpad-style swipe down (20 events of deltaY=3, 60 px total): 0.04
+after the same swipe up: 1
+after 6 purely HORIZONTAL wheel events (deltaX=4, deltaY=0): 0.2621440000000001
+W held with that limit: input throttle=0.2621 speed=5.828 m/s
+restored limit: 1
+
+=== L3. engine / headlight toggles: does the HUD ALWAYS converge, and does the other client agree? ===
+trial 0: before eng=true lights=false | L -> lights=true eng=true (hud converged=true in 704 ms) | X -> eng=false lights=true (converged=true in 442 ms) | flags seen by client B=2 (1=engine,2=lights)
+trial 1: before eng=false lights=true | L -> lights=false eng=false (hud converged=true in 310 ms) | X -> eng=true lights=false (converged=true in 431 ms) | flags seen by client B=1 (1=engine,2=lights)
+trial 2: before eng=true lights=false | L -> lights=true eng=true (hud converged=true in 267 ms) | X -> eng=false lights=true (converged=true in 372 ms) | flags seen by client B=2 (1=engine,2=lights)
+trial 3: before eng=false lights=true | L -> lights=false eng=false (hud converged=true in 315 ms) | X -> eng=true lights=false (converged=true in 268 ms) | flags seen by client B=1 (1=engine,2=lights)
+reset -> engine=true lights=false
+
+=== L4. engine audio: is a SIGNAL actually produced on the engine bus, and does it change with speed? ===
+A idle, engine on : {"state":"running","t":28.47,"rms":0.00655,"peakHz":41.7,"peakDb":-57.9,"speed":0,"loops":[{"id":0,"out":0.0811,"oscHz":42,"eng":0.22,"tyre":0},{"id":1,"out":0,"oscHz":42,"eng":0.22,"tyre":0}]}
+A accelerating     : {"state":"running","t":31.47,"rms":0.08299,"peakHz":99.6,"peakDb":-39.3,"speed":24.67,"loops":[{"id":0,"out":0.3787,"oscHz":105.7,"eng":0.629,"tyre":0.5},{"id":1,"out":0,"oscHz":42,"eng":0.22,"tyre":0}]}
+A faster           : {"state":"running","t":33.18,"rms":0.10704,"peakHz":127.9,"peakDb":-36.4,"speed":35,"loops":[{"id":0,"out":0.3914,"oscHz":132.7,"eng":0.72,"tyre":0.648},{"id":1,"out":0,"oscHz":42,"eng":0.22,"tyre":0}]}
+A stopped, eng OFF : {"state":"running","t":38.38,"rms":0,"peakHz":1.3,"peakDb":null,"speed":0,"loops":[{"id":0,"out":0,"oscHz":42,"eng":0.22,"tyre":0},{"id":1,"out":0,"oscHz":42,"eng":0.22,"tyre":0}]}
+
+=== L5. driver client stalls (page frozen, socket still open) while the taxi is moving ===
+before freeze (seen by B): sp=27.808. 1.2 s after freeze: pos=(-126.67,-80.275) sp=35.577; 4.2 s after: pos=(-202.038,27.974) sp=50.43; moved 131.902 m in 3 s; A flags=33 (32=connected bit SET), driver=0
+B teleported onto the frozen car: B hp 100 -> 100, alive=true, deaths=0; A height 0.1524 -> 0.1524, A kills=0; feed=[]
+
+=== L6. audibility at giant scale: listener is the chase camera ===
+listener h=0.15 m, 4.18 m from an idling taxi (engine flag 1, sp 0): camera is 4.22 m away, idle radius 14 m -> engine loop gain 0.3902 (ctx running)
+listener h=2.44 m, 4.18 m from an idling taxi (engine flag 1, sp 0): camera is 5.72 m away, idle radius 14 m -> engine loop gain 0.357 (ctx running)
+listener h=39.01 m, 0.54 m from an idling taxi (engine flag 1, sp 0): camera is 96.55 m away, idle radius 14 m -> engine loop gain 0 (ctx running)

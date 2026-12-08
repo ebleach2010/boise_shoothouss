@@ -1,0 +1,13 @@
+import { createRequire } from 'node:module';
+const WebSocket = createRequire('/home/user/boise_shoothouss/server/package.json')('ws');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const client = () => new Promise((res) => { const ws = new WebSocket('ws://localhost:2621/ws'); const c = { ws, msgs: [], snap: null, send: (m) => ws.send(JSON.stringify(m)), last: (t) => c.msgs.filter((m) => m.t === t).at(-1) }; ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.t === 'snap') c.snap = m; else c.msgs.push(m); }); ws.on('open', () => res(c)); });
+const a = await client(); a.send({ t: 'create', name: 'A' }); await sleep(300); const j = a.last('joined');
+console.log('allowBots in lobby state:', a.last('lobby').state.allowBots);
+a.send({ t: 'bot', add: true }); await sleep(300); console.log('players after bot request:', a.last('lobby').state.players.length);
+a.send({ t: 'start' }); await sleep(300); console.log('solo start:', JSON.stringify(a.last('err')));
+const b = await client(); b.send({ t: 'join', code: j.code, name: 'B' }); await sleep(300); a.send({ t: 'start' }); await sleep(1500);
+console.log('start.winHeight / tallest:', a.last('start').winHeight, a.last('start').tallest);
+const me0 = a.snap.p.find((p) => p.i === j.you); a.send({ t: 'dbg', c: 'grow', a: 5 }); a.send({ t: 'dbg', c: 'tp', a: 0, b: 0 }); await sleep(500); const me1 = a.snap.p.find((p) => p.i === j.you);
+console.log('dbg grow/tp honoured?', me0.h, '->', me1.h, 'moved', Math.hypot(me1.x - me0.x, me1.z - me0.z).toFixed(2));
+process.exit(0);

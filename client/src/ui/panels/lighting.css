@@ -1,0 +1,16 @@
+/* Build 1 light panel (lighting.tsx), in the HUD's `top` region: a row at the top right, above the kill feed. Kept
+   under 40 px high and 150 px wide so it never reaches the minimap or the score at 750 x 342. */
+.lit { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; }
+.lit-meter { display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 7px; padding: 3px 7px; font-size: 10px; letter-spacing: 0.06em; }
+.lit-meter span { min-width: 7.5em; text-align: right; color: #ffe9a8; }
+.lit-meter.dark span { color: #8fa3c0; }
+.lit-bars { display: flex; gap: 1px; align-items: flex-end; height: 10px; }
+.lit-bars i { display: block; width: 3px; height: 100%; background: rgba(255, 255, 255, 0.14); border-radius: 1px; }
+.lit-bars i.on { background: #ffd36a; box-shadow: 0 0 3px rgba(255, 200, 90, 0.7); }
+.lit-ex { background: #d2142c; color: #fff; border-radius: 7px; padding: 3px 8px; font-size: 12px; text-shadow: none; animation: lit-pulse 0.5s ease-in-out infinite alternate, lit-pop 0.18s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.lit-ex b { letter-spacing: 0.08em; }
+.lit-ex small { margin-left: 6px; font-size: 9px; opacity: 0.85; letter-spacing: 0.04em; }
+@keyframes lit-pulse { from { box-shadow: 0 0 0 1px #ff6a7a, 0 0 6px rgba(255, 40, 60, 0.6); } to { box-shadow: 0 0 0 2px #ffffff, 0 0 14px rgba(255, 40, 60, 0.9); } }
+@keyframes lit-pop { from { transform: scale(1.6); } }
+/* small screens (phones held sideways): one line each, smaller letters */
+@media (max-height: 430px) { .lit-meter { font-size: 9px; padding: 2px 5px; } .lit-meter span { min-width: 0; } .lit-ex { font-size: 10px; padding: 2px 6px; } .lit-ex small { display: none; } }

@@ -1,0 +1,25 @@
+=== F. head-on wall impact, per speed ===
+impact speed 5 m/s: speed steps  ; final speed 2.33 ; nose max penetration past wall line 74.60 m ; centre inside building false ; yaw unchanged (no spin/bounce) 
+impact speed 20 m/s: speed steps t0:20.0->18.7 ; final speed 15.74 ; nose max penetration past wall line 87.68 m ; centre inside building false ; yaw unchanged (no spin/bounce) 
+impact speed 53.64 m/s: speed steps t0:53.6->50.3 ; final speed 45.82 ; nose max penetration past wall line 118.59 m ; centre inside building false ; yaw unchanged (no spin/bounce) 
+glancing hit (63 deg off normal) at 20 m/s: speed samples 19.0,20.6,20.6,20.6,20.6 ; yaw change 0.0000 rad (heading is never deflected by contact)
+
+=== G. two driven taxis head-on ===
+spot {"x":202,"z":384}: min centre distance 0.39 m, speeds at closest approach 17.9 / 17.9 m/s (closing 35.8), crossed at t=2.13 s, driver hp 100/100
+
+=== G2. driven taxi into a parked (driverless) player taxi and into a static map car ===
+driven taxi through a driverless taxi: a.z went from 364 to 393.9 (target at 384), a.speed 14.9, parked taxi moved 0.000 m
+taxi into a static map-parked car at 15 m/s: closest centre distance 3.32 m, speed steps 14.9->3.7 3.7->1.0 1.0->0.3 (static cars are solid boxes; they never move or take damage)
+
+=== J. pedestrian vs taxi body: do players collide with taxis? ===
+walker h=0.152 m: closest distance to taxi centre 0.01 m, ended at z offset 2.02 (taxi half-width 0.95) -> walked straight through the taxi body
+walker h=1.219 m: closest distance to taxi centre 0.01 m, ended at z offset 2.11 (taxi half-width 0.95) -> walked straight through the taxi body
+
+=== K. tunnelling check at 120 mph vs a thin obstacle (tree trunk r=0.3) and vs world edge ===
+tree dead ahead at 53.64 m/s: speed steps 53.6->13.4 13.4->3.4; ended beyond the tree: false; lateral offset from tree line 0.00 m
+
+=== L. reverse, engine-off coasting, brake vs S key ===
+full reverse 5 s: speed -9.00 m/s (cap -9)
+engine off, throttle 1, from 20 m/s after 1 s: 16.88 m/s (coasts; steering still works: true)
+0.5 s of Space-brake+full steer: speed 20.00, yaw -1.040 ; 0.5 s of S-key(throttle -1)+full steer: speed 20.00, yaw -1.040 -> identical: true
+steer at standstill changes yaw: false

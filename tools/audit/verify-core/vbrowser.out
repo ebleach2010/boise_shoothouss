@@ -1,0 +1,14 @@
+B1 lobby rows on each of 4 clients: [4,4,4,4]
+B1 all four in the match after ms: 12781
+B1 each client: you, in taxi, height, players seen, fps: [[0,true,0.1524,4,10],[1,true,0.1524,4,10],[2,true,0.1524,4,10],[3,true,0.1524,4,10]]
+B1 worst disagreement between clients about any player position (m): 0
+B2 A drove (own client) m; as seen by B, C, D m: [6.2,3.9,4.7,4.7]
+B3 A height as seen by A, B, C, D: [0.3048,0.3048,0.3048,0.3048]
+B3 B deaths as seen by A, B, C, D: [1,1,1,1]
+B3 kill feed on A, B, C, D: [["Ann eliminated Bo | Ann HAS GROWN TO 30.5 CM"],["Ann eliminated Bo | Ann HAS GROWN TO 30.5 CM"],["Ann eliminated Bo | Ann HAS GROWN TO 30.5 CM"],["Ann eliminated Bo | Ann HAS GROWN TO 30.5 CM"]]
+B4 A is 312 m, rampage OFF, no keys pressed. A position sampled every 250 ms by client C: [[258,-96],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114],[211,-114]]
+B4 distance A travelled in 3 s without input (m): 50
+B5 victory object on A, B, C, D: [["Ann",624.2304,true],["Ann",624.2304,false],["Ann",624.2304,false],["Ann",624.2304,false]]
+B6 host reloaded after the win: screen, running, victory, lobby phase, PLAY AGAIN visible, RETURN TO LOBBY visible: ["game",true,null,"ended",0,0]
+B6 guest D still shows: ["Ann",1]
+page/console errors: []

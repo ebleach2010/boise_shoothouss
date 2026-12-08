@@ -1,0 +1,8 @@
+1. input rate vs distance in 1.5 s: 1 input/tick -> 10.38 m (13.19 m/s); 4 inputs/tick (flood) -> 11.28 m (13.73 m/s)
+   15 inputs/s (client below 10 fps) -> 2.84 m (7.01 m/s): the car is stepped once per received input, so a slow client drives in slow motion
+2. 120 mph head-on into building 1: speed fell to 0.11 m/s; driver hp 100/100; events emitted: []; vehicle object keys: id,x,z,yaw,speed,engine,lights,driver
+3. exit at 53.64 m/s: allowed=true, player placed 1.29 m from the car, hp 100, events ["snd:door"]; driverless car still rolling at 52.0 m/s
+4. pistol (20 dmg) into an occupied taxi: shot.hit=0, damage to driver=10 (armor 0.5); taxi has no hp field
+   into an EMPTY taxi: shot.hit=-1, dmg events=0; bullet stopped by the body at 7.64 m (taxi centre 10 m away)
+5. after death+respawn: alive=true, vehicle=-1 (-1 = on foot), taxis in match=2 for 2 players, own old taxi driver=-1, distance to it 407 m
+6. 40 m giant walks over an occupied taxi: giant travelled 65 m straight through; taxi moved 0.000 m; driver hp 100; dmg events 0 (stomp skips players inside vehicles)

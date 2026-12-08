@@ -1,0 +1,47 @@
+world radius 1609.3 buildings 4723 tallest 98
+
+=== F2. the 4th kill indoors (1.22 m -> 2.44 m crosses interior.maxPlayerHeight 2.3): where does the player go? One trial per interior spot of every enterable building within 600 m.
+trials=526: thrown out of the room through a wall in 473 (moved at all: 526); mean displacement 4.96 m, max 23.15 m; ends with centre inside a solid building: 97; still overlapping something after 1 s: 4; cannot walk >25% of 1 s nominal in any of 8 headings afterwards: 0
+     b#1174 garage "Capitol City Development Corporation" spot (-521.83,13.72) -> (-502.81,26.92) net 23.15 m path 23.15 m endInsideSolid=no bestWalk1s=5.75 m
+     b#1203 office "" spot (-517.75,-87.76) -> (-515.43,-86.13) net 2.83 m path 2.83 m endInsideSolid=#1203 bestWalk1s=5.67 m
+     b#1230 restaurant "" spot (-502.78,-80.91) -> (-497.05,-89.14) net 10.03 m path 10.03 m endInsideSolid=no bestWalk1s=5.75 m
+     b#1230 restaurant "" spot (-514.96,-83.98) -> (-516.29,-84.92) net 1.63 m path 1.63 m endInsideSolid=#1203 bestWalk1s=5.67 m
+     b#1253 office "" spot (-484.03,-114.63) -> (-479.16,-111.2) net 5.96 m path 5.96 m endInsideSolid=#1253 bestWalk1s=5.67 m
+
+=== F3. cover snap: one tick with the cover button, zero stick. Displacement in that single tick, and whether the straight line to the new spot passes through a solid wall / ends overlapping something.
+kills=0 h=0.15 reach=0.54 m (normal step 0.034 m): tried=1500 took cover=1500; snap distance mean 0.27 m max 0.48 m = 14 ticks of running; path through a solid wall: 8; ends overlapping a solid by >0.2r: 1139; ends with centre inside a solid building: 0
+     THROUGH interior/exterior wall of enterable b#1345: from (-404.75,90.1) [inside enterable b#1345] to (-404.98,90.45) = 0.42 m in one tick; cover on b#1381 edge 3
+     THROUGH interior/exterior wall of enterable b#1586: from (-326.29,32.86) [inside enterable b#1586] to (-326.1,32.59) = 0.33 m in one tick; cover on b#1613 edge 1
+     THROUGH interior/exterior wall of enterable b#2914: from (282,41.19) [inside enterable b#2914] to (281.62,40.92) = 0.46 m in one tick; cover on b#2845 edge 3
+     THROUGH interior/exterior wall of enterable b#1586: from (-310.13,44.11) [inside enterable b#1586] to (-309.9,43.78) = 0.4 m in one tick; cover on b#1613 edge 5
+kills=2 h=0.61 reach=1.15 m (normal step 0.081 m): tried=1500 took cover=1500; snap distance mean 0.43 m max 0.94 m = 12 ticks of running; path through a solid wall: 0; ends overlapping a solid by >0.2r: 5; ends with centre inside a solid building: 0
+kills=3 h=1.22 reach=2.29 m (normal step 0.125 m): tried=1500 took cover=1499; snap distance mean 0.88 m max 1.89 m = 15 ticks of running; path through a solid wall: 0; ends overlapping a solid by >0.2r: 0; ends with centre inside a solid building: 0
+kills=4 h=2.44 reach=4.58 m (normal step 0.192 m): tried=1500 took cover=1491; snap distance mean 1.68 m max 3.81 m = 20 ticks of running; path through a solid wall: 0; ends overlapping a solid by >0.2r: 0; ends with centre inside a solid building: 0
+kills=5 h=4.88 reach=9.17 m (normal step 0.295 m): tried=1500 took cover=1459; snap distance mean 3.25 m max 7.64 m = 26 ticks of running; path through a solid wall: 1; ends overlapping a solid by >0.2r: 1; ends with centre inside a solid building: 1
+     THROUGH outline of solid b#2293 (h=3.1): from (38.26,76.62) to (34.04,73.68) = 5.15 m in one tick; cover on b#2292 edge 0
+     ENDS INSIDE solid b#2293: from (38.26,76.62) to (34.04,73.68) cover on b#2292
+kills=6 h=9.75 reach=18.34 m (normal step 0.453 m): tried=1500 took cover=1389; snap distance mean 6.08 m max 15.28 m = 34 ticks of running; path through a solid wall: 2; ends overlapping a solid by >0.2r: 6; ends with centre inside a solid building: 2
+     THROUGH outline of solid b#2339 (h=5.5): from (70.94,115.55) to (64.75,126.47) = 12.55 m in one tick; cover on b#2308 edge 2
+     ENDS INSIDE solid b#2339: from (70.94,115.55) to (64.75,126.47) cover on b#2308
+     THROUGH outline of solid b#1559 (h=4.7): from (-316.22,-276.41) to (-325.05,-272.43) = 9.69 m in one tick; cover on b#1481 edge 0
+     ENDS INSIDE solid b#1559: from (-316.22,-276.41) to (-325.05,-272.43) cover on b#1481
+kills=7 h=19.51 reach=36.67 m (normal step 0.696 m): tried=1500 took cover=1245; snap distance mean 10.46 m max 30.65 m = 44 ticks of running; path through a solid wall: 13; ends overlapping a solid by >0.2r: 22; ends with centre inside a solid building: 12
+     THROUGH outline of solid b#2096 (h=14.2): from (-25.83,-79.59) to (-42.76,-55.19) = 29.71 m in one tick; cover on b#2082 edge 0
+     ENDS INSIDE solid b#2096: from (-25.83,-79.59) to (-42.76,-55.19) cover on b#2082
+     THROUGH outline of solid b#1351 (h=2.4): from (-431.44,113.39) to (-415.88,89.51) = 28.5 m in one tick; cover on b#1345 edge 6
+     THROUGH outline of solid b#2736 (h=8.8): from (197.16,106.81) to (213.8,118.63) = 20.41 m in one tick; cover on b#2768 edge 5
+     ENDS INSIDE solid b#2736: from (197.16,106.81) to (213.8,118.63) cover on b#2768
+     ENDS INSIDE solid b#2096: from (-36.3,-84.56) to (-52.16,-61.71) cover on b#2082
+kills=8 h=39.01 reach=73.35 m (normal step 1.07 m): tried=1436 took cover=1043; snap distance mean 24.04 m max 60.98 m = 57 ticks of running; path through a solid wall: 81; ends overlapping a solid by >0.2r: 37; ends with centre inside a solid building: 39
+     THROUGH outline of solid b#2016 (h=14.5): from (-140.33,36.97) to (-96.81,67.64) = 53.25 m in one tick; cover on b#2081 edge 0
+     THROUGH outline of solid b#2016 (h=14.5): from (-125.15,42.04) to (-94.13,63.86) = 37.92 m in one tick; cover on b#2081 edge 0
+     THROUGH outline of solid b#2053 (h=8.8): from (-55.08,-350.63) to (-80.45,-315.14) = 43.62 m in one tick; cover on b#2042 edge 3
+     ENDS INSIDE solid b#2053: from (-55.08,-350.63) to (-80.45,-315.14) cover on b#2042
+     ENDS INSIDE solid b#2040: from (-139.76,-64.95) to (-95.85,-34.35) cover on b#2082
+     ENDS INSIDE solid b#2096: from (-35.41,-83.71) to (-48.04,-65.5) cover on b#2082
+
+=== F4. rampage ON, giant shorter than some towers (39 m and 78 m): walk at the tallest buildings. Per-tick step vs nominal.
+kills=8 h=39 vs b#2082 "Eighth & Main" h=98: ticks=1800 worst step 4.4 m = 4.2x nominal; ticks with step >3x nominal: 1; ticks with centre inside the tower: 0; destroyed 21
+kills=8 h=39 vs b#2133 "US Bank Plaza" h=81: ticks=1800 worst step 31.8 m = 29.8x nominal; ticks with step >3x nominal: 2; ticks with centre inside the tower: 0; destroyed 21
+kills=9 h=78 vs b#2082 "Eighth & Main" h=98: ticks=1800 worst step 8.9 m = 5.4x nominal; ticks with step >3x nominal: 2; ticks with centre inside the tower: 0; destroyed 29
+kills=9 h=78 vs b#2133 "US Bank Plaza" h=81: ticks=1800 worst step 12.3 m = 7.5x nominal; ticks with step >3x nominal: 2; ticks with centre inside the tower: 0; destroyed 30

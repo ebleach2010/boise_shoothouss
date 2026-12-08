@@ -1,0 +1,5 @@
+unit-test start point radius from origin 1646.6 m vs world.radius 1609.3 m ; building 0 centroid radius 1627.5 m
+no clear radial lane
+building 8 wall, 80 deg off normal (grazing) at 20 m/s: speed 20.0,20.0,20.0,20.0,16.3,13.1,10.7,9.0,7.8; centre distance from wall 3.08,2.51,1.93,1.35,1.20,1.20,1.20,1.20,1.20; min 1.20; yaw change 0.0000
+building 8 wall, 70 deg off normal (grazing) at 20 m/s: speed 20.0,20.0,16.3,13.1,10.7,9.0,7.8,7.0,6.3; centre distance from wall 2.97,1.83,1.45,1.45,1.45,1.45,1.45,1.45,1.45; min 1.45; yaw change 0.0000
+building 8 wall, 60 deg off normal (grazing) at 20 m/s: speed 20.0,1.3,0.1,0.1,0.1,0.1,0.1,0.1,0.1; centre distance from wall 2.87,1.67,1.67,1.67,1.68,1.67,1.68,1.68,1.67; min 1.67; yaw change 0.0000

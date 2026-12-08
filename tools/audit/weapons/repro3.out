@@ -1,0 +1,27 @@
+
+=== A. rocket fired into the exterior wall of an ENTERABLE building, victim hiding inside
+  building                                                       964 "" cat=office h=12.3
+  shooter 0.15 m (kills 0) pistol, body-to-wall 0.143 (r=0.043)  shot hit=-1, ends 0.000 m from wall plane; victim 100->100
+  shooter 0.30 m (kills 0) rocket, body-to-wall 0.143 (r=0.043)  spawn 0.091 m (outside); boom 0.00 m; victim inside 100->0 alive=false; shooter 100->200
+  shooter 1.22 m (kills 3) pistol, body-to-wall 0.441 (r=0.341)  shot hit=-1, ends 0.000 m from wall plane; victim 100->100
+  shooter 1.22 m (kills 3) rocket, body-to-wall 0.441 (r=0.341)  spawn 0.071 m (outside); boom 0.00 m; victim inside 100->100 alive=true; shooter 800->0
+  shooter 2.44 m (kills 4) pistol, body-to-wall 0.683 (r=0.683)  shot hit=-1, ends 0.000 m from wall plane; victim 100->100
+  shooter 2.44 m (kills 4) rocket, body-to-wall 0.683 (r=0.683)  spawn 0.059 m (outside); boom 0.00 m; victim inside 100->100 alive=true; shooter 1600->0
+  shooter 4.88 m (kills 5) pistol, body-to-wall 1.366 (r=1.366)  shot hit=-1, ends 0.000 m from wall plane; victim 100->100
+  shooter 4.88 m (kills 5) rocket, body-to-wall 1.366 (r=1.366)  spawn 0.340 m (outside); boom 0.00 m; victim inside 100->100 alive=true; shooter 3200->0
+
+=== B. grenade lands after its thrower died
+  kill events                                                    [{"k":"kill","v":0,"by":2,"w":0,"h":0.3048,"streak":1},{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]
+  B alive / A.lifetimeKills                                      false / 0
+
+=== C. kill event weapon id for a rocket kill
+  kill event (WEAPON_ORDER index 5 = grenade, 6 = rocket)        {"k":"kill","v":1,"by":0,"w":5,"h":0.3048,"streak":1}
+
+=== D. Room: client-reported RTT drives the rewind; fire message fields
+  member.rtt after {t:ping, r:1000}                              1000
+  rewind passed to Match.fire (no ping yet / r=1000 / r=1e9)     [0.11,0.61,0.61]
+  forged fire {o,w:6,dmg:9999,hit,rewind:5,mult:100} -> events   [{"k":"shot","i":0,"w":0,"o":[-300,0.09,-223],"e":[-298.04,0.05,-223.01],"hit":1},{"k":"dmg","i":1,"by":0,"a":20,"hp":80}]
+  victim hp after forged fire (pistol = 20)                      80
+  after malformed fire / act / dbg (debugHooks off)              mag=7 weapon=pistol owned=pistol,blade h=0.1524 hp=100
+  50 fire messages inside one tick -> rounds spent               1
+  fire while driving -> rounds spent (vehicle=0)                 0

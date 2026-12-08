@@ -1,0 +1,35 @@
+1. START {"inVehicle":true,"myVeh":0,"h":0.1524,"engine":true,"lights":false,"serverVehCount":3,"serverPlayersInVeh":[0,1,2],"vsnapKeys":"i,x,z,yw,sp,f,dr"}
+   driving HUD DOM: {"speed":"0.0 MPH","tags":["ENGINE ON [X]","HEADLIGHTS OFF [L]"],"prompt":["[E] EXIT"]}
+2. PREDICTION while holding W (client predicted vs. latest own-vehicle snapshot vs. independent observer)
+   t=0.25s pred sp=0.95 | own-snap sp=0.00 | observer sp=0.95 | pred-observer pos gap=0.00 m | pending inputs=6 | err blend=0.00
+   t=0.50s pred sp=1.88 | own-snap sp=0.95 | observer sp=1.88 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=0.75s pred sp=2.81 | own-snap sp=1.88 | observer sp=2.81 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=1.00s pred sp=4.63 | own-snap sp=3.73 | observer sp=4.63 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=1.25s pred sp=6.42 | own-snap sp=5.53 | observer sp=6.42 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=1.50s pred sp=7.30 | own-snap sp=6.42 | observer sp=7.30 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=1.75s pred sp=9.03 | own-snap sp=8.17 | observer sp=9.03 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=2.00s pred sp=10.72 | own-snap sp=9.88 | observer sp=10.72 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=2.25s pred sp=12.38 | own-snap sp=11.55 | observer sp=12.38 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=2.50s pred sp=14.00 | own-snap sp=13.19 | observer sp=14.00 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=2.75s pred sp=15.59 | own-snap sp=14.80 | observer sp=15.59 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   t=3.00s pred sp=17.14 | own-snap sp=16.37 | observer sp=17.14 | pred-observer pos gap=0.00 m | pending inputs=3 | err blend=0.00
+   after braking to rest: predicted (389.854, -213.409) vs server (389.854, -213.409) -> gap 0.0000 m; remote client B renders A's taxi at (389.854, -213.409) -> gap to server 0.0000 m; pending=3
+3. CRAWL Shift+W: input.throttle=0.1200 predicted speed=1.804 m/s (4.03 mph HUD) observer speed=1.804
+   after 20 wheel-down notches with W held: throttleLimit=0.0400 input.throttle=0.0400 predicted speed=3.0311 m/s observer speed=3.031
+   + Shift (slowest keyboard crawl): input.throttle=0.00480 predicted speed=0.51170 m/s observer speed=0.512
+   wheel up restores throttleLimit=1.000
+4. TOGGLES (vehicle flag bits: 1=engine 2=lights) start=1 -> L -> 3 -> X -> 2 -> F(while driving) -> 0; player flashlight bit after F while driving=0
+   client A HUD: engine=false lights=false; client B sees A's vehicle flags=0
+   engine OFF + W 1.5 s: observer speed=0
+5. ENGINE AUDIO graph (Web Audio nodes of own taxi loop)
+   audio engine OFF, stationary: {"ctx":"running","loops":3,"own":{"oscHz":42,"osc2Hz":21,"engGain":0.22,"tyreGain":0,"outGain":0,"lpHz":418}}
+   audio engine ON, idle: {"ctx":"running","loops":3,"own":{"oscHz":42,"osc2Hz":21,"engGain":0.22,"tyreGain":0,"outGain":0.081,"lpHz":418}}
+   audio crawl 1.80 m/s: {"ctx":"running","loops":3,"own":{"oscHz":46.7,"osc2Hz":23.3,"engGain":0.25,"tyreGain":0.09,"outGain":0.074,"lpHz":484}}
+   audio full throttle 11.5 m/s: {"ctx":"running","loops":3,"own":{"oscHz":78.2,"osc2Hz":39.1,"engGain":0.452,"tyreGain":0.349,"outGain":0.356,"lpHz":1336}}
+   remote client B audio: {"ctx":"running","loops":3}
+6. EXIT: server vh=-1 after 0 ms, vehicle driver=-1, player 1.29 m from taxi centre
+   HUD after exit: inVehicle=false canEnter=true
+   RE-ENTER: server vh=0 after 0 ms
+   grow to 2.4384 m while driving: server vh=-1 (ejected) after 50 ms
+   giant tries E next to the taxi: HUD tooBig=true canEnter=false; server vh after pressing E=-1
+   prompts: ["TOO BIG TO FIT IN THE TAXI"]

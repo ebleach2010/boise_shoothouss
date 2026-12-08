@@ -1,0 +1,28 @@
+
+=== A. flashlight toggle on -> fire -> toggle off inside one server tick (targets given huge hp so nobody dies)
+  4 sniper shots (base 100), light ON only for the instant of each shot: damage dealt [200,200,200,200]
+  server snapshots (of 180) in which A carries F.flash                         0
+  B shoots A right after (pistol base 20; 40 would mean A paid the price)      [20]
+  control: A leaves the light on, B shoots A                                   [40]
+
+=== C. rocket blast origin sits exactly on the surface it hit: bystander on the SAME side, 1 m from the impact (expected: always hurt)
+  SOLID building wall (40 walls): impacts 400                                  bystander hurt 197, untouched 203; shooter 4.5 m away (inside the 8 m radius) hurt 197
+  PARKED CAR side (40 cars): impacts 400                                       bystander hurt 175, untouched 225
+
+=== E. lag compensation: client drew the target at (arrival - RTT - 110 ms); server rewinds RTT/2 + 110 ms, nearest older 33 ms sample (room.ts:100, match.ts:243-248)
+  target 0.15 m tall running 1.03 m/s across at ~7 m (hit radius 0.043 m); hit rate by RTT 0ms 63% (if rewind were rtt+110, cap 300: 54%) ; 50ms 96% (if rewind were rtt+110, cap 300: 98%) ; 100ms 98% (if rewind were rtt+110, cap 300: 56%) ; 150ms 56% (if rewind were rtt+110, cap 300: 98%) ; 200ms 11% (if rewind were rtt+110, cap 300: 51%) ; 250ms 0% (if rewind were rtt+110, cap 300: 93%)
+  target 1.22 m tall running 3.74 m/s across at ~7 m (hit radius 0.341 m); hit rate by RTT 0ms 100% (if rewind were rtt+110, cap 300: 100%) ; 50ms 100% (if rewind were rtt+110, cap 300: 100%) ; 100ms 100% (if rewind were rtt+110, cap 300: 100%) ; 150ms 100% (if rewind were rtt+110, cap 300: 100%) ; 200ms 100% (if rewind were rtt+110, cap 300: 100%) ; 250ms 100% (if rewind were rtt+110, cap 300: 100%)
+
+=== G. dying is a free pistol refill
+  pistol dry -> own grenade at feet -> respawn                                 died=true; after respawn alive=true pistol={"mag":8,"reserve":16}
+
+=== J. kill attribution when the thrower has left the match before the blast
+  kill event                                                                   [{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]
+
+=== K. rocket vs a tiny target hugging a giant shooter (spawn offset 1.2 x shooter radius, match.ts:216)
+  19.5 m shooter, six-inch target 2.83 m from the shooter's centre (0.10 m off its skin) rocket spawns 1.40 m out, y=0.15; boom at 2.8 m (blast r 45.9); target hp 100
+  78.0 m shooter, six-inch target 11.02 m from the shooter's centre (0.10 m off its skin) rocket spawns 5.45 m out, y=0.15; boom at 11.0 m (blast r 183.6); target hp 100
+
+=== L. grenade vs ceiling / thrown from inside a hollow building, and blast through an open door
+  grenade thrown straight up indoors (ceiling 3.2 m): highest y reached        3.20
+  blast indoors 1.5 m behind an open door, bystander 2.5 m outside the door: bystander damage events 1 (boom 4.0 m from bystander)

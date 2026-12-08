@@ -1,0 +1,24 @@
+open spot { x: -300, z: -223 } world radius 1609.3
+S1b k=7 h=19.5 r=5.5 start=0,0 NO rampage: {"perTickCap":0.7,"maxPerTickJump":11.9,"ticksOverCap":"2/150","net":74,"path":90,"allowedPath":104}
+S1b k=7 h=19.5 r=5.5 start=-300,-223 NO rampage: {"perTickCap":0.7,"maxPerTickJump":0.7,"ticksOverCap":"0/150","net":58,"path":66,"allowedPath":104}
+S1b k=7 h=19.5 r=5.5 start=-200,150 NO rampage: {"perTickCap":0.7,"maxPerTickJump":14.7,"ticksOverCap":"1/150","net":97,"path":110,"allowedPath":104}
+S1b k=8 h=39.0 r=10.9 start=0,0 NO rampage: {"perTickCap":1.07,"maxPerTickJump":23,"ticksOverCap":"5/150","net":113,"path":151,"allowedPath":160}
+S1b k=8 h=39.0 r=10.9 start=-300,-223 NO rampage: {"perTickCap":1.07,"maxPerTickJump":1.1,"ticksOverCap":"0/150","net":95,"path":118,"allowedPath":160}
+S1b k=8 h=39.0 r=10.9 start=-200,150 NO rampage: {"perTickCap":1.07,"maxPerTickJump":20.2,"ticksOverCap":"1/150","net":104,"path":125,"allowedPath":160}
+S1b k=9 h=78.0 r=21.8 start=0,0 NO rampage: {"perTickCap":1.64,"maxPerTickJump":89.5,"ticksOverCap":"1/150","net":90,"path":90,"allowedPath":247}
+S1b k=9 h=78.0 r=21.8 start=-300,-223 NO rampage: {"perTickCap":1.64,"maxPerTickJump":5,"ticksOverCap":"1/150","net":5,"path":5,"allowedPath":247}
+S1b k=9 h=78.0 r=21.8 start=-200,150 NO rampage: {"perTickCap":1.64,"maxPerTickJump":31.1,"ticksOverCap":"34/150","net":41,"path":351,"allowedPath":247}
+S1b k=10 h=156.1 r=43.7 start=0,0 NO rampage: {"perTickCap":2.53,"maxPerTickJump":63.7,"ticksOverCap":"2/150","net":67,"path":86,"allowedPath":379}
+S1b k=10 h=156.1 r=43.7 start=-300,-223 NO rampage: {"perTickCap":2.53,"maxPerTickJump":28.6,"ticksOverCap":"1/150","net":29,"path":29,"allowedPath":379}
+S1b k=10 h=156.1 r=43.7 start=-200,150 NO rampage: {"perTickCap":2.53,"maxPerTickJump":50,"ticksOverCap":"15/150","net":96,"path":118,"allowedPath":379}
+S1b k=11 h=312.1 r=87.4 start=0,0 NO rampage: {"perTickCap":3.88,"maxPerTickJump":446.3,"ticksOverCap":"8/150","net":1189,"path":1279,"allowedPath":583}
+S1b k=11 h=312.1 r=87.4 start=-300,-223 NO rampage: {"perTickCap":3.88,"maxPerTickJump":437.3,"ticksOverCap":"2/150","net":522,"path":526,"allowedPath":583}
+S1b k=11 h=312.1 r=87.4 start=-200,150 NO rampage: {"perTickCap":3.88,"maxPerTickJump":359.4,"ticksOverCap":"3/150","net":481,"path":633,"allowedPath":583}
+S1c k=9 standing still 3 s, no input, NO rampage: {"path":91.2,"maxPerTickJump":89.5,"end":[55,70]}
+S1c k=10 standing still 3 s, no input, NO rampage: {"path":478,"maxPerTickJump":234.9,"end":[435,153]}
+S1c k=11 standing still 3 s, no input, NO rampage: {"path":1025.2,"maxPerTickJump":445.8,"end":[917,239]}
+S2 rocket kill: events (rocket index 6, grenade index 5): [{"k":"shot","i":0,"w":6,"o":[-300,0.755904,-223],"e":[-299.18076384524863,0.7459313569678722,-223.00301525868653],"hit":-1},{"k":"boom","x":-290.34,"y":0.64,"z":-223.04,"r":8,"by":0},{"k":"kill","v":1,"by":0,"w":5,"h":2.4384,"streak":4}]
+S9 12th kill by stomp (rampage on): ticks, over, winner, a.h, win event: [1,true,0,624.2304,{"k":"win","i":0,"h":624.2304,"kills":1,"dur":0.13333333333333333,"mult":4096}]
+S9 clock frozen after win: true
+S9 snapshot after win still served, phase flags: [[0,624.2304,12,1],[1,0.1524,0,0]]
+S9b 312 m giant, rampage OFF, six-inch player 30 m away for 3 s: over, b.alive, b.deaths, dmg events on b: [false,true,0,0]

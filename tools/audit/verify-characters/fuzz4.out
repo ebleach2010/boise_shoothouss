@@ -1,0 +1,18 @@
+=== Q1. smallest stomp: attacker with 2 kills (0.61 m) walks through a fresh six-inch player (100 hp)
+A stomped at h=0.61 (4x the victim); A is now h=1.2192 -> events [{"k":"dmg","i":1,"by":0,"a":240,"hp":0},{"k":"kill","v":1,"by":0,"w":-4,"h":1.2192,"streak":3}]; B alive=false; A kills=3
+control: A with 1 kill (0.30 m) -> dmg/kill events 0; B alive=true; closest centre distance reached < 0.05 m: walked through (no body collision)
+
+=== Q2. hitbox radius at the extremes: sniper (spread zeroed by pinning the RNG), near-level shot from 3 m outside the target, whose line passes the target axis at a perpendicular distance of 0.95 r and 1.05 r
+shooter kills=0 (h 0.15) vs target kills=0 (h 0.15, r 0.043): 0.95 r -> HIT; 1.05 r -> miss
+shooter kills=0 (h 0.15) vs target kills=11 (h 312.12, r 87.392): 0.95 r -> HIT; 1.05 r -> miss
+shooter kills=11 (h 312.12) vs target kills=0 (h 0.15, r 0.043): 0.95 r -> HIT; 1.05 r -> miss
+shooter kills=3 (h 1.22) vs target kills=3 (h 1.22, r 0.341): 0.95 r -> HIT; 1.05 r -> miss
+
+=== Q3. taxi strike vs input bursts: taxi at full speed passes over a standing six-inch player 100 times with slightly different phase; inputs arrive 1, 2 or 3 per server tick
+1 input(s) per tick (taxi advances 1.79 m per server tick; hit window = car length 4.6 m + 2 radii): victim registered a hit in 100/100 passes
+2 input(s) per tick (taxi advances 3.58 m per server tick; hit window = car length 4.6 m + 2 radii): victim registered a hit in 100/100 passes
+3 input(s) per tick (taxi advances 5.36 m per server tick; hit window = car length 4.6 m + 2 radii): victim registered a hit in 87/100 passes
+driverless taxi rolling at 20 m/s through a standing player: dmg events 0, taxi now 17.8 m past the victim, victim moved 0 m
+
+=== Q4. server-side speed limit: client sends 3 full-speed inputs per tick for 3 s
+moved 3.162 m in 3 s; legit distance 3.094 m

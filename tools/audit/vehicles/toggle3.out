@@ -1,0 +1,45 @@
+--- iteration 0 (times in ms relative to the KeyL keydown handler in page A) ---
+   -723  keyup KeyW
+   -154  node: keyboard.press(KeyL) issued
+      0  keydown KeyL
+      1  client net.send act lights
+      3  OBSERVER(node ws) sees vehicle 0 flags=3
+    190  keyup KeyL
+    193  node: press(KeyL) resolved; press(KeyX) issued
+    381  keydown KeyX
+    382  client net.send act engine
+    409  OBSERVER(node ws) sees vehicle 0 flags=2
+    574  keyup KeyX
+    575  node: press(KeyX) resolved; 400 ms sleep starts
+    960  client processes snapshot with own vehicle flags=3
+    962  client processes snapshot with own vehicle flags=2
+    964  render() blocked 511 ms (programs now 15)
+    975  node: sleep over, evaluate(read HUD) issued
+   1475  HUD lights/engine=true/false
+   1563  E2E CHECK reads HUD in page: lights=true engine=false  => check PASS   (hud.ping=476 ms, hud.fps=10)
+   1566  node: evaluate resolved
+game.frame() start (duration) : -979(2) -722(10) -464(9) -214(2) 1(4) 190(1) 382(3) 575(2) 775(5) 963(512) 1564(4) 1775(4) 1954(10) 2137(3) 2399(4)
+snapshot processing: client receive time rel KeyL [extra delay vs best-case ms]: -979[167] -979[134] -979[67] -470[543] -470[476] -467[446] -467[379] -466[347] -218[528] -218[495] -218[428] -218[395] -217[329] -217[296] -217[229] -217[196] -217[129] -217[96] 771[1017] 771[984] 771[917] 771[884] 771[817] 957[970] 958[904] 958[871] 958[804] 960[773] 960[706] 960[673] 960[606] 960[573] 960[506] 961[474] 961[407] 962[375] 962[308] 962[275] 962[208] 962[175] 962[108] 962[75] 962[8] 1563[576] 1563[509] 1563[476] 1771[617] 1772[585] 1772[518] 1773[486] 1773[419] 1774[387] 1774[320] 1774[287] 1774[220] 1775[188] 1775[121] 1775[88] 1953[199] 1954[167] 1954[100] 1954[67] 1954[0] 2135[148] 2136[82] 2136[49] 2398[244] 2398[211] 2398[144] 2398[111]
+--- iteration 1 (times in ms relative to the KeyL keydown handler in page A) ---
+   -610  keyup KeyW
+   -142  node: keyboard.press(KeyL) issued
+      0  keydown KeyL
+      0  client net.send act lights
+      3  node: press(KeyL) resolved; press(KeyX) issued
+      3  keyup KeyL
+      8  OBSERVER(node ws) sees vehicle 0 flags=3
+    170  keydown KeyX
+    170  client net.send act engine
+    176  keyup KeyX
+    177  node: press(KeyX) resolved; 400 ms sleep starts
+    220  OBSERVER(node ws) sees vehicle 0 flags=2
+    543  client processes snapshot with own vehicle flags=3
+    558  client processes snapshot with own vehicle flags=2
+    560  render() blocked 455 ms (programs now 15)
+    577  node: sleep over, evaluate(read HUD) issued
+   1016  HUD lights/engine=true/false
+   1161  E2E CHECK reads HUD in page: lights=true engine=false  => check PASS   (hud.ping=557 ms, hud.fps=10)
+   1162  node: evaluate resolved
+   1166  render() blocked 51 ms (programs now 16)
+game.frame() start (duration) : -1187(2) -1007(3) -807(3) -604(2) -376(4) -200(3) 4(3) 181(6) 356(2) 559(457) 1163(54) 1417(3) 1636(3) 1822(6) 2098(6) 2380(5)
+snapshot processing: client receive time rel KeyL [extra delay vs best-case ms]: -1191[210] -1191[177] -1191[110] -1191[77] -1007[194] -1007[161] -1007[94] -1007[61] -814[187] -813[155] -810[91] -810[58] -389[412] -382[386] -378[323] -378[290] -202[399] -201[367] -201[300] -201[267] -201[200] -201[167] -201[100] -201[67] -201[0] 350[518] 353[454] 354[422] 542[543] 542[510] 542[443] 542[410] 543[344] 543[311] 556[257] 557[225] 558[159] 558[126] 558[59] 558[26] 1158[559] 1159[527] 1160[461] 1160[428] 1413[614] 1414[582] 1414[515] 1415[483] 1415[416] 1415[383] 1415[316] 1416[284] 1416[217] 1416[184] 1416[117] 1416[84] 1630[231] 1633[201] 1635[136] 1635[103] 1635[36] 1821[189] 1821[122] 1821[89] 1821[22] 2098[266] 2098[199] 2098[166] 2098[99] 2379[347] 2380[281] 2380[248] 2380[181] 2380[148]

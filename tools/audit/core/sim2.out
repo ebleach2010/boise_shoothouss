@@ -1,0 +1,16 @@
+H1 posthumous rocket: owner alive, victim alive, owner kills/lifetime, c kills/h, boom, kill events: [false,false,0,0,[1,0.3048],1,[{"k":"kill","v":1,"by":-1,"w":5,"h":0,"streak":0}]]
+H2 control rocket: victim alive, owner kills, kill events: [false,1,[{"k":"kill","v":1,"by":0,"w":5,"h":0.3048,"streak":1}]]
+H3 pistol at occupied taxi body: dmg events: [{"k":"dmg","i":1,"by":0,"a":10,"hp":90}]
+H4 driver killed in taxi: b.alive, a.kills/h, taxi driver slot, kill ev: [false,1,0.3048,-1,{"k":"kill","v":1,"by":0,"w":0,"h":0.3048,"streak":1}]
+H5 flat shot at taxi from six-inch muzzle height: dmg events, shot hit: [0,{"k":"shot","i":0,"w":0,"o":[-300,0.09,-223],"e":[-240.01,0.53,-223.66],"hit":-1}]
+H6 4th kill while driving (1.22 -> 2.44 m): kills, h, vehicle, eject event, taxi driver: [4,2.4384,-1,true,-1]
+I1 vehicles in a 4-player match: 4
+I2 vehicles in a 2-player match: 2
+I3 distance (m) from each respawn to the nearest EMPTY taxi, 20 respawns: [181,3,3,181,3,3,3,3,3,181,3,3,181,3,3,181,3,3,181,3]
+I4 six-inch walking speed m/s; sneak: [1.031,0.464]
+I5 map radius m: 1609.3
+J1 protected player under a stomping giant for 1 s: hp: 100
+J2 once protection lapses the same player is stomped: alive: false
+K1 one player left after the other is removed, 120 s later: over, winner, win events: [false,-1,0]
+L1 killer at 1/100 hp after a kill: hp/maxHp: [2,200]
+DONE

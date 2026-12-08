@@ -1,0 +1,12 @@
+/* Movement v2 HUD (movement.tsx). The stamina bar is the HUD kit's (.hk-stam, ../hud/hud.css); it sits in the `left`
+   region, which stands on the health bar. The knockdown label is placed against the window, not the region: under the
+   banner line, above the crosshair, clear of the respawn and protection lines (styles.css .respawn / .prot). */
+.mv { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.mv.is-held .hk-stam-tag b:first-child, .mv.is-held .hk-stam-cost { display: none; }   /* down, stunned, out or getting up: no roll is possible, so no roll tag and no roll share on the bar */
+.mv-knock {
+  position: fixed; left: 50%; top: 31%; transform: translateX(-50%); pointer-events: none; z-index: 2;
+  font-size: clamp(16px, 4.4vh, 30px); font-weight: 900; font-style: italic; letter-spacing: 0.06em; white-space: nowrap;
+  color: #ff4d5e; text-shadow: 2px 3px 0 #000, 0 0 8px rgba(0, 0, 0, 0.9);
+  animation: mv-pop 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes mv-pop { from { transform: translateX(-50%) scale(0.4); opacity: 0; } }

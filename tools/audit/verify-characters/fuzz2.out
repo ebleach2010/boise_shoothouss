@@ -1,0 +1,35 @@
+enterable buildings: 804 of 4723; within 450 m of the centre: 176 of 219
+
+=== R1. real kill path: A has 3 kills (1.22 m) and stands at an interior pickup spot; B stands 1.5 m away in the same room; A shoots B with the pistol until B dies -> A becomes 2.44 m. Zero movement input throughout.
+rooms tested 76: A left the room through a wall in 68; mean displacement 5.12 m, max 18.24 m; A rests with its centre inside a building that is solid for its new height in 16
+     b#1353 restaurant "Hotel Renegade": A at (-416.11,-124.65) h 1.22 -> kill -> h 2.44; 1 s later at (-420.68,-118.16) = 7.94 m away with zero input, now outdoors (pos on kill tick (-420.68,-118.16))
+     b#1490 office "Royal Plaza": A at (-343.02,-224.81) h 1.22 -> kill -> h 2.44; 1 s later at (-339.05,-230.57) = 7 m away with zero input, now outdoors (pos on kill tick (-339.05,-230.57))
+     b#1498 office "": A at (-331.75,-88.92) h 1.22 -> kill -> h 2.44; 1 s later at (-328.17,-94.08) = 6.28 m away with zero input, now outdoors (pos on kill tick (-328.17,-94.08))
+     b#1559 restaurant "The Record Exchange": A at (-319.16,-257.42) h 1.22 -> kill -> h 2.44; 1 s later at (-313.65,-265.36) = 9.66 m away with zero input, now outdoors (pos on kill tick (-313.65,-265.36))
+     b#1571 office "Beckwith Building": A at (-306.3,-180.68) h 1.22 -> kill -> h 2.44; 1 s later at (-304.28,-179.24) = 2.47 m away with zero input, now inside b#1571(SOLID for this height) (pos on kill tick (-304.28,-179.25))
+     b#1586 garage "Grove Street Parking Garage": A at (-306.91,77.69) h 1.22 -> kill -> h 2.44; 1 s later at (-313.46,87.24) = 11.59 m away with zero input, now outdoors (pos on kill tick (-313.46,87.24))
+
+=== R2. cover button from inside a room at six inches (spawn size), real Match path. Search: interior positions within reach of a NEIGHBOURING building wall.
+positions hugging the inside of an exterior wall with a neighbour wall in reach: 1149; left the building through the wall: 62
+     inside b#1345 office at (-406.936,88.807) -> one tick with cover -> (-407.088,89.032) outdoors, in cover on b#1381; moved 0.272 m; wall of b#1345 is 0.163 m away, nearest door of b#1345 is 53.2 m away
+     inside b#1345 office at (-403.315,91.237) -> one tick with cover -> (-403.473,91.554) outdoors, in cover on b#1381; moved 0.354 m; wall of b#1345 is 0.163 m away, nearest door of b#1345 is 49.6 m away
+     inside b#1450 office at (-383.281,405.962) -> one tick with cover -> (-383.157,405.784) outdoors, in cover on b#1478; moved 0.217 m; wall of b#1450 is 0.163 m away, nearest door of b#1450 is 15.9 m away
+     inside b#1450 office at (-376.598,410.579) -> one tick with cover -> (-376.489,410.421) outdoors, in cover on b#1478; moved 0.192 m; wall of b#1450 is 0.163 m away, nearest door of b#1450 is 10.1 m away
+     inside b#1450 office at (-373.944,412.412) -> one tick with cover -> (-373.841,412.263) outdoors, in cover on b#1478; moved 0.182 m; wall of b#1450 is 0.163 m away, nearest door of b#1450 is 8.9 m away
+
+=== R3. corner peek at each size on SOLID vs ENTERABLE buildings (real Match path): take cover near a corner, slide past the end for 2 s, is peek ever non-zero?
+kills=0 h=0.15 r=0.043 solid buildings: corners tried 300, took cover 297, reached peek 297 (100%), F.peek in snapshot 285
+kills=0 h=0.15 r=0.043 enterable buildings: corners tried 5, took cover 5, reached peek 5 (100%), F.peek in snapshot 0
+kills=1 h=0.3 r=0.085 solid buildings: corners tried 300, took cover 300, reached peek 300 (100%), F.peek in snapshot 287
+kills=1 h=0.3 r=0.085 enterable buildings: corners tried 300, took cover 300, reached peek 300 (100%), F.peek in snapshot 298
+kills=2 h=0.61 r=0.171 solid buildings: corners tried 300, took cover 295, reached peek 295 (100%), F.peek in snapshot 287
+kills=2 h=0.61 r=0.171 enterable buildings: corners tried 300, took cover 300, reached peek 300 (100%), F.peek in snapshot 299
+kills=3 h=1.22 r=0.341 solid buildings: corners tried 300, took cover 300, reached peek 300 (100%), F.peek in snapshot 284
+kills=3 h=1.22 r=0.341 enterable buildings: corners tried 300, took cover 300, reached peek 300 (100%), F.peek in snapshot 300
+
+=== R4. cover as a dash (real Match path): distance covered by ONE tick of "cover" at each size from the far end of the snap range, vs one tick of running. Then: is the snapped body overlapping a parked car / tree?
+kills=0 h=0.15: 400 snaps; mean 0.4 m, max 0.48 m in one tick (running covers 0.034 m per tick -> max snap = 0.46 s of running); resting more than half a radius inside a parked car: 0; inside a tree trunk: 0
+kills=3 h=1.22: 400 snaps; mean 1.43 m, max 1.89 m in one tick (running covers 0.125 m per tick -> max snap = 0.5 s of running); resting more than half a radius inside a parked car: 0; inside a tree trunk: 0
+kills=4 h=2.44: 400 snaps; mean 2.78 m, max 3.79 m in one tick (running covers 0.192 m per tick -> max snap = 0.66 s of running); resting more than half a radius inside a parked car: 0; inside a tree trunk: 0
+kills=6 h=9.75: 400 snaps; mean 9.04 m, max 15.23 m in one tick (running covers 0.453 m per tick -> max snap = 1.12 s of running); resting more than half a radius inside a parked car: 0; inside a tree trunk: 0
+kills=8 h=39.01: 216 snaps; mean 43.01 m, max 59.64 m in one tick (running covers 1.07 m per tick -> max snap = 1.86 s of running); resting more than half a radius inside a parked car: 0; inside a tree trunk: 0

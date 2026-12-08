@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#05070d" />
+    <title>Downtown Rampage: sound check</title>
+    <style>
+      body { margin: 0; background: #0b0f17; color: #dbe3ee; font: 14px/1.4 system-ui, sans-serif; }
+      main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 80px; }
+      h1 { font-size: 22px; margin: 4px 0 2px; } h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #f0b35a; margin: 22px 0 8px; }
+      p { margin: 2px 0 10px; color: #93a0b4; }
+      .bar { position: sticky; top: 0; background: #0b0f17; padding: 8px 0; border-bottom: 1px solid #1d2636; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; z-index: 2; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 6px; }
+      button { background: #172133; color: #dbe3ee; border: 1px solid #2a3850; border-radius: 6px; padding: 7px 9px; text-align: left; cursor: pointer; font: inherit; }
+      button:hover { border-color: #5ad1c8; } button:active, button.on { background: #24486a; border-color: #5ad1c8; }
+      button small { display: block; color: #7f8da3; font-size: 11px; }
+      label { display: inline-flex; align-items: center; gap: 6px; color: #b7c2d2; white-space: nowrap; }
+      input[type='range'] { width: 150px; } output { color: #5ad1c8; min-width: 54px; display: inline-block; font-variant-numeric: tabular-nums; }
+      .panel { background: #111827; border: 1px solid #1d2636; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+      .panel b { min-width: 150px; }
+      #meter { color: #5ad1c8; font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module" src="/src/audioview.ts"></script>
+  </body>
+</html>

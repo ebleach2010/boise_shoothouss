@@ -1,0 +1,8 @@
+/* Vehicles HUD (vehicles.tsx), in the HUD's `bottom` region: the dashboard while driving, the deploy prompt with a kit in hand. */
+.vh-dash { text-align: left; }
+.vh-deploy { white-space: nowrap; }
+.vh-chan { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 12px; display: flex; gap: 8px; align-items: center; }
+.vh-chan-bar { display: inline-block; width: 120px; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; }
+.vh-chan-bar i { display: block; height: 100%; background: var(--y); transform-origin: left; }
+.vh-strip { font-size: 11px; line-height: 20px; white-space: nowrap; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; }
+.vh-strip b { font-size: 13px; }

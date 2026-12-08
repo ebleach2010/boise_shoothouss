@@ -1,0 +1,15 @@
+world radius 1609.3 buildings 4723 tallest 98
+
+=== F1. adversarial wall-hugging random walks, rampage OFF. 400 walkers x 240 ticks per size. Heading re-rolled every 0.3-1.5 s, biased into the nearest wall.
+kills=0 h=0.15 r=0.043: walkers=400 ticks=96000 | step>nominal(shove) ticks=61 | teleport(>max(2r,3 steps)) ticks=5 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.113 m = 3.3x nominal | nonFinite=0
+     TELEPORT 0.11 m (nominal 0.034) from (367.95,157.29) to (367.99,157.19) yaw=0.864
+     TELEPORT 0.11 m (nominal 0.034) from (349.86,21.83) to (349.88,21.94) yaw=2.093
+     TELEPORT 0.11 m (nominal 0.034) from (141.65,-381.33) to (141.74,-381.27) yaw=2.939
+     TELEPORT 0.11 m (nominal 0.034) from (241.15,18.91) to (241.11,19.01) yaw=-2.089
+kills=1 h=0.3 r=0.085: walkers=400 ticks=96000 | step>nominal(shove) ticks=66 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.123 m = 2.3x nominal | nonFinite=0
+kills=2 h=0.61 r=0.171: walkers=400 ticks=96000 | step>nominal(shove) ticks=62 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.141 m = 1.7x nominal | nonFinite=0
+kills=3 h=1.22 r=0.341: walkers=400 ticks=96000 | step>nominal(shove) ticks=32 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.167 m = 1.3x nominal | nonFinite=0
+kills=4 h=2.44 r=0.683: walkers=400 ticks=96000 | step>nominal(shove) ticks=1 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.275 m = 1.4x nominal | nonFinite=0
+kills=5 h=4.88 r=1.366: walkers=400 ticks=96000 | step>nominal(shove) ticks=3 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.409 m = 1.4x nominal | nonFinite=0
+kills=6 h=9.75 r=2.731: walkers=400 ticks=96000 | step>nominal(shove) ticks=18 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 0.855 m = 1.9x nominal | nonFinite=0
+kills=7 h=19.51 r=5.462: walkers=400 ticks=96000 | step>nominal(shove) ticks=46 | teleport(>max(2r,3 steps)) ticks=0 | centre-inside-solid ticks=0 | wall-crossing ticks=0 | max step 1.284 m = 1.8x nominal | nonFinite=0

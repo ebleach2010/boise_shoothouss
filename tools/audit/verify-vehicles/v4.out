@@ -1,0 +1,5 @@
+taxi at 10 m/s: drawn 1.67 m behind its server position (taxi is 4.6 m long); shot aimed at the drawn centre -> hit=0 driver hp 100 -> 90
+taxi at 22 m/s: drawn 3.67 m behind its server position (taxi is 4.6 m long); shot aimed at the drawn centre -> hit=-1 driver hp 100 -> 100
+taxi at 35 m/s: drawn 5.83 m behind its server position (taxi is 4.6 m long); shot aimed at the drawn centre -> hit=-1 driver hp 100 -> 100
+taxi at 53.64 m/s: drawn 8.94 m behind its server position (taxi is 4.6 m long); shot aimed at the drawn centre -> hit=-1 driver hp 100 -> 100
+control, 1.22 m player running at 3.7 m/s: drawn 0.62 m behind (radius 0.34 m); shot at the drawn position -> hit=0

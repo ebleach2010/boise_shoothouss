@@ -1,0 +1,50 @@
+{
+ "pkg": "@dimforge/rapier3d-compat",
+ "scenario": "s2",
+ "staticMode": "chunks",
+ "node": "v22.23.5",
+ "v8": "12.4.254.21-node.57",
+ "arch": "x64",
+ "rapier": "0.21.0",
+ "initMs": 85.6,
+ "buildMs": 322.4,
+ "stats": {
+  "colliders": 349,
+  "tris": 152903,
+  "buildings": 4723,
+  "cars": 5652,
+  "trees": 679,
+  "worstChunkBuildMs": 5.63
+ },
+ "dynamicBodies": 68,
+ "joints": 40,
+ "vehicles": 4,
+ "stepMs": {
+  "mean": 1.72,
+  "p50": 1.2158,
+  "p95": 4.6882,
+  "p99": 8.0302,
+  "max": 103.9916,
+  "meanFirst60": 5.0392
+ },
+ "budget": {
+  "pctOf60HzFrame_mean": 10.32,
+  "pctOf30HzTick_mean": 5.16
+ },
+ "rssMB": 418,
+ "rssDeltaMB": 338,
+ "hash": "2ea116554f385d2b0916505fc7b76c3ab2fc783b887d6b2c667b4b7aaf5b3d87",
+ "checkpoints": {
+  "100": "b48f1aa72dadded2",
+  "300": "07b2e9064ee76884",
+  "600": "b6bb48768a1b893f",
+  "900": "2ea116554f385d2b"
+ },
+ "sample": [
+  10.754169464111328,
+  0.8816772699356079,
+  -280.673583984375
+ ],
+ "fellThrough": 0,
+ "maxSpeed": 1.4
+}

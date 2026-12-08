@@ -1,0 +1,31 @@
+PASS  host creates lobby with a 6 character code 5RSMMF
+PASS  copy button responds 
+PASS  invalid code is rejected by the server 
+PASS  lobby shows both players, host and ready state 
+PASS  both start inside a taxi, six inches tall 
+PASS  each client sees the other player in the same world 
+PASS  taxi accelerates under throttle speed=6.4 m/s
+PASS  taxi movement is synchronised to the other client 
+FAIL  engine and headlights toggle independently 
+PASS  exit vehicle 
+FAIL  flashlight toggles and is synchronised 
+FAIL  character walks (prediction + server agree) 
+PASS  pistol fires: ammo decreases 8 -> 7
+PASS  hit reduces the other player's health (server decided) 100 -> 80
+PASS  forged client messages are ignored 
+PASS  elimination: victim is dead 
+PASS  killer doubled in height (0.1524 -> 0.3048) and max health (100 -> 200) h=0.3048 mh=200
+PASS  growth is visible on the other client too 
+PASS  kill feed announces it ["Alice eliminated Bob | Alice HAS GROWN TO 30.5 CM"]
+PASS  victim respawns at six inches with 100 hp 
+PASS  dropped connection is shown, then the player reconnects into the same match 
+PASS  a six-inch player can stand inside an enterable building (Union Block, 80 furniture pieces) 
+PASS  camera/hud scale: now 19.5 m tall 
+PASS  rampage OFF: shorter building stays solid 
+PASS  rampage ON: walking into a shorter building destroys it destroyed=1
+PASS  destruction is synchronised to the other client 
+PASS  a taller building (30.7 m) still blocks the 19.5 m giant 
+PASS  reaching 4x the tallest building ends the match with a winner {"name":"Alice","color":0,"height":624.2304,"mult":4096,"kills":2,"dur":207.36666666665747,"you":true}
+PASS  return to lobby works for everyone 
+
+26/29 checks passed

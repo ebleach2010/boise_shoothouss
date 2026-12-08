@@ -1,0 +1,9 @@
+=== R3b. corner peek: how far past the wall end does the body centre get (in radii; design value 1.7)? 2 s of holding the stick toward the corner. Real Match path.
+kills=0 h=0.15 solid: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 192 (96%); mean overshoot 1.63 radii, max 1.7 radii
+kills=0 h=0.15 enterable: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 152 (76%); mean overshoot 1.29 radii, max 1.7 radii
+kills=1 h=0.3 solid: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 190 (95%); mean overshoot 1.62 radii, max 1.7 radii
+kills=1 h=0.3 enterable: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 1 (1%); mean overshoot 0.01 radii, max 1.7 radii
+kills=2 h=0.61 solid: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 200 (100%); mean overshoot 1.7 radii, max 1.71 radii
+kills=2 h=0.61 enterable: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 200 (100%); mean overshoot 1.7 radii, max 1.71 radii
+kills=3 h=1.22 solid: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 200 (100%); mean overshoot 1.7 radii, max 1.7 radii
+kills=3 h=1.22 enterable: in cover 200; peek FLAG set 200; body centre got more than half a radius past the corner in 200 (100%); mean overshoot 1.7 radii, max 1.7 radii

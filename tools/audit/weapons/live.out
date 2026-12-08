@@ -1,0 +1,26 @@
+match started; A/B ids, heights                                [0,1,0.1524,0.1524]
+lights in scene with all flashlights OFF                       {"PointLight(on)":2,"PointLight(0)":2,"HemisphereLight(on)":1,"DirectionalLight(on)":1,"SpotLight(0)":8}
+  lights parented to a character / weapon                      0
+  objects under character rigs (names/types)                   {"Group":4,"Mesh":13}
+A pressed F: A snapshot F.flash / B sees A F.flash             [true,true]
+  on A (own beam)                                              {"beamVisible":true,"glowVisible":true,"beamScale":[6.51,6.51,15.4],"spots":[431.2,0,0,0,0,0,0,0],"spotDist":[28,30,30,30,30,30,30,30]}
+  on B (remote beam of A)                                      {"beamVisible":true,"glowVisible":true,"beamScale":[6.51,6.51,15.4],"spots":[431.2,0,0,0,0,0,0,0],"spotDist":[28,30,30,30,30,30,30,30]}
+  A HUD weapon line                                            Pistol ◉ LIGHT ON · 2× DMG BOTH WAYS
+  DOM on B while lit by A: elements whose text is "!" or class mentions expos/mark/spot []
+A fired pistol with light ON at B: B hp                        100 -> 60 (pistol base 20)
+  muzzle flash point light on shooter client A                 {"frames":5,"span":1457,"litFrames":0,"peak":0,"flashLifeConfigured":1,"range":30,"litMs":0,"pitchKick":0.0122,"maxCharRecoil":0}
+  muzzle flash point light on observer client B                {"frames":5,"span":1456,"litFrames":0,"peak":0,"flashLifeConfigured":1,"range":30,"litMs":0,"pitchKick":0,"maxCharRecoil":0}
+  DOM on B after being shot at: exposure/marker elements       0
+A pressed F again: flash off on A / on B                       [false,true,false]
+A holds the rifle; rig as seen on B                            {"weaponIdx":3,"charHeight":0.1524,"handToLeftArmDist_inHeights":0.61,"leftArmParent":"rig (body), not the weapon","leftArmRotX":0,"weaponParent":"right hand group","muzzleWorld":[-281.028,0.088,8.079],"bodyXZ":[-281.004,8.206],"serverShotOriginY":0.094}
+A (1.2 m, rifle) pressed against a wall, aiming into it        {"bodyToWall":0.442,"muzzleSideOfWall":-0.522,"handRot":[0,0,0],"handPos":[0.3,0.58,-0.12]}
+grenade thrown by A: on B max projectiles in a snapshot / kinds / meshes / boom events [1,[0],1,1]
+  A grenades left / weapon after throw                         [3,5]
+rocket fired by A at B 14 m away: kinds seen on B / booms / B hp [[1],1,0]
+before the kill: B weapon/inv, pickups on A (total, avail)     [0,3,[170,170]]
+B was killed. B screen text while dead                         ["fitem: Alice eliminated BobAlice HAS GROWN TO 30.5 CM","banner: ELIMINATED BY Alice","respawn: RESPAWNING IN 2.3"]
+  B camera while dead (position vs own corpse spot)            {"cam":[439.81,0.16,250.29],"me":[440.07,250.63],"victory":null}
+  pickups on A after B (holding SMG, rifle, sniper, rocket) died [170,170]
+  kill -> spawn event gap on B (ms)                            3090
+  B after respawn: weapon / inv bitmask / mag / reserve        [0,3,8,16]
+A after respawn-less state: weapon idx / inv                   [6,95]

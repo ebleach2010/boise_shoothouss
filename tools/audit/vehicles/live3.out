@@ -1,0 +1,7 @@
+touch controls visible while driving: ["EXITTAXI","BRAKEREV","ENGINEON","LAMPSOFF"] GAS slider: {"x":697,"top":136.171875,"h":177.828125,"shown":"block"}
+  slider at 10% -> input.throttle 0.100 -> server speed 1.347 m/s (expected steady 1.35)
+  slider at 25% -> input.throttle 0.250 -> server speed 5.837 m/s (expected steady 5.84)
+  slider at 50% -> input.throttle 0.500 -> server speed 17.695 m/s (expected steady 17.69)
+  finger lifted -> input.throttle 0
+touch LAMPS then ENGINE buttons: vehicle flags 1 -> 3 -> 2 (1=engine, 2=lights)
+button labels now: ["ENGINEOFF","LAMPSON"]

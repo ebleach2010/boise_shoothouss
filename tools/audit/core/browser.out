@@ -1,0 +1,18 @@
+PASS  UI1 four browser clients sit in one lobby  NK7H64
+PASS  UI2 fifth browser client is refused with a visible message  That lobby is full (4 players max)
+PASS  UI3 fifth stays on the menu  
+PASS  UI4 "+ TEST BOT" button offered to the host on a dev server (ALLOW_BOTS default)  
+PASS  UI5 bot is labelled in the lobby ([BOT] name prefix + BOT tag)  [BOT] PickleBOTCONNECTEDREADY
+PASS  UI5b the guest does not get bot controls  
+PASS  UI6 HUD at start: 15.2 cm, 12 kills needed, win height 392  {"height":0.1524,"killsNeeded":12,"winHeight":392}
+INFO  engine/lights HUD after L then X  [ms, engine, lights]: [[246,true,false],[702,true,false],[1414,false,true],[1688,false,true],[2078,false,true],[2344,false,true],[2613,false,true],[2978,false,true],[3296,false,true],[3576,false,true],[3890,false,true],[4221,false,true]]
+PASS  UI7 after L then X the HUD settles on lights=ON engine=OFF (independent switches)  {"firstCorrectAtMs":1414}
+FAIL  UI8 victim HUD: dead, respawn countdown running (<= 3 s)  {"respawnIn":3.0109999999999526}
+PASS  UI9 "RESPAWNING IN" text shown to the victim  RESPAWNING IN 2.6
+PASS  UI10 killer HUD: 30.5 cm, 2x, streak 1, 11 kills still needed  {"height":0.3048,"mult":2,"streak":1}
+PASS  UI11 after respawn: SPAWN PROTECTION shown, 15.2 cm, on foot  {"protectedNow":true,"vh":-1}
+PASS  UI12 victim reloads the page mid-match and is put back in the same seat with deaths=1  {"you":1,"d":1,"screen":"game"}
+PASS  UI13 killer reloads the page: still 30.5 cm, 200 max hp, streak 1 (growth lives on the server)  {"h":0.3048,"mh":200,"k":1}
+PASS  UI14 joining a running match from a fresh tab is refused  That match has already started
+
+14/15 checks passed

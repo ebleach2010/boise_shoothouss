@@ -1,0 +1,17 @@
+
+=== M. "bullets do not pass through buildings": rays aimed exactly through building corners and along walls
+  rays through the exact corner of a solid building toward a point inside it: 41101 reached the inside unblocked: 0 
+
+=== N. players and taxis in a firefight (players never collide with taxis; hitscan tests the taxi box 0.2..1.5 m, match.ts:233-237)
+  1.22 m player on foot at the centre of an empty taxi: pushed out by (m) / pistol hits on him from 10 m (of 20) / his own shot out hits [0,0,-1]
+/tmp/claude-0/s/403591834359/scratchpad/audit/verify-weapons/v3.mts:54
+    for (let i = 0; i < 20; i++) { b.nextFireAt = 0; b.ammo.pistol.mag = 8; b.reloadUntil = 0; events.length = 0; m.fire(b.id, aim(b, a)); if ((events.find((e) => e.k === 'shot') as { hit: number }).hit === a.id) back++; }
+                                                                                                                                                                                 ^
+
+TypeError: Cannot read properties of undefined (reading 'hit')
+    at <anonymous> (/tmp/claude-0/s/403591834359/scratchpad/audit/verify-weapons/v3.mts:54:178)
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.5

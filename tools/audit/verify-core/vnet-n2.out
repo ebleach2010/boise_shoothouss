@@ -1,0 +1,6 @@
+N2 after return-to-lobby with B dropped: players [id,name,connected]: [[0,"A",true],[1,"B",false],[2,"C",true]]
+N2 two new players try to join the 3-seat lobby (one seat is a ghost): X, Y: ["joined","full"]
+N2 waiting 50 s (longer than the 45 s grace) in the lobby ...
+N2 lobby after 50 s idle: players [id,name,connected]: [[0,"A",true],[1,"B",false],[2,"C",true],[3,"X",true]]
+N2 next match started: snapshot players [id, connected flag, alive]: [[0,true,true],[2,true,true],[3,true,true]]
+done

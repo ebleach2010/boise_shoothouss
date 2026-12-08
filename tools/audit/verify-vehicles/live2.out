@@ -1,0 +1,4 @@
+start: A vh=0 fps=10
+seen by client B -> before hang: sp=16.111 m/s. 1.5 s into the hang: pos=(-289.636,-9) sp=17.655; 4.5 s into the hang: pos=(-289.636,-9) sp=17.655; taxi moved 0.000 m in 3 s while reporting 17.655 m/s (39 mph); driver=0; A connected bit SET
+B steps onto the motionless taxi (dbg tp to 0.4 m from its centre): B hp 100 -> 0, alive=false, deaths=1; A height 0.1524 -> 0.3048, A streak=1; taxi still at (-289.636,-9) sp=17.655; B's kill feed=["Alice eliminated Bob | Alice HAS GROWN TO 30.5 CM"]
+after the hang ends: taxi pos=(-294.364,-17.029) sp=16.727 (it resumes from where it froze)

@@ -1,0 +1,21 @@
+world radius 1609.3 buildings 4723 tallest 98
+
+=== F5. boundary of the giant growth shove. 150 random street points within 450 m; player stands still (zero stick, rampage off) and is grown one kill at a time through the real Match (debug grow), 45 ticks between kills.
+grow to kills=4 h=2.4 r=0.7: moved with no input at 0/150 spots; path > one body diameter at 0/150; mean path 0 m, max 0 m, biggest single tick 0 m (1 s of running = 5.8 m); resting with centre inside a solid building at 0/150
+grow to kills=5 h=4.9 r=1.4: moved with no input at 2/150 spots; path > one body diameter at 0/150; mean path 0 m, max 0.3 m, biggest single tick 0.3 m (1 s of running = 8.8 m); resting with centre inside a solid building at 0/150
+grow to kills=6 h=9.8 r=2.7: moved with no input at 7/150 spots; path > one body diameter at 0/150; mean path 0 m, max 0.9 m, biggest single tick 0.9 m (1 s of running = 13.6 m); resting with centre inside a solid building at 0/150
+grow to kills=7 h=19.5 r=5.5: moved with no input at 19/150 spots; path > one body diameter at 0/150; mean path 0.3 m, max 2.7 m, biggest single tick 2.7 m (1 s of running = 20.9 m); resting with centre inside a solid building at 0/150
+grow to kills=8 h=39 r=10.9: moved with no input at 42/150 spots; path > one body diameter at 0/150; mean path 1.3 m, max 11 m, biggest single tick 7.2 m (1 s of running = 32.1 m); resting with centre inside a solid building at 0/150
+grow to kills=9 h=78 r=21.8: moved with no input at 125/150 spots; path > one body diameter at 6/150; mean path 14 m, max 278.9 m, biggest single tick 62 m (1 s of running = 49.3 m); resting with centre inside a solid building at 2/150
+grow to kills=10 h=156.1 r=43.7: moved with no input at 147/150 spots; path > one body diameter at 51/150; mean path 229.5 m, max 1959.7 m, biggest single tick 272.4 m (1 s of running = 75.8 m); resting with centre inside a solid building at 17/150
+grow to kills=11 h=312.1 r=87.4: moved with no input at 150/150 spots; path > one body diameter at 126/150; mean path 465.5 m, max 1461.2 m, biggest single tick 518.3 m (1 s of running = 116.5 m); resting with centre inside a solid building at 0/150
+
+--- F5b. walking, rampage off: 100 street points x random heading held for 3 s. Fraction of the nominal distance covered and worst single tick.
+kills=3 h=1.2: mean net progress 99% of open-ground distance; walks that got <10%: 0/100; ticks with step >3x nominal: 0; worst tick 0.1 m = 1x
+kills=5 h=4.9: mean net progress 91% of open-ground distance; walks that got <10%: 0/100; ticks with step >3x nominal: 0; worst tick 0.3 m = 1x
+kills=6 h=9.8: mean net progress 86% of open-ground distance; walks that got <10%: 0/100; ticks with step >3x nominal: 0; worst tick 0.5 m = 1x
+kills=7 h=19.5: mean net progress 79% of open-ground distance; walks that got <10%: 2/100; ticks with step >3x nominal: 0; worst tick 0.7 m = 1x
+kills=8 h=39: mean net progress 69% of open-ground distance; walks that got <10%: 7/100; ticks with step >3x nominal: 1; worst tick 3.8 m = 3.5x
+kills=9 h=78: mean net progress 21% of open-ground distance; walks that got <10%: 55/100; ticks with step >3x nominal: 5; worst tick 5.7 m = 3.5x
+kills=10 h=156.1: mean net progress 9% of open-ground distance; walks that got <10%: 79/100; ticks with step >3x nominal: 183; worst tick 172.2 m = 68.1x
+kills=11 h=312.1: mean net progress 1% of open-ground distance; walks that got <10%: 100/100; ticks with step >3x nominal: 0; worst tick 6.5 m = 1.7x

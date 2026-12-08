@@ -1,0 +1,258 @@
+{
+ "versions": {
+  "electron": "45.6.1",
+  "chrome": "156.0.8078.129"
+ },
+ "argv": [
+  "--no-sandbox",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-webgpu"
+ ],
+ "jobs": [
+  {
+   "name": "three r170 WebGPURenderer mode=webgpu 4 shadowed spots",
+   "seconds": 2.4,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "170",
+    "mode": "webgpu",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGPU",
+    "withShadows": {
+     "mean": 0,
+     "litFrac": 0,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 0,
+     "litFrac": 0,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": false,
+    "shadowedSpots": 4
+   },
+   "console": [
+    "Required size for texture data layout (552832) exceeds the linear data size (518400) with offset (0).\n - While [Failed to format error message: \"encoding %s.CopyTextureToBuffer(%s, %s, %s).\"].\n - While finishing [CommandEncoder (unlabeled)].\n",
+    "[Invalid CommandBuffer] is invalid due to a previous error.\n - While calling [Queue].Submit([[Invalid CommandBuffer]])\n",
+    "Required size for texture data layout (552832) exceeds the linear data size (518400) with offset (0).\n - While [Failed to format error message: \"encoding %s.CopyTextureToBuffer(%s, %s, %s).\"].\n - While finishing [CommandEncoder (unlabeled)].\n",
+    "[Invalid CommandBuffer] is invalid due to a previous error.\n - While calling [Queue].Submit([[Invalid CommandBuffer]])\n"
+   ]
+  },
+  {
+   "name": "three r170 WebGPURenderer mode=webgl2 4 shadowed spots",
+   "seconds": 8.8,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "170",
+    "mode": "webgl2",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGL2 (fallback)",
+    "withShadows": {
+     "mean": 5.8,
+     "litFrac": 0.0397,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 6.09,
+     "litFrac": 0.0432,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": true,
+    "shadowedSpots": 4
+   },
+   "console": [
+    "[]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+   ]
+  },
+  {
+   "name": "three r187 WebGPURenderer mode=webgpu 4 shadowed spots",
+   "seconds": 3.6,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "187",
+    "mode": "webgpu",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGPU",
+    "withShadows": {
+     "mean": 5.73,
+     "litFrac": 0.0407,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 5.94,
+     "litFrac": 0.0427,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": true,
+    "shadowedSpots": 4
+   },
+   "console": []
+  },
+  {
+   "name": "three r187 WebGPURenderer mode=webgl2 4 shadowed spots",
+   "seconds": 6.6,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "187",
+    "mode": "webgl2",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGL2 (fallback)",
+    "withShadows": {
+     "mean": 5.73,
+     "litFrac": 0.0407,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 5.94,
+     "litFrac": 0.0427,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": true,
+    "shadowedSpots": 4
+   },
+   "console": [
+    "[]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+   ]
+  },
+  {
+   "name": "three r187 WebGPURenderer mode=webgpu 20 shadowed spots",
+   "seconds": 3.9,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "187",
+    "mode": "webgpu",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGPU",
+    "withShadows": {
+     "mean": 0,
+     "litFrac": 0,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 0.33,
+     "litFrac": 0,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": true,
+    "shadowedSpots": 20
+   },
+   "console": [
+    "THREE.WebGPURenderer: Uncaptured WebGPU GPUValidationError: The number of sampled textures (21) in the Fragment stage exceeds the maximum per-stage limit (16).\n - While validating binding counts\n - While validating [BindGroupLayoutDescriptor]\n - While calling ",
+    "The number of sampled textures (21) in the Fragment stage exceeds the maximum per-stage limit (16).\n - While validating binding counts\n - While validating [BindGroupLayoutDescriptor]\n - While calling [Device].CreateBindGroupLayout([BindGroupLayoutDescriptor]).",
+    "THREE.WebGPURenderer: Uncaptured WebGPU GPUValidationError: [Invalid BindGroupLayout (unlabeled)] is invalid due to a previous error.\n - While validating [BindGroupDescriptor \"\"bindGroup_object\"\"] against [Invalid BindGroupLayout (unlabeled)]\n - While calling ",
+    "[Invalid BindGroupLayout (unlabeled)] is invalid due to a previous error.\n - While validating [BindGroupDescriptor \"\"bindGroup_object\"\"] against [Invalid BindGroupLayout (unlabeled)]\n - While calling [Device].CreateBindGroup([BindGroupDescriptor \"\"bindGroup_ob",
+    "THREE.WebGPURenderer: Uncaptured WebGPU GPUValidationError: [Invalid BindGroupLayout (unlabeled)] is invalid due to a previous error.\n - While calling [Device].CreatePipelineLayout([PipelineLayoutDescriptor]).\n"
+   ]
+  },
+  {
+   "name": "three r187 WebGPURenderer mode=webgl2 20 shadowed spots",
+   "seconds": 23.7,
+   "crashed": null,
+   "timeout": false,
+   "result": {
+    "three": "187",
+    "mode": "webgl2",
+    "navigatorGpu": true,
+    "errors": [],
+    "adapter": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "isFallback": true,
+     "maxSampledTexturesPerShaderStage": 16,
+     "maxTextureArrayLayers": 256
+    },
+    "backend": "WebGL2 (fallback)",
+    "withShadows": {
+     "mean": 10.24,
+     "litFrac": 0.0497,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "noShadows": {
+     "mean": 10.92,
+     "litFrac": 0.0566,
+     "bytes": 518400,
+     "type": "Uint8Array"
+    },
+    "shadowsDarken": true,
+    "shadowedSpots": 20
+   },
+   "console": [
+    "[]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+   ]
+  }
+ ],
+ "gpuFeatureStatus": {
+  "2d_canvas": "enabled",
+  "direct_rendering_display_compositor": "disabled_off_ok",
+  "gpu_compositing": "enabled",
+  "multiple_raster_threads": "enabled_on",
+  "opengl": "enabled_on",
+  "rasterization": "enabled",
+  "raw_draw": "disabled_off_ok",
+  "skia_graphite": "disabled_off",
+  "trees_in_viz": "disabled_off",
+  "video_decode": "enabled",
+  "video_encode": "disabled_software",
+  "vulkan": "disabled_off",
+  "webgl": "enabled",
+  "webgpu": "unavailable_software",
+  "webgpu_on_vk_via_gl_interop": "disabled_off",
+  "webnn": "disabled_off"
+ }
+}

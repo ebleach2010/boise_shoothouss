@@ -1,0 +1,6 @@
+approach angle 5 deg: approaches=150, reached that wall=5, exit landed INSIDE the building=0
+approach angle 8 deg: approaches=150, reached that wall=5, exit landed INSIDE the building=0
+approach angle 12 deg: approaches=150, reached that wall=150, exit landed INSIDE the building=145
+  e.g. building #464 'office': taxi stopped touching the wall at (-971.88,203.79) speed 0.00, taxi outside=true, centre 1.25 m from wall; after exit player at (-971.04,204.94), 0.14 m inside the building
+approach angle 20 deg: approaches=150, reached that wall=150, exit landed INSIDE the building=0
+approach angle 35 deg: approaches=150, reached that wall=150, exit landed INSIDE the building=0

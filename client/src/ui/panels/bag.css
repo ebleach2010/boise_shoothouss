@@ -1,0 +1,11 @@
+/* The item bar (bag.tsx), in the HUD's `bottom` region: left of the weapon block with a mouse, right of it on a touch screen. */
+.bag { text-align: right; white-space: nowrap; }
+.bag-head { font-size: 11px; margin-bottom: 4px; } .bag-head em { font-style: normal; opacity: 0.6; }
+.bag-slots { display: flex; gap: 3px; justify-content: flex-end; }
+.bag-slot { font-size: 10px; min-width: 34px; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; opacity: 0.3; display: flex; flex-direction: column; align-items: center; }
+.bag-slot small { font-size: 8px; } .bag-slot.own { opacity: 0.85; } .bag-slot.cur { border-color: var(--y); color: var(--y); opacity: 1; }
+@media (max-width: 1000px) { .bag-slot:not(.own) { display: none; } } /* a narrow window: only what I carry, so the bar stays clear of the health bar */
+/* touch: only what I carry, at most 24 px high (the strip under the on-screen buttons), and a slot is tapped to select it.
+   When the region runs out of screen (many kinds, a long weapon line) the slots get narrower and their names are cut short. */
+.touch-on ~ #root .bag { min-width: 0; } .touch-on ~ #root .bag-slot:not(.own) { display: none; }
+.touch-on ~ #root .bag-slot { line-height: 1; padding: 1px 4px; min-width: 0; overflow: hidden; pointer-events: auto; } .touch-on ~ #root .bag-slot small { max-width: 100%; overflow: hidden; }
