@@ -7,6 +7,8 @@
  * so growth / giant-scale play can be exercised without four humans. They are flagged as bots everywhere and are NOT
  * evidence that networking works.
  *
+ * Perception: a bot targets only players services.canSee says it can make out (Build 1's light system: line of sight
+ * and enough light, the same rule as everybody's eyes); with the light system off that is everybody, as in v1.
  * Randomness: v1 code, so it draws from m.rng (wander, strafe, aim error, reaction) at the same points of the tick
  * as before the move. Nothing new may draw from it.
  */
@@ -21,7 +23,8 @@ function botThink(m: MatchHost, p: Player, b: BotBrain): InputCmd {
   if (p.vehicle >= 0) { m.action(p.id, 'exit'); return inp; }
   inp.rampage = p.h >= CONFIG.rampage.minHeight;
   let target: Player | null = null, td = 1e9;
-  for (const q of m.players.values()) { if (q === p || !q.alive || q.gone) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < td) { td = d; target = q; } }
+  // perception (Build 1): only someone this bot can make out is a target, by the rule the "!" and the players' own eyes use (light system, canSeeTarget). Without the light system services.canSee is always true: the v1 bot, which knows where everybody is
+  for (const q of m.players.values()) { if (q === p || !q.alive || q.gone) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < td && m.services.canSee(p, q)) { td = d; target = q; } }
   if (m.time > b.nextAct) { b.nextAct = m.time + 0.5; m.action(p.id, 'pickup'); if (p.hp < p.maxHp * 0.5) m.action(p.id, 'heal'); }
   if (m.time > b.checkAt) { // stuck detection
     const moved = Math.hypot(p.x - b.lastX, p.z - b.lastZ);

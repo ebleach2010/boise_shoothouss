@@ -9,6 +9,8 @@ import { Taxi } from '../vehicles/Taxi';
 import { onVehicleMaterial, type VehicleView } from '../vehicles/view';
 import { audio } from '../audio/Audio';
 import { Beam } from './Effects';
+import { noseXZ } from '../vehicles/pose';
+const NOSE = [0, 0];
 import { disposeTree } from './dispose';
 import { type Core, type Sample, sample } from './core';
 import type { VehiclePose } from './system';
@@ -44,6 +46,7 @@ export class Vehicles {
     const g = this.g; this.map.delete(v.id); v.taxi.setDriver(null); g.scene.remove(v.taxi.group, v.beam.mesh, v.beam.glow);
     disposeTree(v.taxi.group, false); v.beam.dispose(); // mid-match: geometries and the beam's own materials; the taxi's shared materials stay
     if (v.view) { g.scene.remove(v.view.group); v.view.dispose(); }
+    if (CONFIG.features.lighting) asView(v.taxi)?.dispose();   // Build 1: Game's own taxi is released too (its lamp texture, geometries and materials leaked one set per vehicle). Behind the switch: off = the base game, leak included
     audio.engine(v.id, v.x, 0.8, v.z, 0, false, 0, false); // lets its engine loop fade out
   }
 
@@ -64,7 +67,11 @@ export class Vehicles {
           v.taxi.setDriver(driver);
         }
       }
-      const fx = fwdX(v.yaw), fz = fwdZ(v.yaw);
+      // Aim the beam the way the drawn body points. A rigid-body vehicle (v.view) is posed by its quaternion, so its
+      // nose is the model's -Z axis rotated by it; v.yaw (the v1 heading) can disagree with that and threw the beam out
+      // of the rear quarter. Without a view the v1 taxi is turned by v.yaw itself.
+      let fx = fwdX(v.yaw), fz = fwdZ(v.yaw);
+      if (v.view) { const q = v.view.group.quaternion; if (noseXZ(q.x, q.y, q.z, q.w, NOSE)) { fx = NOSE[0]; fz = NOSE[1]; } }
       v.beam.set(lights, v3.set(v.x + fx * 2.3, 0.72, v.z + fz * 2.3), v3b.set(v.x + fx * 30, 0.3, v.z + fz * 30), 34, 7.5, 2.2);
       const radius = Math.max(engine ? CONFIG.vehicle.idleAudibleRadius : 0, audibleRadiusForSpeed(speed));
       audio.engine(v.id, v.x, 0.8, v.z, speed, engine, radius, v.id === pred.myVeh);

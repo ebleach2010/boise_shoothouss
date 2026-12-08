@@ -22,7 +22,7 @@ const EAST = Math.atan2(-1, 0); // the yaw that walks towards +x
 
 describe('the table of built-in systems', () => {
   it('lists the six v1 systems, the three of the foundation and those of the builds switched on; every match gets its own instances, registered in SYSTEMS order', () => {
-    expect(BUILTIN_IDS.slice().sort()).toEqual(['bag', 'bots', 'channel', 'deploy', 'knockdown', 'movement', 'pickups', 'projectiles', 'rampage', 'scenes', 'seats', 'vehicles', 'weapons']);
+    expect(BUILTIN_IDS.slice().sort()).toEqual(['bag', 'bots', 'channel', 'deploy', 'knockdown', 'light', 'movement', 'pickups', 'projectiles', 'rampage', 'scenes', 'seats', 'vehicles', 'weapons']);
     for (const id of BUILTIN_IDS) { const a = BUILTIN[id]!(), b = BUILTIN[id]!(); expect(a.id).toBe(id); expect(a).not.toBe(b); }
     const m1 = new Match(world(), roster(2)), m2 = new Match(world(), roster(2));
     expect(m1.systems.ids()).toEqual(SYSTEMS.filter((id) => BUILTIN_IDS.includes(id)));

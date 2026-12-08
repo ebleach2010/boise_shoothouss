@@ -13,6 +13,11 @@ import * as THREE from 'three';
 import { World, Building, CONFIG, mulberry32 } from '@dr/shared';
 import { GeoBuf, hash01 } from './geo';
 import { QUALITY, Quality } from '../config/settings';
+import { LOOK } from '../config/lighting';
+import { casters } from '../lighting/moon';
+
+/** Build 1 (CONFIG.features.lighting): meshes cast and receive shadows, roads and water are PBR surfaces. False = exactly the v1 city. */
+const LIT = CONFIG.features.lighting;
 
 const CHUNK = 160;
 /** Chunk meshes built per frame: at least BUILD_MIN, then more while the frame has spent less than BUILD_MS on them. */
@@ -98,7 +103,7 @@ export class CityRenderer {
     this.buildGround();
     for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffd9a0, 0, 26, 1.6); this.interiorLights.push(l); scene.add(l); }
     this.sky = new THREE.Group(); this.stars = this.makeStars(); this.moon = this.makeMoon(); this.dome = this.makeDome();
-    this.sky.add(this.dome, this.stars, this.moon); scene.add(this.sky);
+    this.sky.add(this.dome, this.stars, this.moon); this.sky.name = 'city-sky'; scene.add(this.sky); // named so the lighting system can swap in its own sky
   }
 
   // ------------------------------------------------------------------ extension points
@@ -119,18 +124,21 @@ export class CityRenderer {
 
   // ------------------------------------------------------------------ static ground layers
   private buildGround() {
-    const layer = (g: GeoBuf, offset: number, emissive = 0) => {
-      const m = this.own(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4, emissive: emissive ? 0x10283a : 0, emissiveIntensity: emissive }), 'city-layer');
-      const mesh = new THREE.Mesh(g.build(), m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; this.root.add(mesh);
+    const layer = (g: GeoBuf, offset: number, emissive = 0, surface?: 'road' | 'water') => {
+      const base = { vertexColors: true, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4, emissive: emissive ? 0x10283a : 0, emissiveIntensity: emissive };
+      // Build 1: roads and water take highlights (userData.surface tells the lighting patch which); everything else stays Lambert
+      const m = this.own(LIT && surface ? new THREE.MeshStandardMaterial({ ...base, roughness: LOOK[surface].rough, metalness: 0 }) : new THREE.MeshLambertMaterial(base), 'city-layer');
+      if (LIT && surface) m.userData.surface = surface;
+      const mesh = new THREE.Mesh(g.build(), m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = LIT; this.root.add(mesh);
     };
     const ground = new THREE.Mesh(new THREE.CircleGeometry(this.world.radius + 2500, 48).rotateX(-Math.PI / 2),
       this.own(new THREE.MeshLambertMaterial({ color: 0x191b1a, polygonOffset: true, polygonOffsetFactor: 6, polygonOffsetUnits: 24 }), 'city-ground'));
-    this.root.add(ground);
+    ground.receiveShadow = LIT; this.root.add(ground);
     const AC: Record<string, number> = { park: 0x18301c, grass: 0x1b3320, pitch: 0x1d3a22, plaza: 0x3b3a37, water: 0x0a2233 };
     const areas = new GeoBuf(), water = new GeoBuf();
     for (const a of this.world.map.areas) (a.t === 'water' ? water : areas).poly(a.p, 0, C(AC[a.t] ?? 0x222222));
     for (const w of this.world.map.waterways) water.ribbon(w.p, w.w / 2, 0, C(0x0a2233));
-    layer(areas, 5); layer(water, 4, 0.6);
+    layer(areas, 5); layer(water, 4, 0.6, 'water');
     const RC: Record<string, number> = { footway: 0x4a4a48, path: 0x3d3a33, cycleway: 0x3a3d3a, steps: 0x55534f, pedestrian: 0x4b4a46, track: 0x35322b, service: 0x26272a, rail: 0x2e2a26 };
     const paths = new GeoBuf(), roads = new GeoBuf(), marks = new GeoBuf();
     for (const r of this.world.map.roads) {
@@ -142,7 +150,7 @@ export class CityRenderer {
         if (r.c === 'primary' || r.c === 'secondary' || r.c === 'tertiary') marks.ribbon(r.p, 0.09, 0, C(0x7d6c22));
       }
     }
-    layer(paths, 3); layer(roads, 2); layer(marks, 1);
+    layer(paths, 3); layer(roads, 2, 0, 'road'); layer(marks, 1);
     // edge of the playable area
     const ring = new THREE.Mesh(new THREE.RingGeometry(this.world.radius - 0.6, this.world.radius + 0.6, 128).rotateX(-Math.PI / 2), this.own(new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.35, polygonOffset: true, polygonOffsetFactor: -1 }), 'city-ring'));
     this.root.add(ring);
@@ -186,18 +194,18 @@ export class CityRenderer {
     const g = new GeoBuf(); const group = new THREE.Group(); c.ranges.clear();
     for (const id of c.b) { const start = g.count; this.addBuilding(g, this.world.buildings[id]); c.ranges.set(id, [start, g.count]); }
     if (g.count) {
-      c.mesh = new THREE.Mesh(g.build(true), this.buildingMat); c.mesh.matrixAutoUpdate = false; group.add(c.mesh);
+      c.mesh = new THREE.Mesh(g.build(true), this.buildingMat); c.mesh.matrixAutoUpdate = false; c.mesh.castShadow = c.mesh.receiveShadow = LIT; group.add(c.mesh);
       for (const id of c.b) if (this.destroyed.has(id)) this.collapse(c, id);
     }
     if (c.cars.length) {
       const im = new THREE.InstancedMesh(this.carGeo, this.carMat, c.cars.length); const m = new THREE.Matrix4(); const col = new THREE.Color();
       c.cars.forEach((ci, i) => { const car = this.world.cars[ci]; m.makeRotationY(Math.atan2(-car.uz, car.ux)); m.setPosition(car.x, 0, car.z); im.setMatrixAt(i, m); im.setColorAt(i, col.setHex(CAR_COLORS[car.color ?? 0])); });
-      im.matrixAutoUpdate = false; group.add(im);
+      im.matrixAutoUpdate = false; im.castShadow = LIT && casters.small; im.receiveShadow = LIT; group.add(im);
     }
     if (c.trees.length) {
       const tr = new THREE.InstancedMesh(this.trunkGeo, this.trunkMat, c.trees.length), cr = new THREE.InstancedMesh(this.crownGeo, this.crownMat, c.trees.length); const m = new THREE.Matrix4();
       c.trees.forEach((ti, i) => { const t = this.world.trees[ti]; m.makeScale(1, t.h * 0.55, 1); m.setPosition(t.x, 0, t.z); tr.setMatrixAt(i, m); const s = t.h * 0.3; m.makeScale(s, s * 1.25, s); m.setPosition(t.x, t.h * 0.68, t.z); cr.setMatrixAt(i, m); });
-      group.add(tr, cr);
+      tr.castShadow = cr.castShadow = LIT && casters.small; tr.receiveShadow = cr.receiveShadow = LIT; group.add(tr, cr);
     }
     c.group = group; this.root.add(group);
   }
@@ -275,7 +283,7 @@ export class CityRenderer {
       const a = rng() * 6.28, s = size * (0.4 + rng()); const shade = 0.16 + rng() * 0.2;
       g.box(x, z, s, s * (0.4 + rng() * 0.8), Math.cos(a), Math.sin(a), 0, s * (0.25 + rng() * 0.9), new THREE.Color(shade, shade * 0.96, shade * 0.9));
     }
-    const mesh = new THREE.Mesh(g.build(), this.flatMat); mesh.matrixAutoUpdate = false; this.rubble.add(mesh);
+    const mesh = new THREE.Mesh(g.build(), this.flatMat); mesh.matrixAutoUpdate = false; mesh.castShadow = LIT && casters.small; mesh.receiveShadow = LIT; this.rubble.add(mesh);
   }
 
   // ------------------------------------------------------------------ interiors
@@ -303,7 +311,7 @@ export class CityRenderer {
         for (const su of [-1, 1]) for (const sv of [-1, 1]) g.box(o.x + o.ux * o.hu * 0.95 * su - o.uz * o.hv * 0.62 * sv, o.z + o.uz * o.hu * 0.95 * su + o.ux * o.hv * 0.62 * sv, 0.1, 0.32, o.ux, o.uz, 0, 0.64, C(0x0c0c0c));
       } else g.box(o.x, o.z, o.hu, o.hv, o.ux, o.uz, o.clear, o.h, c, o.kind === 'counter' ? C(0xd8d2c4) : undefined);
     }
-    const mesh = new THREE.Mesh(g.build(), this.interiorMat); mesh.matrixAutoUpdate = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g.build(), this.interiorMat); mesh.matrixAutoUpdate = false; mesh.receiveShadow = LIT; group.add(mesh);   // casts nothing: the shader takes no moon shadow indoors
     // a visible ceiling lamp so the light has a source
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.3), this.lampMat); lamp.position.set(b.cx, I.ceiling - 0.05, b.cz); group.add(lamp);
     return group;

@@ -103,7 +103,7 @@ describe('Match.tick calls the hooks at their documented points', () => {
 
   it('a plain match runs the six v1 systems, the three of the foundation and those of the builds switched on, and with every switch off nothing of them leaks into the state', () => {
     const { m, ps: [a, b] } = arena(2);
-    expect(m.systems.ids()).toEqual(['bots', 'channel', 'bag', 'movement', 'weapons', 'vehicles', 'seats', 'deploy', 'projectiles', 'pickups', 'rampage', 'knockdown', 'scenes']); expect(HOOKS.length).toBe(28);
+    expect(m.systems.ids()).toEqual(['bots', 'channel', 'bag', 'movement', 'weapons', 'vehicles', 'seats', 'deploy', 'projectiles', 'pickups', 'rampage', 'knockdown', 'light', 'scenes']); expect(HOOKS.length).toBe(28);
     m.queueInput(a.id, { ...emptyInput(1), my: 1 }); m.fire(a.id, aim(a, b)); m.tick();
     expect(m.tickN).toBe(1); expect(b.hp).toBe(80);
     for (const k of ['owed', 'idle', 'rollOwed', 'y', 'seat', 'hMult', 'scripted']) expect(k in a).toBe(false);

@@ -72,6 +72,10 @@ describe('golden traces with every switch off: the v1 game is still there, byte 
 
 // The switches as the tree has them. move2 on (Build 2): characters accelerate (stepPlayer2) instead of v1's instant
 // speed (A e1c35271, B 1af39004, C 7184f0ef). chassis on (Build 3): taxis are rigid bodies (VSnap.y q sa, VF.grounded)
-// and a driven taxi in C crashes into another (vhit, CAUSE.crash damage).
-const GOLDEN = { A: '280efc69', B: '947996b8', C: '91564489' };
+// and a driven taxi in C crashes into another (vhit, CAUSE.crash damage). lighting on (Build 1): C 91564489 -> 53b5532a, A and B
+// unchanged (they have no bots). C's two bots now target only someone services.canSee says they can make out (light system,
+// canSeeTarget); at night across this map they never can (0 of 17,634 asks), so they wander instead of chasing, from tick 4,
+// and the humans' "aim at a random other player" follows the moved bots (player 0's own grenade kills him twice, not once).
+// With canSee forced to true and the light system on, C hashes 91564489 again (b1i gate, golden.md).
+const GOLDEN = { A: '280efc69', B: '947996b8', C: '53b5532a' };
 const GOLDEN_OFF = { A: 'f2f0faff', B: 'aa8e11c5', C: 'ab3bccf5' }; // every switch off: the v1 prototype (+ rejoin fix 485495b)

@@ -69,6 +69,12 @@ export function wheelCompression(d: VehicleDims, ox: number, oy: number, oz: num
   return Math.min(1, Math.max(0, ly / s.travel + s.rest));
 }
 /** Heading of a body (0 faces -Z, as yaw everywhere): its forward axis laid flat. */
+/** The model's nose (-Z rotated by q) projected on the ground, unit length, into out[0], out[1]; false when it points straight up or down. */
+export function noseXZ(qx: number, qy: number, qz: number, qw: number, out: number[]): boolean {
+  const fx = -2 * (qx * qz + qw * qy), fz = -(1 - 2 * (qx * qx + qy * qy)); const l = Math.hypot(fx, fz);
+  if (l < 1e-6) return false; out[0] = fx / l; out[1] = fz / l; return true;
+}
+
 export function headingOf(qx: number, qy: number, qz: number, qw: number): number {
   const fx = -2 * (qx * qz + qw * qy), fz = -(1 - 2 * (qx * qx + qy * qy)); // R * (0, 0, -1)
   return Math.atan2(-fx, -fz);

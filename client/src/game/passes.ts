@@ -9,6 +9,16 @@
 import * as THREE from 'three';
 import { CLIENT_SYSTEMS, type ClientSystemId } from './system';
 
+/**
+ * Build 1 seam: who draws "the scene" into the framebuffer that is bound (default: renderer.render). The lighting
+ * system installs a drawer that renders the scene into a float target and tone-maps it onto the screen; the passes
+ * below then get that finished frame exactly as before. One drawer at a time; it must leave the bound target, the
+ * viewport and renderer.autoClear as it found them, and must not throw (it runs outside the systems' guard).
+ */
+export type SceneDrawer = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => void;
+let drawer: SceneDrawer | null = null;
+export function setSceneDrawer(fn: SceneDrawer | null): void { drawer = fn; }
+
 export class Passes {
   private byId = new Map<ClientSystemId, THREE.ShaderMaterial>();
   private list: THREE.ShaderMaterial[] = [];
@@ -28,12 +38,12 @@ export class Passes {
     this.list = CLIENT_SYSTEMS.filter((s) => this.byId.has(s)).map((s) => this.byId.get(s)!);
     if (!this.list.length) this.release();
   }
-  clear() { this.byId.clear(); this.list = []; this.release(); }
+  clear() { this.byId.clear(); this.list = []; this.release(); drawer = null; }
   private release() { this.frame?.dispose(); this.frame = null; }
 
   /** Draw the frame: the scene, then every installed pass over a copy of what is on screen so far. */
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-    renderer.render(scene, camera);
+    if (drawer) drawer(renderer, scene, camera); else renderer.render(scene, camera);
     if (!this.list.length) return;
     renderer.getDrawingBufferSize(this.size);
     if (!this.frame || this.frame.image.width !== this.size.x || this.frame.image.height !== this.size.y) {

@@ -203,7 +203,7 @@ export const CONFIG = {
   // ===================================================================================================================
 
   /** Build switches. All false = exactly today's game. A build flips its switch in ONE commit that also re-records server/test/golden.test.ts. */
-  features: { lighting: false, move2: true, chassis: true, heli: false, items: false, economy: false, wounds: false },
+  features: { lighting: true, move2: true, chassis: true, heli: false, items: false, economy: false, wounds: false },
 
   /** Netcode. */
   net: {
